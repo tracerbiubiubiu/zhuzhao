@@ -21,11 +21,11 @@ func (r *TicketRepo) TicketStats(ctx context.Context, filter resource.Filter, q 
 		return nil, errcode.ErrInvalidParams
 	}
 	where, args := buildTicketWhere(filter, q)
-	args = append(args, asOf)
+	args = append(args, asOf, ticketTerminalStatuses)
 	// groupBy is allowlisted above. Bind the same instant for every bucket.
 	rows, err := IAMDB(ctx, r.db).Query(ctx, `SELECT `+groupBy+`::text, count(*), count(*) FILTER (WHERE active),
-        count(*) FILTER (WHERE active AND sla_due_at < `+fmt.Sprintf("$%d", len(args))+`)
-        FROM (SELECT `+groupBy+`,sla_due_at,status NOT IN ('closed','rejected','cancelled') AS active FROM tickets`+where+`) selected
+        count(*) FILTER (WHERE active AND sla_due_at < `+fmt.Sprintf("$%d", len(args)-1)+`)
+        FROM (SELECT `+groupBy+`,sla_due_at,status <> ALL(`+fmt.Sprintf("$%d", len(args))+`::text[]) AS active FROM tickets`+where+`) selected
         GROUP BY 1 ORDER BY 1`, args...)
 	if err != nil {
 		return nil, err

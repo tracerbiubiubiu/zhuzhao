@@ -31,6 +31,10 @@ func TestD01InstanceUsesBoundRules(t *testing.T) {
 	}
 	ta := create(`{}`)
 	closeA := create(`{}`)
+	// A protected publication happens while all existing tickets are terminal.
+	for _, tk := range []*model.Ticket{ta, closeA} {
+		require.NoError(t, svc.Close(ctx, &model.CloseTicketRequest{ID: tk.ID}, actor))
+	}
 	_, err = svc.ReplaceTicketTypeFields(ctx, code, &model.ReplaceTypeFieldsRequest{Fields: []model.TicketTypeFieldInput{
 		{FieldKey: "env", FieldLabel: "environment", FieldType: "input", Required: true},
 	}})
@@ -42,6 +46,10 @@ func TestD01InstanceUsesBoundRules(t *testing.T) {
 	}`)})
 	require.NoError(t, err)
 	b := publishD01(t, svc, code, actor)
+	for _, tk := range []*model.Ticket{ta, closeA} {
+		_, err := svc.Transition(ctx, &model.TransitionTicketRequest{ID: tk.ID, To: StatusOpen}, actor)
+		require.NoError(t, err)
+	}
 	tb := create(`{"env":"test"}`)
 	closeB := create(`{"env":"test"}`)
 	// A later draft would make both sets of action rules and deadlines drift.
@@ -254,10 +262,19 @@ func TestD01TimeoutScannerUsesBoundVersion(t *testing.T) {
 	setTimeout(`{"assigned":{"timeout_minutes":60,"sla_due_hours":1}}`)
 	publishD01(t, svc, code, actor)
 	a := create()
-	_, err = testPool.Exec(ctx, `UPDATE tickets SET sla_due_at=NOW()-interval '1 hour' WHERE id=$1`, a.ID)
-	require.NoError(t, err)
+	for _, status := range []string{StatusInProgress, StatusClosed} {
+		_, err := svc.Transition(ctx, &model.TransitionTicketRequest{ID: a.ID, To: status}, actor)
+		require.NoError(t, err)
+	}
 	setTimeout(`{"assigned":{"timeout_minutes":180}}`)
 	publishD01(t, svc, code, actor)
+	for _, status := range []string{StatusOpen, StatusAssigned} {
+		_, err := svc.Transition(ctx, &model.TransitionTicketRequest{ID: a.ID, To: status}, actor)
+		require.NoError(t, err)
+	}
+	backdateStatusChanged(t, a.ID, 2*time.Hour)
+	_, err = testPool.Exec(ctx, `UPDATE tickets SET sla_due_at=NOW()-interval '1 hour' WHERE id=$1`, a.ID)
+	require.NoError(t, err)
 	b := create()
 	setTimeout(`{"assigned":{"timeout_minutes":30}}`)
 	scanner := NewTimeoutScanner(testPool, domainevent.NewHookRegistry(nil), false, nil)

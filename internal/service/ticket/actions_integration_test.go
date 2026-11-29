@@ -56,6 +56,7 @@ func TestB33_Actions(t *testing.T) {
 			TypeCode: code, Title: "cc 动作单", Priority: 3, OrgID: oid,
 		}, aid)
 		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, svc.Close(ctx, &model.CloseTicketRequest{ID: tk.ID}, aid)) })
 		require.NoError(t, svc.Assign(ctx, &model.AssignTicketRequest{ID: tk.ID, AssignedTo: &bid}, aid))
 
 		// bid（assignee）执行转换 → cc 动作把 aid 抄送进来
@@ -77,6 +78,7 @@ func TestB33_Actions(t *testing.T) {
 			TypeCode: code, Title: "reassign 单", Priority: 3, OrgID: oid,
 		}, aid)
 		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, svc.Close(ctx, &model.CloseTicketRequest{ID: tk.ID}, aid)) })
 		require.NoError(t, svc.Assign(ctx, &model.AssignTicketRequest{ID: tk.ID, AssignedTo: &bid}, aid))
 		_, err = svc.Transition(ctx, &model.TransitionTicketRequest{ID: tk.ID, To: "in_progress"}, bid)
 		require.NoError(t, err)
@@ -101,6 +103,7 @@ func TestB33_Actions(t *testing.T) {
 			TypeCode: code, Title: "reassign 系统通道单", Priority: 3, OrgID: oid,
 		}, bid)
 		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, svc.Close(ctx, &model.CloseTicketRequest{ID: tk.ID}, aid)) })
 		require.NoError(t, svc.Assign(ctx, &model.AssignTicketRequest{ID: tk.ID, AssignedTo: &aid}, aid))
 		_, err = svc.Transition(ctx, &model.TransitionTicketRequest{ID: tk.ID, To: "in_progress"}, aid)
 		require.NoError(t, err)
@@ -211,6 +214,7 @@ func TestB33_NotifyActionE2E(t *testing.T) {
 			TypeCode: code, Title: title, Priority: 2, OrgID: oid,
 		}, aid)
 		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, svc.Close(ctx, &model.CloseTicketRequest{ID: tk.ID}, aid)) })
 		require.NoError(t, svc.Assign(ctx, &model.AssignTicketRequest{ID: tk.ID, AssignedTo: &bid}, aid))
 		time.Sleep(100 * time.Millisecond)
 		_, err = svc.Transition(ctx, &model.TransitionTicketRequest{ID: tk.ID, To: "in_progress"}, bid)
@@ -263,9 +267,8 @@ func TestB33_NotifyActionE2E(t *testing.T) {
 			`SELECT count(*) FROM message_log WHERE biz_id=$1 AND template_code=$2`,
 			itoa64(tk.ID), tpl2).Scan(&n))
 		assert.Equal(t, 1, n, "覆盖模板落 log")
-
-		setMeta(`{"recipients":[` + itoa64(bid) + `]}`) // 还原无 template 参数形态
 	})
+	setMeta(`{"recipients":[` + itoa64(bid) + `]}`) // 还原无 template 参数形态
 
 	t.Run("负向：无规则静默（撤规则后同链路零发送零 log——规则仍是开关）", func(t *testing.T) {
 		_, _ = testPool.Exec(ctx, `DELETE FROM message_rules WHERE event_action='ticket.action_notify'`)

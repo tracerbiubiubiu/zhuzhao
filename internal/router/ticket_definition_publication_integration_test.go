@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 	jwtpkg "github.com/tracerbiubiubiu/zhuzhao-utils/jwt"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/handler"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/errcode"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/resource"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/repository"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/router"
@@ -75,9 +76,10 @@ func newDefinitionHTTPFixture(t *testing.T) *definitionHTTPFixture {
 			grant{"/api/v1/ticket-types/fields/replace", http.MethodPost},
 			grant{"/api/v1/ticket-types/update", http.MethodPost}, grant{"/api/v1/ticket-types/:code/fields", http.MethodGet}, read,
 			grant{"/api/v1/ticket-types", http.MethodGet}),
-		creator: addActor("d01_http_creator", read, grant{"/api/v1/tickets", http.MethodPost}, grant{"/api/v1/ticket-types", http.MethodGet}),
-		viewer:  addActor("d01_http_viewer", read, grant{"/api/v1/ticket-types/:code/fields", http.MethodGet}),
-		tokens:  jwtpkg.NewManager(jwtpkg.Config{Secret: "definition-test-identity-0123456789", AccessTTL: time.Minute}),
+		creator: addActor("d01_http_creator", read, grant{"/api/v1/tickets", http.MethodPost},
+			grant{"/api/v1/tickets/withdraw", http.MethodPost}, grant{"/api/v1/ticket-types", http.MethodGet}),
+		viewer: addActor("d01_http_viewer", read, grant{"/api/v1/ticket-types/:code/fields", http.MethodGet}),
+		tokens: jwtpkg.NewManager(jwtpkg.Config{Secret: "definition-test-identity-0123456789", AccessTTL: time.Minute}),
 	}
 	reg := resource.NewRegistry()
 	ticket.RegisterExprDictLookup(db)
@@ -148,6 +150,13 @@ func definitionHTTPData[T any](t *testing.T, response *httptest.ResponseRecorder
 	}
 	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &body), response.Body.String())
 	return body.Data
+}
+
+func definitionHTTPErrorCode(t *testing.T, response *httptest.ResponseRecorder) int {
+	t.Helper()
+	var body struct{ Code int }
+	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &body))
+	return body.Code
 }
 
 func requireDefinitionReason(t *testing.T, response *httptest.ResponseRecorder, reason string) {
@@ -385,6 +394,68 @@ func TestD01DefinitionPublicationHTTP(t *testing.T) {
 			"code": code, "is_active": false, "version": 4,
 		}, http.StatusOK)
 		f.request(t, f.creator, http.MethodGet, readPath, "", nil, http.StatusNotFound)
+	})
+
+	t.Run("in-flight type freezes publication", func(t *testing.T) {
+		const code = "d01_http_in_flight"
+		f.exec(t, `INSERT INTO ticket_types(code,name) VALUES($1,'In-flight publication')`, code)
+		withdrawMeta := json.RawMessage(`{"open>cancelled":{"roles":["creator"]}}`)
+		f.request(t, f.publisher, http.MethodPost, "/api/v1/ticket-types/update", "", map[string]any{
+			"code": code, "states": []string{"open", "assigned", "closed", "cancelled"},
+			"transitions":     json.RawMessage(`{"open":["assigned","closed","cancelled"],"assigned":["closed"]}`),
+			"transition_meta": withdrawMeta,
+		}, http.StatusOK)
+		initial := f.baseline(t, code)
+		initialBody := definitionPublishBody(initial, f.plan(t, initial))
+		f.request(t, f.publisher, http.MethodPost, definitionPublishPath, "p617-http-first", initialBody, http.StatusOK)
+
+		f.request(t, f.publisher, http.MethodPost, "/api/v1/ticket-types/update", "", map[string]any{
+			"code": code, "transition_meta": json.RawMessage(`{"open":{"sla_due_hours":3},"open>cancelled":{"roles":["creator"]}}`),
+		}, http.StatusOK)
+		base := f.baseline(t, code)
+		flowBody := definitionPublishBody(base, f.plan(t, base))
+
+		var org int64
+		require.NoError(t, f.db.QueryRow(context.Background(), `
+			INSERT INTO organizations(code,name,path) VALUES('p617_http','Synthetic org','p617_http')
+			RETURNING id`).Scan(&org))
+		f.exec(t, `INSERT INTO user_orgs(user_id,org_id,is_primary) VALUES($1,$2,true)`, f.creator, org)
+		created := definitionHTTPData[struct {
+			ID       string `json:"id"`
+			Revision string `json:"revision"`
+		}](t, f.request(t, f.creator, http.MethodPost, "/api/v1/tickets", "", map[string]any{
+			"type_code": code, "org_id": strconv.FormatInt(org, 10), "title": "Synthetic in-flight ticket",
+		}, http.StatusOK))
+
+		f.request(t, f.viewer, http.MethodPost, definitionPublishPath, "p617-http-denied", flowBody, http.StatusForbidden)
+		frozen := f.request(t, f.publisher, http.MethodPost, definitionPublishPath, "p617-http-flow", flowBody, http.StatusConflict)
+		require.Equal(t, errcode.ErrConflict.Code, definitionHTTPErrorCode(t, frozen))
+		require.Equal(t, base, f.baseline(t, code))
+		f.assertPublication(t, code, &one, 1, 1)
+
+		f.request(t, f.publisher, http.MethodPost, "/api/v1/ticket-types/update", "", map[string]any{
+			"code": code, "transition_meta": withdrawMeta,
+		}, http.StatusOK)
+		f.request(t, f.publisher, http.MethodPost, "/api/v1/ticket-types/fields/replace", "", map[string]any{
+			"code": code, "fields": []map[string]any{{"field_key": "review", "field_label": "Review draft", "field_type": "input"}},
+		}, http.StatusOK)
+		base = f.baseline(t, code)
+		fieldBody := definitionPublishBody(base, f.plan(t, base))
+		frozen = f.request(t, f.publisher, http.MethodPost, definitionPublishPath, "p617-http-fields", fieldBody, http.StatusConflict)
+		require.Equal(t, errcode.ErrConflict.Code, definitionHTTPErrorCode(t, frozen))
+		require.Equal(t, base, f.baseline(t, code))
+		f.assertPublication(t, code, &one, 1, 1)
+		replay := definitionHTTPData[definitionHTTPReceipt](t, f.request(t, f.publisher, http.MethodPost, definitionPublishPath, "p617-http-first", initialBody, http.StatusOK))
+		require.Equal(t, "1", replay.Ref.Version)
+		f.assertPublication(t, code, &one, 1, 1)
+		withdrawn := definitionHTTPData[struct {
+			Status string `json:"status"`
+		}](t, f.request(t, f.creator, http.MethodPost, "/api/v1/tickets/withdraw", "p617-http-withdraw", map[string]any{
+			"id": created.ID, "expected_revision": created.Revision,
+		}, http.StatusOK))
+		require.Equal(t, "cancelled", withdrawn.Status)
+		f.request(t, f.publisher, http.MethodPost, definitionPublishPath, "p617-http-fields", fieldBody, http.StatusOK)
+		f.assertPublication(t, code, &two, 2, 2)
 	})
 
 	t.Run("dictionary revision drift", func(t *testing.T) {

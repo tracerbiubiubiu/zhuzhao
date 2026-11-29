@@ -370,17 +370,17 @@ func (r *TicketRepo) Update(ctx context.Context, t *model.Ticket) error {
 }
 
 // FieldImpact 每字段在途使用计数（B1-5 随行件——全量替换前的变更代价提示）。
-// 在途 = status NOT IN ('closed','rejected')；使用 = custom_data 含该键。
+// 状态口径与正式配置的在途守卫一致；使用 = custom_data 含该键。
 func (r *TicketRepo) FieldImpact(ctx context.Context, typeCode string) (map[string]int, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT f.field_key, COUNT(t.id)
 		FROM ticket_type_fields f
 		LEFT JOIN tickets t
 			ON t.type_code = f.type_code
-			AND t.status NOT IN ('closed', 'rejected','cancelled')
+			AND t.status <> ALL($2::text[])
 			AND t.custom_data ? f.field_key
 		WHERE f.type_code = $1
-		GROUP BY f.field_key`, typeCode)
+		GROUP BY f.field_key`, typeCode, ticketTerminalStatuses)
 	if err != nil {
 		return nil, err
 	}

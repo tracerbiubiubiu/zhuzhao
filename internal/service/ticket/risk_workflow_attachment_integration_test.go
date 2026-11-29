@@ -37,6 +37,11 @@ type riskAttachmentFixture struct {
 
 func newRiskAttachmentFixture(t *testing.T) *riskAttachmentFixture {
 	t.Helper()
+	return newRiskAttachmentFixtureWithDefinition(t, nil)
+}
+
+func newRiskAttachmentFixtureWithDefinition(t *testing.T, update *model.UpdateTicketTypeRequest) *riskAttachmentFixture {
+	t.Helper()
 	svc, creator, actor, viewer, roles := setupTicket2a(t)
 	roles[creator] = []string{"admin"}
 	ctx := context.Background()
@@ -48,6 +53,10 @@ func newRiskAttachmentFixture(t *testing.T) *riskAttachmentFixture {
 		TransitionMeta: rawJSON(`{"in_progress>pending_verify":{"roles":["assignee"]}}`),
 	})
 	require.NoError(t, err)
+	if update != nil {
+		_, err := svc.UpdateTicketType(ctx, code, update)
+		require.NoError(t, err)
+	}
 	def := publishD01(t, svc, code, creator)
 	var org int64
 	require.NoError(t, testPool.QueryRow(ctx, `SELECT id FROM organizations WHERE code='root'`).Scan(&org))
@@ -282,7 +291,17 @@ func TestRiskWorkflowAttachmentReservationCannotChangeTicket(t *testing.T) {
 func TestRiskWorkflowAttachmentUsesActualPublication(t *testing.T) {
 	for _, change := range []string{"draft_only", "gate_off", "condition", "rejected"} {
 		t.Run(change, func(t *testing.T) {
-			f := newRiskAttachmentFixture(t)
+			withoutRecheck := &model.UpdateTicketTypeRequest{
+				Transitions: rawJSON(`{"open":["assigned"],"assigned":["in_progress"],"in_progress":["pending_verify"],"pending_verify":["closed","in_progress"],"closed":["open"]}`),
+			}
+			var published *model.UpdateTicketTypeRequest
+			switch change {
+			case "condition":
+				published = &model.UpdateTicketTypeRequest{TransitionMeta: rawJSON(`{"in_progress>pending_verify":{"roles":["creator"]}}`)}
+			case "gate_off":
+				published = withoutRecheck
+			}
+			f := newRiskAttachmentFixtureWithDefinition(t, published)
 			ctx := context.Background()
 			if change == "rejected" {
 				_, err := testPool.Exec(ctx, `UPDATE risk_ticket_links SET remediation_state='rejected' WHERE group_id=$1`, f.group)
@@ -291,22 +310,9 @@ func TestRiskWorkflowAttachmentUsesActualPublication(t *testing.T) {
 				require.NoError(t, testPool.QueryRow(ctx, `INSERT INTO risk_items(human_key,family_id,status,org_id,owner_user_id,title,created_by) SELECT human_key||'-resolved',family_id,'closed',org_id,owner_user_id,title,created_by FROM risk_items WHERE id=$1 RETURNING id`, f.risk).Scan(&sibling))
 				_, err = testPool.Exec(ctx, `INSERT INTO risk_ticket_links(risk_id,group_id,owner_at_link,remediation_state,resolution,resolved_risk_revision,effective_owner_id,effective_at) VALUES($1,$2,$3,'resolved','fixed',1,$3,NOW())`, sibling, f.group, f.creator)
 				require.NoError(t, err)
-			} else {
-				update := &model.UpdateTicketTypeRequest{}
-				if change == "condition" {
-					update.TransitionMeta = rawJSON(`{"in_progress>pending_verify":{"roles":["creator"]}}`)
-				} else {
-					update.Transitions = rawJSON(`{"open":["assigned"],"assigned":["in_progress"],"in_progress":["pending_verify"],"pending_verify":["closed","in_progress"],"closed":["open"]}`)
-				}
-				_, err := f.svc.UpdateTicketType(ctx, f.role, update)
+			} else if change == "draft_only" {
+				_, err := f.svc.UpdateTicketType(ctx, f.role, withoutRecheck)
 				require.NoError(t, err)
-				if change != "draft_only" {
-					def := publishD01(t, f.svc, f.role, f.creator)
-					_, err = testPool.Exec(ctx, `UPDATE tickets SET definition_version=$2 WHERE id=$1`, f.ticket, def.DefinitionVersion)
-					require.NoError(t, err)
-					_, err = testPool.Exec(ctx, `UPDATE risk_dispatch_groups SET definition_version=$2 WHERE id=$1`, f.group, def.DefinitionVersion)
-					require.NoError(t, err)
-				}
 			}
 			_, err := f.presign(t, f.actor, "ticket_attachment")
 			if change == "draft_only" || change == "rejected" {
