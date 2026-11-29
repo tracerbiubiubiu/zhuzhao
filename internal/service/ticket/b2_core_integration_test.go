@@ -293,7 +293,7 @@ func TestB2_AssignStateMachineAndUpdateGuard(t *testing.T) {
 	// BK-2：自定义类型 transitions 无 open→assigned → Assign 应 90002（而非静默成功）
 	smType := "p2bsm_" + suffix
 	_, err := testPool.Exec(ctx, `
-		INSERT INTO ticket_types (code, name, transitions) VALUES ($1, '状态机测试', '{"open":["closed"]}'::jsonb)
+		INSERT INTO ticket_types (code, name, transitions) VALUES ($1, '状态机测试', '{"open":["closed"],"closed":["open"]}'::jsonb)
 		ON CONFLICT (code) DO NOTHING`, smType)
 	require.NoError(t, err)
 	publishD01(t, env.svc, smType, env.u1)
@@ -305,10 +305,13 @@ func TestB2_AssignStateMachineAndUpdateGuard(t *testing.T) {
 	}, env.u1)
 	requireErrCode(t, err, errcode.ErrTicketInvalidTransition.Code)
 
-	// 另一版放开 open→assigned。旧单仍拒绝，新单按新版分派。
+	// 清零后发布允许 open→assigned 的定义，再按原定义重开旧单。
+	require.NoError(t, env.svc.Close(ctx, &model.CloseTicketRequest{ID: tk.ID}, env.u1))
 	_, err = env.svc.UpdateTicketType(ctx, smType, &model.UpdateTicketTypeRequest{Transitions: []byte(`{"open":["assigned"]}`)})
 	require.NoError(t, err)
 	publishD01(t, env.svc, smType, env.u1)
+	_, err = env.svc.Transition(ctx, &model.TransitionTicketRequest{ID: tk.ID, To: StatusOpen}, env.u1)
+	require.NoError(t, err)
 	requireErrCode(t, env.svc.Assign(ctx, &model.AssignTicketRequest{
 		ID: tk.ID, AssignedTo: &env.colleague,
 	}, env.u1), errcode.ErrTicketInvalidTransition.Code)

@@ -30,7 +30,7 @@ func TestD02PinnedEvidenceAndTransitionCommitTogether(t *testing.T) {
 	require.NoError(t, err)
 	_, err = svc.UpdateTicketType(ctx, code, &model.UpdateTicketTypeRequest{
 		States:      rawJSON(`["open","assigned","in_progress","review","closed"]`),
-		Transitions: rawJSON(`{"open":["review"],"review":["closed"]}`),
+		Transitions: rawJSON(`{"open":["review","closed"],"review":["closed"],"closed":["open"]}`),
 		TransitionMeta: rawJSON(`{"open>review":{"collect_fields":[
 			{"key":"repair","required":true},{"key":"evidence","required":true}
 		]}}`),
@@ -57,8 +57,14 @@ func TestD02PinnedEvidenceAndTransitionCommitTogether(t *testing.T) {
 		]}}`),
 	})
 	require.NoError(t, err)
-	require.Equal(t, a.DefinitionVersion, *create().DefinitionVersion)
+	whileDraft := create()
+	require.Equal(t, a.DefinitionVersion, *whileDraft.DefinitionVersion)
+	for _, tk := range []*model.Ticket{ta, whileDraft} {
+		require.NoError(t, svc.Close(ctx, &model.CloseTicketRequest{ID: tk.ID}, actor))
+	}
 	b := publishD01(t, svc, code, actor)
+	ta, err = svc.Transition(ctx, &model.TransitionTicketRequest{ID: ta.ID, To: StatusOpen}, actor)
+	require.NoError(t, err)
 	_, err = svc.Create(ctx, &model.CreateTicketRequest{
 		TypeCode: code, OrgID: org(), Title: "stale preview",
 		DefinitionVersion: strconv.FormatInt(a.DefinitionVersion, 10), DefinitionHash: a.DefinitionHash,
@@ -100,9 +106,14 @@ func TestD02PinnedEvidenceAndTransitionCommitTogether(t *testing.T) {
 		t.Helper()
 		actions, err := svc.ListAvailableActions(ctx, record.ID, actor)
 		require.NoError(t, err)
-		require.Len(t, actions.Actions, 1)
-		require.Equal(t, record.Revision, actions.Actions[0].ExpectedRevision)
-		require.Len(t, actions.Actions[0].CollectFields, count)
+		for _, action := range actions.Actions {
+			if action.To == "review" {
+				require.Equal(t, record.Revision, action.ExpectedRevision)
+				require.Len(t, action.CollectFields, count)
+				return
+			}
+		}
+		t.Fatal("review action missing for bound definition")
 	}
 	collect(ta, 2)
 	collect(tb, 3)

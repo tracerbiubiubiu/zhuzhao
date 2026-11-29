@@ -180,6 +180,10 @@ PG 行锁/死锁处理沿[PostgreSQL 18 官方锁说明](https://www.postgresql.
 
 **第 4–5 项隔离候选**使用 `POST /ticket-types/definitions/plan` 审看草稿与引用，使用 `POST /ticket-types/definitions/publish` 发布。发布所需菜单权限为 `ticket:type:publish`。提交时核对计划、草稿修订、已发布指针和引用，成功后写入快照、指针和原操作回执。普通建单页面从 `GET /ticket-types/:code/published` 读取已发布表单，并提交展示的定义版本及摘要。后端同事务重核当前已发布指针、模板和 IAM，草稿变化不会影响按已发布版本建单。
 
+**第 17 项类型停接与在途冻结**。停用后，普通建单和 Risk B2 新派单在建票事务内重验类型启用状态。已绑定工单继续按原定义及现有权限查询和办理。草稿可继续保存，已启用类型可继续按原权限预检。同类型存在状态非 `closed`、`rejected`、`cancelled` 的工单时，正式发布拒绝改变流程或字段，返回现有 409 业务冲突。等价发布可复用现有定义，仅修改名称或描述可正常发布。
+
+后续 D05 事务可复用 `internal/repository/ticket_definition.go` 的 `LockTicketTypeForUpdateTx` 和 `internal/repository/ticket_type_lifecycle.go` 的 `RequireNoInFlightTicketsTx`。在同一读已提交事务中先锁目标行、验证当前已停用，再检查在途清零并写入，提交时须证明类型仍停用。显式上线由有权人核对后另行处理。正式发布入口继续要求类型启用。
+
 迁移 `000084_ticket_definitions` 为可发布的既有类型保存切换基线，使升级后仍可以建新单；早于切换的工单保留空版本引用。可信旧单映射由 `bind-ticket-definitions` 逐工单核对所选已发布规则、工单原始事实和依据摘要。补绑只添加规则引用与回执，保留业务修订、状态、时间、期限和历史；缺依据或缺可用规则的旧票可按原有查看权限阅读。
 
 当前切片的 `GET /tickets/:id/actions` 提供按实例绑定规则可用的动作和字段。版本化转换用 `Idempotency-Key`、预期修订、定义版本和本次证据补丁提交。提交事务写证据、附件绑定、状态与时间、SLA、既有状态事件和原结果回执。按单通用按钮能力、字段级事件差异、驻留区间及跨域可靠后继由相应后续工作包交付。 [隔离验证记录](../review/reports/phase6-b2-stage5-acceptance-2026-11-22.md)

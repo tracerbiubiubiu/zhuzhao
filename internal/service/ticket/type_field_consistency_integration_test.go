@@ -167,6 +167,7 @@ func TestTypeFieldsNilVersionNonConflictingWrites(t *testing.T) {
 	saved, err := svc.Update(ctx, &model.UpdateTicketRequest{ID: ticket.ID, CustomData: opaque}, actor)
 	require.NoError(t, err)
 	require.JSONEq(t, string(opaque), string(saved.CustomData), "A preserves compatibility for unknown keys")
+	require.NoError(t, svc.Close(ctx, &model.CloseTicketRequest{ID: ticket.ID}, actor))
 	publishD01(t, svc, code, actor)
 	newTicket, err := svc.Create(ctx, &model.CreateTicketRequest{TypeCode: code, Title: code, Priority: 2, OrgID: orgID(), CustomData: json.RawMessage(`{"payload":"new-ticket"}`)}, actor)
 	require.NoError(t, err)

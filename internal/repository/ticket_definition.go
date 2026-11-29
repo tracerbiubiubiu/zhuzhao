@@ -10,16 +10,23 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/errcode"
 )
 
-// LockDefinitionDraftTx serializes draft updates, field replacement, publication
-// and deletion on the same parent row. The caller owns the IAM guard and tx.
-func (r *TicketRepo) LockDefinitionDraftTx(ctx context.Context, tx pgx.Tx, expected *model.TicketType) (*model.TicketType, []*model.TicketTypeField, error) {
+// LockTicketTypeForUpdateTx takes the exclusive type row lock used for publication.
+// It returns the current activation and identity even when the type is inactive.
+func (r *TicketRepo) LockTicketTypeForUpdateTx(ctx context.Context, tx pgx.Tx, code string) (*model.TicketType, error) {
 	var t model.TicketType
 	err := tx.QueryRow(ctx, `SELECT id,code,name,COALESCE(description,''),states,transitions,
  COALESCE(transition_meta,'{}'::jsonb),default_sla_hours,has_custom_fields,is_active,version,created_at,current_published_version
- FROM ticket_types WHERE code=$1 FOR UPDATE`, expected.Code).Scan(&t.ID, &t.Code, &t.Name, &t.Description, &t.States, &t.Transitions, &t.TransitionMeta, &t.DefaultSLAHours, &t.HasCustomFields, &t.IsActive, &t.Version, &t.CreatedAt, &t.CurrentPublishedVersion)
+ FROM ticket_types WHERE code=$1 FOR UPDATE`, code).Scan(&t.ID, &t.Code, &t.Name, &t.Description, &t.States, &t.Transitions, &t.TransitionMeta, &t.DefaultSLAHours, &t.HasCustomFields, &t.IsActive, &t.Version, &t.CreatedAt, &t.CurrentPublishedVersion)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil, errcode.ErrTicketTypeNotFound
+		return nil, errcode.ErrTicketTypeNotFound
 	}
+	return &t, err
+}
+
+// LockDefinitionDraftTx serializes draft updates, field replacement, publication
+// and deletion on the same parent row. The caller owns the IAM guard and tx.
+func (r *TicketRepo) LockDefinitionDraftTx(ctx context.Context, tx pgx.Tx, expected *model.TicketType) (*model.TicketType, []*model.TicketTypeField, error) {
+	t, err := r.LockTicketTypeForUpdateTx(ctx, tx, expected.Code)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -30,7 +37,7 @@ func (r *TicketRepo) LockDefinitionDraftTx(ctx context.Context, tx pgx.Tx, expec
 		return nil, nil, errcode.ErrTicketTypeNotFound
 	}
 	fields, err := listTicketTypeFields(ctx, tx, t.Code)
-	return &t, fields, err
+	return t, fields, err
 }
 
 func samePublishedVersion(a, b *int64) bool {
@@ -56,11 +63,53 @@ func (r *TicketRepo) GetTicketDefinitionTx(ctx context.Context, q rowExec, code 
 // The definition row itself is the durable publication fact; public plan and
 // operation receipts are intentionally not opened by this storage slice.
 func (r *TicketRepo) AppendTicketDefinitionTx(ctx context.Context, tx pgx.Tx, d *model.TicketTypeDefinition) error {
+	// Keep the final guard with the formal write. The caller already holds this
+	// lock before taking any draft-field or reference locks.
+	current, err := r.LockTicketTypeForUpdateTx(ctx, tx, d.TypeCode)
+	if err != nil {
+		return err
+	}
+	if !current.IsActive {
+		return errcode.ErrTicketTypeNotFound
+	}
+	rulesChanged, err := definitionRulesChangedTx(ctx, tx, current, d.Snapshot)
+	if err != nil {
+		return err
+	}
+	if rulesChanged {
+		if err := r.RequireNoInFlightTicketsTx(ctx, tx, d.TypeCode); err != nil {
+			return err
+		}
+	}
+
 	if err := tx.QueryRow(ctx, `INSERT INTO ticket_type_definitions(type_code,definition_version,definition_hash,schema_format_version,snapshot,source_draft_revision,published_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING published_at`, d.TypeCode, d.DefinitionVersion, d.DefinitionHash, d.SchemaFormatVersion, d.Snapshot, d.SourceDraftRevision, d.PublishedBy).Scan(&d.PublishedAt); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `UPDATE ticket_types SET current_published_version=$2 WHERE code=$1`, d.TypeCode, d.DefinitionVersion)
+	_, err = tx.Exec(ctx, `UPDATE ticket_types SET current_published_version=$2 WHERE code=$1`, d.TypeCode, d.DefinitionVersion)
 	return err
+}
+
+// Compare only the workflow and fields. JSONB equality ignores object key
+// order and formatting while preserving the order of states, edges and fields.
+func definitionRulesChangedTx(ctx context.Context, tx pgx.Tx, current *model.TicketType, candidate json.RawMessage) (bool, error) {
+	if current.CurrentPublishedVersion == nil {
+		return true, nil
+	}
+	var changed bool
+	err := tx.QueryRow(ctx, `
+		WITH definitions(snapshot) AS (
+			SELECT snapshot FROM ticket_type_definitions WHERE type_code=$1 AND definition_version=$2
+			UNION ALL SELECT $3::jsonb
+		)
+		SELECT count(*) <> 2 OR count(DISTINCT jsonb_build_array(
+			snapshot #> '{type,states}',
+			snapshot #> '{type,transitions}',
+			COALESCE(NULLIF(snapshot #> '{type,transition_meta}', 'null'::jsonb), '{}'::jsonb),
+			snapshot #> '{type,default_sla_hours}',
+			snapshot #> '{type,has_custom_fields}',
+			snapshot -> 'fields'
+		)) <> 1 FROM definitions`, current.Code, *current.CurrentPublishedVersion, candidate).Scan(&changed)
+	return changed, err
 }
 
 // PublishedCreateDefinition resolves the pointer and immutable contents in one

@@ -71,6 +71,9 @@ func (s *Service) Transition(ctx context.Context, req *model.TransitionTicketReq
 				return err
 			}
 			snapshot := model.TicketDefinitionSnapshot{Type: *ttype, Fields: fields}
+			if err := s.ticketRepo.LockTicketTypeReentryTx(ctx, tx, ticket.TypeCode, ticket.Status, req.To); err != nil {
+				return err
+			}
 			if err := s.lockCommandTickets(ctx, tx, ticket.ID); err != nil {
 				return err
 			}
@@ -113,6 +116,9 @@ func (s *Service) Transition(ctx context.Context, req *model.TransitionTicketReq
 				return fmt.Errorf("begin tx: %w", err)
 			}
 			defer tx.Rollback(ctx)
+		}
+		if err := s.ticketRepo.LockTicketTypeReentryTx(ctx, tx, ticket.TypeCode, ticket.Status, req.To); err != nil {
+			return err
 		}
 		if err := s.ticketRepo.LockTransitionSnapshotTx(ctx, tx, ticket, nil); err != nil {
 			return err

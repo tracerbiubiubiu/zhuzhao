@@ -56,6 +56,7 @@ func TestD01PublishedCreateIgnoresDraft(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, ta.DefinitionVersion)
 	require.Equal(t, a.DefinitionVersion, *ta.DefinitionVersion)
+	require.NoError(t, svc.Close(ctx, &model.CloseTicketRequest{ID: ta.ID}, actor))
 	b := publishD01(t, svc, code, actor)
 	require.EqualValues(t, 2, b.DefinitionVersion)
 	_, err = create(`{"plan":"fix"}`)
