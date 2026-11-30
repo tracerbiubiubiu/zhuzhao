@@ -26,9 +26,18 @@ func (s *Service) CanReadRiskDispatchTicket(ctx context.Context, actorID, ticket
 	return err == nil
 }
 
-// RiskDispatchVisibleTicketsWhere resolves the live ticket read scope for the
-// report. Its list and detail links use the same route grants as normal reads.
-func (s *Service) RiskDispatchVisibleTicketsWhere(ctx context.Context, actorID int64) (string, []any, bool, error) {
+// RiskDispatchReportRead identifies the detail route required for a report read.
+type RiskDispatchReportRead uint8
+
+const (
+	RiskDispatchReportSummary RiskDispatchReportRead = iota
+	RiskDispatchReportTickets
+	RiskDispatchReportRisks
+)
+
+// RiskDispatchVisibleTicketsWhere resolves the live ticket scope after checking
+// report and list access plus the corresponding detail grant for a page.
+func (s *Service) RiskDispatchVisibleTicketsWhere(ctx context.Context, actorID int64, read RiskDispatchReportRead) (string, []any, bool, error) {
 	purpose, ok := middleware.IAMRequestFromContext(ctx)
 	if !ok || purpose.UserID != actorID || purpose.Path != riskDispatchStatsPath || purpose.Method != "GET" || purpose.SelfService {
 		return "", nil, false, errcode.ErrNoPermission
@@ -40,7 +49,7 @@ func (s *Service) RiskDispatchVisibleTicketsWhere(ctx context.Context, actorID i
 	if err != nil {
 		return "", nil, false, err
 	}
-	if err := checkRiskDispatchReportGrants(purpose.Model, roles, policies); err != nil {
+	if err := checkRiskDispatchReportGrants(purpose.Model, roles, policies, read); err != nil {
 		return "", nil, false, err
 	}
 	ctx = context.WithValue(ctx, ticketCommandRolesKey{}, ticketCommandRoles{actor: actorID, roles: roles})
@@ -52,38 +61,49 @@ const riskDispatchStatsPath = "/api/v1/risk-items/dispatch-statistics"
 
 // Check the registered route-wide grants. A detail policy cannot stand in
 // for the report grant, and an individual object policy cannot cover a page.
-func checkRiskDispatchReportGrants(model string, roles []string, policies [][]string) error {
+func checkRiskDispatchReportGrants(model string, roles []string, policies [][]string, read RiskDispatchReportRead) error {
+	var detailPolicy, detailPath string
+	switch read {
+	case RiskDispatchReportSummary:
+	case RiskDispatchReportTickets:
+		detailPolicy, detailPath = "/api/v1/tickets/:id", "/api/v1/tickets/0"
+	case RiskDispatchReportRisks:
+		detailPolicy, detailPath = "/api/v1/risk-items/:id", "/api/v1/risk-items/0"
+	default:
+		return errcode.ErrNoPermission
+	}
+
 	var summary, detail [][]string
 	for _, policy := range policies {
 		switch policy[1] {
-		case "*":
+		case "*", riskDispatchStatsPath, "/api/v1/tickets":
 			summary = append(summary, policy)
-			detail = append(detail, policy)
-		case riskDispatchStatsPath, "/api/v1/tickets":
-			summary = append(summary, policy)
-		case "/api/v1/tickets/:id", "/api/v1/risk-items/:id":
+		}
+		if detailPolicy != "" && (policy[1] == detailPolicy || policy[1] == "*") {
 			detail = append(detail, policy)
 		}
 	}
-	checks := []struct {
-		policies [][]string
-		routes   []ticketPolicyRoute
-	}{
-		{summary, []ticketPolicyRoute{{riskDispatchStatsPath, "GET"}, {"/api/v1/tickets", "GET"}}},
-		// The Casbin ticket detail matcher requires a numeric path. These
-		// probes use only the registered route templates and global policies.
-		{detail, []ticketPolicyRoute{{"/api/v1/tickets/0", "GET"}, {"/api/v1/risk-items/0", "GET"}}},
+
+	grants, err := commandRouteGrants(model, roles, summary,
+		[]ticketPolicyRoute{{riskDispatchStatsPath, "GET"}, {"/api/v1/tickets", "GET"}})
+	if err != nil {
+		return err
 	}
-	for _, check := range checks {
-		grants, err := commandRouteGrants(model, roles, check.policies, check.routes)
-		if err != nil {
-			return err
-		}
-		for _, allowed := range grants {
-			if !allowed {
-				return errcode.ErrNoPermission
-			}
-		}
+	if !grants[0] || !grants[1] {
+		return errcode.ErrNoPermission
+	}
+	if detailPolicy == "" {
+		return nil
+	}
+
+	// Match the registered route-wide policy against a numeric path, as
+	// required by the Casbin ticket detail matcher.
+	grants, err = commandRouteGrants(model, roles, detail, []ticketPolicyRoute{{detailPath, "GET"}})
+	if err != nil {
+		return err
+	}
+	if !grants[0] {
+		return errcode.ErrNoPermission
 	}
 	return nil
 }
