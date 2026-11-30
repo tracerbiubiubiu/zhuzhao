@@ -2048,10 +2048,14 @@ definitions:
     type: object
   github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DepartmentStatsResult:
     properties:
+      as_of:
+        type: string
       current:
         items:
           $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DeptTodoRow'
         type: array
+      detail:
+        $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DeptStatsDetailPage'
       history:
         items:
           $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DeptHistoryRow'
@@ -2060,13 +2064,14 @@ definitions:
   github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DeptHistoryRow:
     properties:
       dept_id:
-        description: owner_org_at_dispatch（0 = 派单时未归属）
         example: "0"
         type: string
       dept_name:
         type: string
+      dept_unrecorded:
+        description: 区分历史中同样显示为 0 的 NULL 与 0 分桶
+        type: boolean
       dispatches:
-        description: 派单成功组数
         type: integer
       owner_name:
         description: 软删主体为空串（冻结行不消失）
@@ -2075,25 +2080,46 @@ definitions:
         example: "0"
         type: string
       risks:
-        description: 涉及风险关联数（重提重链不双计）
         type: integer
       tickets:
-        description: 涉及工单数（组票 1:1，同票单口径计一次）
+        type: integer
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DeptStatsDetailItem:
+    properties:
+      id:
+        example: "0"
+        type: string
+      title:
+        type: string
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DeptStatsDetailPage:
+    properties:
+      list:
+        items:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DeptStatsDetailItem'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
         type: integer
     type: object
   github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DeptTodoRow:
     properties:
       dept_id:
-        description: 责任人现主部门（0 = 未归属：无主部门/主体已软删）
+        description: 责任人现主部门（0 = 未归属）
         example: "0"
         type: string
       dept_name:
         type: string
       open_risks:
-        description: 活跃关联风险数（资产/项口径）
+        type: integer
+      open_risks_without_deadline:
         type: integer
       open_tickets:
-        description: 在办工单数（同票计一次）
+        type: integer
+      overdue_open_risks:
         type: integer
     type: object
   github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.GroupOutcome:
@@ -4050,6 +4076,47 @@ paths:
       - risk
   /api/v1/risk-items/dispatch-statistics:
     get:
+      parameters:
+      - description: 省略时返回汇总；指定时返回分桶明细
+        enum:
+        - current_tickets
+        - current_risks
+        - current_overdue_risks
+        - history_tickets
+        - history_risks
+        in: query
+        name: detail
+        type: string
+      - description: 分桶明细必填，部门 ID（十进制字符串，0 为未归属）
+        in: query
+        name: dept_id
+        type: string
+      - description: 历史明细必填，派单时责任人 ID（十进制字符串）
+        in: query
+        name: owner_user_id
+        type: string
+      - description: 历史未归属行的原始部门缺失标记，取自汇总行
+        in: query
+        name: dept_unrecorded
+        type: boolean
+      - default: 1
+        description: 页码
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 20
+        description: 每页条数
+        in: query
+        maximum: 100
+        minimum: 1
+        name: page_size
+        type: integer
+      - description: 逾期明细必填，使用汇总响应的 as_of
+        format: date-time
+        in: query
+        name: as_of
+        type: string
       produces:
       - application/json
       responses:
@@ -4062,7 +4129,15 @@ paths:
                 data:
                   $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DepartmentStatsResult'
               type: object
-      summary: 按当前及派单时主部门读取已授权的派单统计
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: 按当前及派单时主部门读取已授权的派单统计和明细
       tags:
       - risk
   /api/v1/risk-items/false-positive:

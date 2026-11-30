@@ -2036,7 +2036,64 @@ const docTemplate = `{
                 "tags": [
                     "risk"
                 ],
-                "summary": "按当前及派单时主部门读取已授权的派单统计",
+                "summary": "按当前及派单时主部门读取已授权的派单统计和明细",
+                "parameters": [
+                    {
+                        "enum": [
+                            "current_tickets",
+                            "current_risks",
+                            "current_overdue_risks",
+                            "history_tickets",
+                            "history_risks"
+                        ],
+                        "type": "string",
+                        "description": "省略时返回汇总；指定时返回分桶明细",
+                        "name": "detail",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "分桶明细必填，部门 ID（十进制字符串，0 为未归属）",
+                        "name": "dept_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "历史明细必填，派单时责任人 ID（十进制字符串）",
+                        "name": "owner_user_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "历史未归属行的原始部门缺失标记，取自汇总行",
+                        "name": "dept_unrecorded",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
+                        "description": "页码",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "每页条数",
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "逾期明细必填，使用汇总响应的 as_of",
+                        "name": "as_of",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -2054,6 +2111,18 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
                         }
                     }
                 }
@@ -9006,11 +9075,17 @@ const docTemplate = `{
         "github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DepartmentStatsResult": {
             "type": "object",
             "properties": {
+                "as_of": {
+                    "type": "string"
+                },
                 "current": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DeptTodoRow"
                     }
+                },
+                "detail": {
+                    "$ref": "#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DeptStatsDetailPage"
                 },
                 "history": {
                     "type": "array",
@@ -9024,15 +9099,17 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "dept_id": {
-                    "description": "owner_org_at_dispatch（0 = 派单时未归属）",
                     "type": "string",
                     "example": "0"
                 },
                 "dept_name": {
                     "type": "string"
                 },
+                "dept_unrecorded": {
+                    "description": "区分历史中同样显示为 0 的 NULL 与 0 分桶",
+                    "type": "boolean"
+                },
                 "dispatches": {
-                    "description": "派单成功组数",
                     "type": "integer"
                 },
                 "owner_name": {
@@ -9044,11 +9121,41 @@ const docTemplate = `{
                     "example": "0"
                 },
                 "risks": {
-                    "description": "涉及风险关联数（重提重链不双计）",
                     "type": "integer"
                 },
                 "tickets": {
-                    "description": "涉及工单数（组票 1:1，同票单口径计一次）",
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DeptStatsDetailItem": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "example": "0"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DeptStatsDetailPage": {
+            "type": "object",
+            "properties": {
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_service_riskdispatch.DeptStatsDetailItem"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "page_size": {
+                    "type": "integer"
+                },
+                "total": {
                     "type": "integer"
                 }
             }
@@ -9057,7 +9164,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "dept_id": {
-                    "description": "责任人现主部门（0 = 未归属：无主部门/主体已软删）",
+                    "description": "责任人现主部门（0 = 未归属）",
                     "type": "string",
                     "example": "0"
                 },
@@ -9065,11 +9172,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "open_risks": {
-                    "description": "活跃关联风险数（资产/项口径）",
+                    "type": "integer"
+                },
+                "open_risks_without_deadline": {
                     "type": "integer"
                 },
                 "open_tickets": {
-                    "description": "在办工单数（同票计一次）",
+                    "type": "integer"
+                },
+                "overdue_open_risks": {
                     "type": "integer"
                 }
             }

@@ -140,10 +140,29 @@ type riskDispatchDeptRead struct {
 	service *riskdispatch.DeptStats
 }
 
-func (p riskDispatchDeptRead) ReadDepartmentStats(ctx context.Context, actorID int64) (riskdispatch.DepartmentStatsResult, error) {
-	var result riskdispatch.DepartmentStatsResult
+func (p riskDispatchDeptRead) ReadDepartmentStats(ctx context.Context, actorID int64, query *riskdispatch.DeptStatsDetailQuery) (riskdispatch.DepartmentStatsResult, error) {
+	result := riskdispatch.DepartmentStatsResult{
+		Current: []riskdispatch.DeptTodoRow{}, History: []riskdispatch.DeptHistoryRow{},
+	}
 	err := repository.WithIAMCommandGuard(ctx, p.pool, func(ctx context.Context, tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, "SELECT CURRENT_TIMESTAMP").Scan(&result.AsOf); err != nil {
+			return err
+		}
+		result.AsOf = result.AsOf.UTC()
+		if query != nil {
+			if query.AsOf.After(result.AsOf) {
+				return errcode.ErrInvalidParams
+			}
+			page, err := p.service.DetailByDept(ctx, tx, actorID, *query)
+			if err == nil {
+				result.Detail = &page
+				if !query.AsOf.IsZero() {
+					result.AsOf = query.AsOf.UTC()
+				}
+			}
 			return err
 		}
 		var err error
