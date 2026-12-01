@@ -2,7 +2,7 @@
 # commit-lint —— §12-9 提交信息格式扫描器（发现链第 1 道：push 决策点必跑）
 #
 # 用法：
-#   scripts/commit-lint.sh                  # 默认扫待推送窗口 origin/<当前分支>..HEAD
+#   scripts/commit-lint.sh                  # 默认扫待推送窗口
 #   scripts/commit-lint.sh HEAD~40          # 扫近 40 笔（单点参数自动补 ..HEAD）
 #   make commit-lint                        # 同第一行
 #   make commit-lint RANGE=HEAD~40          # 同第二行
@@ -36,48 +36,17 @@ set -u
 export LC_ALL=en_US.UTF-8
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
-range=""
-explicit_range=0
+# Use the same automatic selector as the hooks and CI. Explicit Git ranges
+# retain their strict revision semantics and never consult the remote.
+export GIT_NO_REPLACE_OBJECTS=1 GIT_NO_LAZY_FETCH=1 GIT_GRAFT_FILE=
 if [ -n "${1:-}" ]; then
-    range="${1}"
-    explicit_range=1
+    commits=$(python3 "${script_dir}/commit-policy.py" explicit -- "${1}") || exit 1
 else
-    branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)
-    if [ -n "${branch}" ] && [ "${branch}" != "HEAD" ] &&
-       git show-ref --verify --quiet "refs/remotes/origin/${branch}" 2>/dev/null; then
-        range="origin/${branch}..HEAD"
-    else
-        # 初推检查固定启用基线之后全部提交，不猜近20笔。
-        baseline=$(cat "${script_dir}/commit-policy-baseline") || exit 1
-        range="${baseline}..HEAD"
-    fi
-fi
-# 单点参数语义修正：HEAD~20 应为「近 20 笔」——rev-list 单点会列全部祖先
-case "${range}" in
-    *..*) ;;
-    *) range="${range}..HEAD" ;;
-esac
-if ! git rev-list -1 "${range}" >/dev/null 2>&1; then
-    echo "[FAIL] commit-lint: invalid range '${range}'"
-    exit 1
+    commits=$(python3 "${script_dir}/commit-policy.py" pending --list) || exit 1
 fi
 
 violations=0
 total=0
-[ "$(git rev-parse --is-shallow-repository)" = false ] || {
-    echo "[FAIL] shallow history; fetch --unshallow"; exit 1;
-}
-if [ "${explicit_range}" -eq 1 ]; then
-    commits=$(git rev-list "${range}") || exit 1
-else
-    baseline=$(cat "${script_dir}/commit-policy-baseline") || exit 1
-    printf '%s\n' "${baseline}" | grep -qE '^[0-9a-f]{40}$' || {
-        echo "[FAIL] invalid adoption baseline"; exit 1;
-    }
-    git cat-file -e "${baseline}^{commit}" || exit 1
-    commits=$(git rev-list "${range}" --not "${baseline}") || exit 1
-    echo "[INFO] adoption baseline ancestors excluded: ${baseline}"
-fi
 for h in ${commits}; do
     total=$((total + 1))
     subject=$(git log -1 --format=%s "${h}")
@@ -144,7 +113,9 @@ fi
 # ⑥ swagger 新鲜度（窗口级一次性，对齐 CI lint 形态）——触及注解/模型面的窗口，
 #    本地重跑 swag 后 docs 生成物必须零漂移；漂移 = 生成物过期（第三次红窗实证后前移）。
 swagger_stale=0
-changed_api=$(git diff --name-only "${range}" -- internal/model internal/handler 2>/dev/null)
+changed_api=$(printf '%s\n' "${commits}" |
+    git diff-tree --stdin --diff-merges=first-parent --name-only --no-commit-id -r --root -- \
+        internal/model internal/handler) || exit 1
 if [ -n "${changed_api}" ]; then
     swag_bin=$(command -v swag || true)
     if [ -z "${swag_bin}" ]; then

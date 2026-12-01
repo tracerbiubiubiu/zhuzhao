@@ -25,7 +25,8 @@ class PolicyTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="commit-policy-test-")
         self.addCleanup(self.temp.cleanup)
         self.repo = Path(self.temp.name)
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env = {k: v for k, v in os.environ.items()
+                    if not k.startswith(("GIT_", "GITHUB_"))}
         self.env.update(GIT_AUTHOR_NAME="Policy fixture",
                         GIT_AUTHOR_EMAIL="fixture@example.invalid",
                         GIT_COMMITTER_NAME="Policy fixture",
@@ -34,6 +35,11 @@ class PolicyTests(unittest.TestCase):
         self.git("init", "-q", "-b", "main")
         self.counter = 0
         self.baseline = self.commit("old nonconforming title", body="")
+        control = self.repo / "control"
+        control.mkdir()
+        self.policy = control / POLICY.name
+        shutil.copy2(POLICY, self.policy)
+        (control / "commit-policy-baseline").write_text(self.baseline + "\n")
 
     def git(self, *args, env=None, **kwargs):
         return subprocess.check_output(
@@ -53,7 +59,7 @@ class PolicyTests(unittest.TestCase):
 
     def run_policy(self, *args, input_text=None, env=None):
         return subprocess.run(
-            [sys.executable, str(POLICY), *args], cwd=self.repo,
+            [sys.executable, str(self.policy), *args], cwd=self.repo,
             env=env or self.env, input=input_text, text=True, encoding="utf-8",
             capture_output=True)
 
@@ -254,7 +260,7 @@ class PolicyTests(unittest.TestCase):
         new = self.commit()
         line = "refs/heads/main %s refs/heads/new %s\n" % (new, ZERO)
         self.assert_result(self.run_policy("pre-push", "origin", "unused",
-                           "--baseline", self.baseline, input_text=line),
+                           input_text=line),
                            contains="1 commits checked")
 
     def test_force_push_checks_replacement(self):
@@ -265,7 +271,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_delete_push_skips_valid_deleted_ref(self):
         line = "(delete) %s refs/heads/main %s\n" % (ZERO, self.baseline)
-        self.assert_result(self.run_policy("pre-push", "--baseline", self.baseline,
+        self.assert_result(self.run_policy("pre-push",
                            input_text=line), contains="0 commits checked")
 
     def test_multiple_push_refs_are_all_checked(self):
@@ -273,16 +279,16 @@ class PolicyTests(unittest.TestCase):
         bad = self.commit("invalid second ref")
         lines = "refs/heads/a %s refs/heads/a %s\nrefs/heads/b %s refs/heads/b %s\n" % (
             good, self.baseline, bad, self.baseline)
-        self.assert_result(self.run_policy("pre-push", "--baseline", self.baseline,
+        self.assert_result(self.run_policy("pre-push",
                            input_text=lines), 1, "1/2")
 
     def test_malformed_push_input_fails(self):
-        self.assert_result(self.run_policy("pre-push", "--baseline", self.baseline,
+        self.assert_result(self.run_policy("pre-push",
                            input_text="three fields only\n"), 2, "four fields")
 
     def test_default_pending_without_origin_is_initial_window(self):
         self.commit()
-        self.assert_result(self.run_policy("pending", "--baseline", self.baseline),
+        self.assert_result(self.run_policy("pending"),
                            contains="1 commits checked")
 
     def test_ci_uses_payload_head_not_checkout_head(self):
@@ -291,16 +297,14 @@ class PolicyTests(unittest.TestCase):
         event = self.repo / "event.json"
         event.write_text(json.dumps({"pull_request": {
             "base": {"sha": self.baseline}, "head": {"sha": candidate}}}))
-        self.assert_result(self.run_policy("ci", "--baseline", self.baseline,
+        self.assert_result(self.run_policy("ci",
                            "--event-name", "pull_request", "--event-file", str(event)),
                            contains="1 commits checked")
 
-    def test_ci_missing_before_fails_not_empty(self):
-        event = self.repo / "event.json"
-        event.write_text(json.dumps({"before": "a" * 40, "after": self.baseline}))
-        self.assert_result(self.run_policy("ci", "--baseline", self.baseline,
-                           "--event-name", "push", "--event-file", str(event)),
-                           2, "missing/non-commit")
+    def test_automatic_windows_do_not_accept_baseline_override(self):
+        for mode in ("pending", "pre-push", "ci"):
+            self.assert_result(self.run_policy(mode, "--baseline", self.baseline),
+                               2, "unrecognized arguments")
 
     def test_all_new_merge_messages_are_checked(self):
         self.git("checkout", "-q", "-b", "side")
@@ -326,7 +330,7 @@ class PolicyTests(unittest.TestCase):
         self.git("merge", "--no-ff", "side", "-m", "chore: 合并审计修复\n\n" + BODY)
         self.assert_result(self.window(), contains="3 commits checked")
 
-    def test_ci_can_fetch_exact_missing_force_push_before(self):
+    def test_ci_can_fetch_exact_missing_pull_request_base(self):
         old = self.commit()
         self.git("update-ref", "refs/keep/old", old)
         self.git("checkout", "-q", "-b", "replacement", self.baseline)
@@ -336,12 +340,13 @@ class PolicyTests(unittest.TestCase):
                  str(self.repo), str(clone))
         missing = subprocess.run(["git", "cat-file", "-e", old], cwd=clone,
                                  env=self.env, capture_output=True)
-        self.assertNotEqual(missing.returncode, 0, "fixture must lack old force-push OID")
+        self.assertNotEqual(missing.returncode, 0, "fixture must lack old PR base OID")
         event = self.repo / "event.json"
-        event.write_text(json.dumps({"before": old, "after": new}))
+        event.write_text(json.dumps({"pull_request": {
+            "base": {"sha": old}, "head": {"sha": new}}}))
         result = subprocess.run(
-            [sys.executable, str(POLICY), "ci", "--baseline", self.baseline,
-             "--event-name", "push", "--event-file", str(event), "--fetch-missing"],
+            [sys.executable, str(self.policy), "ci", "--event-name", "pull_request",
+             "--event-file", str(event), "--fetch-missing"],
             cwd=clone, env=self.env, text=True, capture_output=True)
         self.assert_result(result, contains="1 commits checked")
 
