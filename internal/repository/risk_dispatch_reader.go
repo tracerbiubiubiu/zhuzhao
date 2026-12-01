@@ -16,7 +16,7 @@ type RiskDispatchReader interface {
 // detail. actorParam is a numbered PostgreSQL placeholder provided by the
 // composition query, never request input.
 func RiskDispatchVisibleLinksSQL(actorParam string) string {
-	return `SELECT l.group_id, l.risk_id, l.ended_at
+	return `SELECT l.group_id, l.risk_id, l.ended_at, ri.title AS risk_title, ri.status AS risk_status, ri.deadline
 		FROM risk_ticket_links l
 		JOIN risk_items ri ON ri.id = l.risk_id
 		JOIN organizations go ON go.id = ri.org_id

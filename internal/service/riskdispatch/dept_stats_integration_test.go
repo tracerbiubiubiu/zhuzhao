@@ -510,6 +510,24 @@ func TestDeptStats_UnattributedBucket(t *testing.T) {
 	})
 }
 
+func TestDeptStats_DetailUsesOrdinaryTicketSummary(t *testing.T) {
+	db := dispatchTestDB
+	f := newDeptStatsFixture(t, db, "detail_title")
+	ticketID := f.insertTicket(t, db, "synthetic protected legacy ticket title")
+	group := f.insertGroup(t, db, "VULN-TITLE", f.ownerU, f.deptA, ticketID)
+	f.insertLinkedRisk(t, db, 1, "VULN-TITLE", group)
+	stats := newDeptStatsReader(db)
+	for _, query := range []DeptStatsDetailQuery{
+		{Kind: DeptCurrentTickets, DeptID: f.deptA, Page: 1, PageSize: 20},
+		{Kind: DeptHistoryTickets, DeptID: f.deptA, OwnerUserID: f.ownerU, Page: 1, PageSize: 20},
+	} {
+		result, err := stats.DetailByDept(context.Background(), db, f.viewer, query)
+		require.NoError(t, err)
+		require.EqualValues(t, 1, result.Total)
+		require.Equal(t, []DeptStatsDetailItem{{ID: ticketID, Title: model.RiskRemediationTicketTitle}}, result.List)
+	}
+}
+
 // fail-closed：可见性解析失败或未显式豁免的空谓词绝不计数（沿 IW4 哨兵纪律）。
 // 此处放行形桩只作错误传播负例，正反例由 PermissionFiltersCounts 真实路径承担。
 func TestDeptStats_FailClosedOnMissingPredicate(t *testing.T) {

@@ -24,7 +24,7 @@ const auditFixtureMarker = "synthetic-risk-audit-marker"
 
 type riskAuditStatsFixture struct{}
 
-func (riskAuditStatsFixture) ReadDepartmentStats(context.Context, int64) (riskdispatch.DepartmentStatsResult, error) {
+func (riskAuditStatsFixture) ReadDepartmentStats(context.Context, int64, *riskdispatch.DeptStatsDetailQuery) (riskdispatch.DepartmentStatsResult, error) {
 	return riskdispatch.DepartmentStatsResult{
 		Current: []riskdispatch.DeptTodoRow{{DeptID: 10, DeptName: auditFixtureMarker, OpenTickets: 1, OpenRisks: 2}},
 	}, nil
@@ -82,6 +82,13 @@ func TestRiskRoutes_AuditOnlyMetadataOnSuccessAndDenial(t *testing.T) {
 		assertRiskAuditMetadata(t, auditCapture.entries[0], w, 2, http.MethodGet, path)
 		assert.Contains(t, accessLogs.String(), `"msg":"access"`)
 		assert.NotContains(t, accessLogs.String(), auditFixtureMarker)
+	})
+
+	t.Run("department detail rejects an invalid page size", func(t *testing.T) {
+		const path = "/api/v1/risk-items/dispatch-statistics"
+		w := sendRiskAuditFixtureRequest(t, r, m, 2, http.MethodGet,
+			path+"?detail=current_tickets&dept_id=10&page_size=101", "")
+		require.Equal(t, http.StatusBadRequest, w.Code)
 	})
 
 	t.Run("ordinary route still retains audit previews", func(t *testing.T) {

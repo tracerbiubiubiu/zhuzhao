@@ -120,23 +120,9 @@ type ticketPolicyRoute struct {
 // freshCommandRoles reads current authorization within the caller's IAM guard.
 // Self-service callers pass no route and keep their dynamic resource checks.
 func (s *Service) freshCommandRoles(ctx context.Context, actor int64, modelText string, routes ...ticketPolicyRoute) ([]string, error) {
-	users := repository.NewUserRepo(s.db)
-	account, err := users.FindByID(ctx, actor)
-	if errors.Is(err, errcode.ErrUserNotFound) {
-		return nil, errcode.ErrNoPermission
-	}
+	roles, policies, err := s.freshCommandAuthorization(ctx, actor)
 	if err != nil {
 		return nil, err
-	}
-	if account.Status != 1 {
-		return nil, errcode.ErrNoPermission
-	}
-	roles, policies, err := users.CurrentIAMAuthorization(ctx, actor)
-	if err != nil {
-		return nil, fmt.Errorf("fresh ticket authorization: %w", err)
-	}
-	if len(roles) == 0 {
-		return nil, errcode.ErrNoRoles
 	}
 	if len(routes) == 0 {
 		return roles, nil
@@ -151,6 +137,28 @@ func (s *Service) freshCommandRoles(ctx context.Context, actor int64, modelText 
 		}
 	}
 	return roles, nil
+}
+
+func (s *Service) freshCommandAuthorization(ctx context.Context, actor int64) ([]string, [][]string, error) {
+	users := repository.NewUserRepo(s.db)
+	account, err := users.FindByID(ctx, actor)
+	if errors.Is(err, errcode.ErrUserNotFound) {
+		return nil, nil, errcode.ErrNoPermission
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	if account.Status != 1 {
+		return nil, nil, errcode.ErrNoPermission
+	}
+	roles, policies, err := users.CurrentIAMAuthorization(ctx, actor)
+	if err != nil {
+		return nil, nil, fmt.Errorf("fresh ticket authorization: %w", err)
+	}
+	if len(roles) == 0 {
+		return nil, nil, errcode.ErrNoRoles
+	}
+	return roles, policies, nil
 }
 
 func commandPolicyEnforcer(modelText string, policies [][]string) (*casbin.Enforcer, error) {

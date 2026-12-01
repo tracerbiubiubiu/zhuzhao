@@ -131,27 +131,63 @@ func (riskDispatchOwnerDirectory) LockOwnerFact(ctx context.Context, tx pgx.Tx, 
 	return fact, err
 }
 
-func (p riskDispatchTicketPorts) VisibleTicketsWhere(ctx context.Context, actorID int64) (string, []any, bool, error) {
-	return p.service.RiskDispatchVisibleTicketsWhere(ctx, actorID)
+type riskDispatchDeptFilter struct {
+	tickets *ticket.Service
+	read    ticket.RiskDispatchReportRead
+}
+
+func (p riskDispatchDeptFilter) VisibleTicketsWhere(ctx context.Context, actorID int64) (string, []any, bool, error) {
+	return p.tickets.RiskDispatchVisibleTicketsWhere(ctx, actorID, p.read)
 }
 
 type riskDispatchDeptRead struct {
 	pool    *pgxpool.Pool
-	service *riskdispatch.DeptStats
+	tickets *ticket.Service
 }
 
-func (p riskDispatchDeptRead) ReadDepartmentStats(ctx context.Context, actorID int64) (riskdispatch.DepartmentStatsResult, error) {
-	var result riskdispatch.DepartmentStatsResult
+func (p riskDispatchDeptRead) ReadDepartmentStats(ctx context.Context, actorID int64, query *riskdispatch.DeptStatsDetailQuery) (riskdispatch.DepartmentStatsResult, error) {
+	result := riskdispatch.DepartmentStatsResult{
+		Current: []riskdispatch.DeptTodoRow{}, History: []riskdispatch.DeptHistoryRow{},
+	}
+	read := ticket.RiskDispatchReportSummary
+	if query != nil {
+		switch query.Kind {
+		case riskdispatch.DeptCurrentTickets, riskdispatch.DeptHistoryTickets:
+			read = ticket.RiskDispatchReportTickets
+		case riskdispatch.DeptCurrentRisks, riskdispatch.DeptCurrentOverdue, riskdispatch.DeptHistoryRisks:
+			read = ticket.RiskDispatchReportRisks
+		default:
+			return result, errcode.ErrInvalidParams
+		}
+	}
+	stats := riskdispatch.NewDeptStats(riskDispatchDeptFilter{tickets: p.tickets, read: read})
 	err := repository.WithIAMCommandGuard(ctx, p.pool, func(ctx context.Context, tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"); err != nil {
 			return err
 		}
+		if err := tx.QueryRow(ctx, "SELECT CURRENT_TIMESTAMP").Scan(&result.AsOf); err != nil {
+			return err
+		}
+		result.AsOf = result.AsOf.UTC()
+		if query != nil {
+			if query.AsOf.After(result.AsOf) {
+				return errcode.ErrInvalidParams
+			}
+			page, err := stats.DetailByDept(ctx, tx, actorID, *query)
+			if err == nil {
+				result.Detail = &page
+				if !query.AsOf.IsZero() {
+					result.AsOf = query.AsOf.UTC()
+				}
+			}
+			return err
+		}
 		var err error
-		result.Current, err = p.service.CurrentTodoByDept(ctx, tx, actorID)
+		result.Current, err = stats.CurrentTodoByDept(ctx, tx, actorID)
 		if err != nil {
 			return err
 		}
-		result.History, err = p.service.HistoryByDispatchDept(ctx, tx, actorID)
+		result.History, err = stats.HistoryByDispatchDept(ctx, tx, actorID)
 		return err
 	})
 	return result, err

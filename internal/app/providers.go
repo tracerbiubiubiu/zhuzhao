@@ -522,7 +522,7 @@ func provideApp(cfg *config.Config) (*App, func(), error) {
 		RateLimit:           rateLimitConfig,
 		TrustedProxies:      v,
 		RiskHandler:         riskHandler,
-		RiskDispatchHandler: handler.NewRiskDispatchHandler(riskDispatch, riskDispatchDeptRead{pool: pool, service: riskdispatch.NewDeptStats(dispatchTickets)}, riskWorkflow.canWrite),
+		RiskDispatchHandler: handler.NewRiskDispatchHandler(riskDispatch, riskDispatchDeptRead{pool: pool, tickets: ticketService}, riskWorkflow.canWrite),
 		RiskIngest:          cfg.RiskIngest,
 		RiskWorkflowHandler: riskWorkflowHandler,
 	}

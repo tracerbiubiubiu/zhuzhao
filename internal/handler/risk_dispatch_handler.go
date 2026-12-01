@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -18,7 +19,7 @@ import (
 )
 
 type RiskDispatchStatsReader interface {
-	ReadDepartmentStats(context.Context, int64) (riskdispatch.DepartmentStatsResult, error)
+	ReadDepartmentStats(context.Context, int64, *riskdispatch.DeptStatsDetailQuery) (riskdispatch.DepartmentStatsResult, error)
 }
 
 type RiskDispatchHandler struct {
@@ -184,15 +185,63 @@ func (h *RiskDispatchHandler) OperationResult(c *gin.Context) {
 	response.OK(c, result)
 }
 
-// DepartmentStats returns current and historical counts within both read scopes.
+type departmentStatsDetailRequest struct {
+	Kind           riskdispatch.DeptStatsDetailKind `form:"detail" binding:"required,oneof=current_tickets current_risks current_overdue_risks history_tickets history_risks"`
+	DeptID         *int64                           `form:"dept_id" binding:"required,gte=0"`
+	OwnerUserID    *int64                           `form:"owner_user_id" binding:"omitempty,gt=0"`
+	DeptUnrecorded bool                             `form:"dept_unrecorded"`
+	Page           int                              `form:"page,default=1" binding:"gte=1,lte=2147483647"`
+	PageSize       int                              `form:"page_size,default=20" binding:"gte=1,lte=100"`
+	AsOf           time.Time                        `form:"as_of"`
+}
+
+func (req departmentStatsDetailRequest) query() (*riskdispatch.DeptStatsDetailQuery, bool) {
+	if req.Kind.IsHistory() != (req.OwnerUserID != nil) ||
+		(req.DeptUnrecorded && (!req.Kind.IsHistory() || *req.DeptID != 0)) ||
+		(req.Kind == riskdispatch.DeptCurrentOverdue) == req.AsOf.IsZero() {
+		return nil, false
+	}
+	query := &riskdispatch.DeptStatsDetailQuery{
+		Kind: req.Kind, DeptID: *req.DeptID, DeptUnrecorded: req.DeptUnrecorded,
+		Page: req.Page, PageSize: req.PageSize, AsOf: req.AsOf,
+	}
+	if req.OwnerUserID != nil {
+		query.OwnerUserID = *req.OwnerUserID
+	}
+	return query, true
+}
+
+// DepartmentStats returns current and historical counts or one authorized bucket page.
 //
-//	@Summary	按当前及派单时主部门读取已授权的派单统计
+//	@Summary	按当前及派单时主部门读取已授权的派单统计和明细
 //	@Tags		risk
 //	@Produce	json
+//	@Param		detail			query	string	false	"省略时返回汇总；指定时返回分桶明细" Enums(current_tickets,current_risks,current_overdue_risks,history_tickets,history_risks)
+//	@Param		dept_id			query	string	false	"分桶明细必填，部门 ID（十进制字符串，0 为未归属）"
+//	@Param		owner_user_id	query	string	false	"历史明细必填，派单时责任人 ID（十进制字符串）"
+//	@Param		dept_unrecorded	query	bool	false	"历史未归属行的原始部门缺失标记，取自汇总行"
+//	@Param		page			query	int		false	"页码" minimum(1) default(1)
+//	@Param		page_size		query	int		false	"每页条数" minimum(1) maximum(100) default(20)
+//	@Param		as_of			query	string	false	"逾期明细必填，使用汇总响应的 as_of" format(date-time)
 //	@Success	200	{object}	response.Response{data=riskdispatch.DepartmentStatsResult}
+//	@Failure	400	{object}	response.Response
+//	@Failure	403	{object}	response.Response
 //	@Router		/api/v1/risk-items/dispatch-statistics [get]
 func (h *RiskDispatchHandler) DepartmentStats(c *gin.Context) {
-	result, err := h.stats.ReadDepartmentStats(c.Request.Context(), c.GetInt64("userID"))
+	var query *riskdispatch.DeptStatsDetailQuery
+	if c.Request.URL.Query().Has("detail") {
+		var req departmentStatsDetailRequest
+		if err := c.ShouldBindQuery(&req); err != nil {
+			response.BadRequest(c, "查询参数不合法")
+			return
+		}
+		var ok bool
+		if query, ok = req.query(); !ok {
+			response.BadRequest(c, "查询参数不合法")
+			return
+		}
+	}
+	result, err := h.stats.ReadDepartmentStats(c.Request.Context(), c.GetInt64("userID"), query)
 	if err != nil {
 		writeServiceError(c, err)
 		return
