@@ -14,6 +14,8 @@ SCRIPTS = Path(__file__).resolve().parent
 CORE = SCRIPTS.parent
 CORE_REPO = 'tracerbiubiubiu/zhuzhao'
 CORE_URL = 'https://github.com/' + CORE_REPO + '.git'
+OTHER_REPO = 'fixture/another-project'
+OTHER_URL = 'https://github.com/' + OTHER_REPO + '.git'
 ZERO = '0' * 40
 MAIN = 'refs/heads/main'
 TOPIC = 'refs/heads/feature/policy'
@@ -102,8 +104,11 @@ exec "$REAL_FIXTURE_GIT" "$@"
     def entry(self, mode, after, ref=TOPIC, before=ZERO, **kwargs):
         env = dict(self.env)
         stdin = None
+        policy = ['python3', str(self.script.with_name('commit-policy.py'))]
         if mode == 'make':
             cmd = ['make', 'commit-lint']
+        elif mode == 'pending':
+            cmd = [*policy, 'pending']
         elif mode == 'pre-push':
             cmd = [str(self.repo / '.githooks/pre-push'),
                    kwargs.get('remote', 'origin'), kwargs.get('url', CORE_URL)]
@@ -120,10 +125,13 @@ exec "$REAL_FIXTURE_GIT" "$@"
                        GITHUB_EVENT_PATH=str(event), GITHUB_REPOSITORY=CORE_REPO,
                        GITHUB_REPOSITORY_ID='123', GITHUB_SERVER_URL='https://github.com',
                        GITHUB_REF=ref if after != ZERO else MAIN,
-                       GITHUB_SHA=after if after != ZERO else self.published)
+                       GITHUB_SHA=after if after != ZERO else before)
             env.update(kwargs.get('context', {}))
-            cmd = ['python3', str(self.script.with_name('commit-policy.py')), 'ci',
-                   '--fetch-missing']
+            cmd = [*policy, 'ci', '--fetch-missing']
+            if kwargs.get('legacy'):
+                event.write_text(json.dumps(dict(before=before, after=after)))
+                env = dict(self.env)
+                cmd.extend(['--event-name', 'push', '--event-file', str(event)])
         trace = self.repo / 'git-trace'
         trace.unlink(missing_ok=True)
         env['GIT_TRACE'] = str(trace)
@@ -132,9 +140,59 @@ exec "$REAL_FIXTURE_GIT" "$@"
         self.trace = trace.read_text() if trace.exists() else ''
         checked = set(re.findall(r"--format=%B'? ([0-9a-f]{40})\b", self.trace))
         if os.environ.get('COMMIT_WINDOW_EVIDENCE'):
-            print(f'\n{mode} exit={result.returncode} checked={sorted(checked)}'
-                  f'\n{result.stdout}{result.stderr}', flush=True)
+            queries = self.trace.count('built-in: git ls-remote ')
+            print(f'\n{mode} exit={result.returncode} checked={sorted(checked)} '
+                  f'remote_queries={queries}\n{result.stdout}{result.stderr}', flush=True)
         return result, checked
+
+    def test_ci_non_core_existing_update_uses_old_oid_without_query(self):
+        self.git('remote', 'add', 'origin', OTHER_URL)
+        before = self.commit('old invalid title on an existing branch', '正文')
+        after = self.commit('docs: 合规的非 Core 更新', '正文')
+        checked = self.assert_entry(
+            'ci', after, 0, '1 commits checked', before=before,
+            payload={'repository': {'full_name': OTHER_REPO, 'id': 456}},
+            context={'GITHUB_REPOSITORY': OTHER_REPO, 'GITHUB_REPOSITORY_ID': '456'})
+        self.assertEqual(checked, {after})
+        self.assertNotIn('built-in: git ls-remote ', self.trace)
+        self.assertNotIn('built-in: git remote get-url ', self.trace)
+
+    def test_ci_non_core_first_push_audits_all_post_baseline_commits(self):
+        self.git('remote', 'add', 'origin', OTHER_URL)
+        payload = {'repository': {'full_name': OTHER_REPO, 'id': 456}}
+        context = {'GITHUB_REPOSITORY': OTHER_REPO, 'GITHUB_REPOSITORY_ID': '456'}
+        first = self.commit('docs: 非 Core 首推第一笔', '正文')
+        second = self.commit('docs: 非 Core 首推第二笔', '正文')
+        checked = self.assert_entry('ci', second, 0, '2 commits checked',
+                                    payload=payload, context=context)
+        self.assertEqual(checked, {first, second})
+        self.assertNotIn('built-in: git ls-remote ', self.trace)
+        bad = self.commit('bad new non-Core title', '正文')
+        checked = self.assert_entry('ci', bad, 1, bad[:12], payload=payload, context=context)
+        self.assertEqual(checked, {first, second, bad})
+        self.assertNotIn('built-in: git ls-remote ', self.trace)
+
+    def test_ci_legacy_push_payload_uses_before_and_after_alone(self):
+        self.git('remote', 'add', 'origin', CORE_URL)
+        before = self.commit('legacy CI old invalid title', '正文')
+        after = self.commit('docs: 原 CI 调用格式', '正文')
+        self.assertEqual(self.assert_entry('ci', after, 0, '1 commits checked',
+                                          before=before, legacy=True), {after})
+        self.assertNotIn('built-in: git ls-remote ', self.trace)
+        self.assertEqual(self.assert_entry('ci', ZERO, 0, '0 commits checked',
+                                          before=after, legacy=True), set())
+        self.assertNotIn('built-in: git ls-remote ', self.trace)
+
+    def test_pending_core_tracking_is_a_local_window_without_query(self):
+        self.git('remote', 'add', 'origin', CORE_URL)
+        self.git('switch', '-qc', 'feature/tracked')
+        before = self.commit('old invalid title on a tracked branch', '正文')
+        self.git('update-ref', 'refs/remotes/origin/feature/tracked', before)
+        after = self.commit('docs: 合规的已跟踪分支更新', '正文')
+        self.assertEqual(self.assert_entry('pending', after, 0, '1 commits checked'), {after})
+        self.assertNotIn('built-in: git ls-remote ', self.trace)
+        self.assertNotIn('built-in: git remote get-url ', self.trace)
+        self.assertNotIn('built-in: git fetch ', self.trace)
 
     def test_first_push_uses_same_published_main_window_at_all_entries(self):
         self.published_main()
@@ -184,16 +242,29 @@ exec "$REAL_FIXTURE_GIT" "$@"
         self.git('merge', '--no-ff', 'unpublished-side', '-m', 'chore: 合并旁支\n\n正文')
         self.reject_new_commits(self.git('rev-parse', 'HEAD'), bad_side, '[1]')
 
-    def test_pending_uses_remote_target_state_instead_of_tracking(self):
+    def test_pending_tracking_and_receiving_windows_stay_independent(self):
         self.published_main()
         after = self.commit('docs: 合法候选', '正文')
         tracking = 'refs/remotes/origin/' + TOPIC.removeprefix('refs/heads/')
-        self.git('update-ref', tracking, after)
-        self.assertEqual(self.assert_entry('make', after, 0, self.published), {after})
-        # A branch already exists on the server at the baseline.
-        self.git('--git-dir=' + str(self.bare), 'update-ref', TOPIC, self.legacy)
+        self.git('update-ref', tracking, self.published)
+        self.assertEqual(self.assert_entry('make', after, 0, '1 commits all pass'), {after})
+        self.assertNotIn('built-in: git ls-remote ', self.trace)
+        # Stale local tracking does not affect the windows supplied by receipt.
+        for mode in ('pre-push', 'ci'):
+            checked = self.assert_entry(mode, after, 1, self.published[:12], before=self.legacy)
+            self.assertIn(self.published, checked)
+            self.assertNotIn('built-in: git ls-remote ', self.trace)
+
+    def test_pending_untracked_existing_core_target_keeps_baseline_window(self):
+        self.published_main()
+        after = self.commit('docs: 合法候选', '正文')
+        # The advertised old OID would hide the bad merge if used as an exclusion.
+        self.git('--git-dir=' + str(self.bare), 'update-ref', TOPIC, self.published)
         checked = self.assert_entry('make', after, 2, 'Merge branch')
         self.assertIn(self.published, checked)
+        self.assertIn(after, checked)
+        self.assertEqual(self.trace.count('built-in: git ls-remote --refs '), 1)
+        self.assertNotIn('built-in: git fetch ', self.trace)
 
     def test_pending_uses_configured_single_branch_refspec(self):
         self.published_main()
@@ -205,8 +276,9 @@ exec "$REAL_FIXTURE_GIT" "$@"
         self.git('config', 'remote.origin.push', 'HEAD:' + MAIN)
         self.git(bare, 'update-ref', '-d', MAIN)
         self.assertIn(self.published, self.assert_entry('make', after, 2, 'Merge branch'))
+        self.assertNotIn('built-in: git ls-remote ', self.trace)
         self.git('config', '--add', 'remote.origin.push', 'HEAD:refs/heads/feature/other')
-        self.assert_entry('make', after, 2, 'pending destination is ambiguous')
+        self.assert_entry('make', after, 2, 'Merge branch')
         self.assertNotIn('built-in: git ls-remote --refs ', self.trace)
 
     def test_verified_direct_and_named_hook_destinations(self):
@@ -235,8 +307,8 @@ exec "$REAL_FIXTURE_GIT" "$@"
         self.git('config', '--unset', 'url.' + lookalike + '.pushInsteadOf')
         self.git('remote', 'set-url', '--add', '--push', 'origin', CORE_URL)
         self.git('remote', 'set-url', '--add', '--push', 'origin', lookalike)
-        self.git('update-ref', 'refs/remotes/origin/feature/policy', after)
-        self.assert_entry('make', after, 2, 'single verified Core repository')
+        self.assert_entry('make', after, 2, 'Merge branch')
+        self.assertNotIn('built-in: git ls-remote ', self.trace)
         self.assert_entry('pre-push', after, 1, self.published[:12])
         self.assertNotIn('built-in: git ls-remote --refs ', self.trace)
 
@@ -279,14 +351,23 @@ exec "$REAL_FIXTURE_GIT" "$@"
         self.published_main()
         after = self.commit('docs: 合法候选', '正文')
         cases = [
-            ({'repository': {'full_name': 'fork/zhuzhao', 'id': 123}}, {}, 'does not identify Core'),
+            ({'repository': {'full_name': OTHER_REPO, 'id': 123}}, {}, 'does not identify Core'),
+            ({}, {'GITHUB_REPOSITORY': OTHER_REPO}, 'does not identify Core'),
+            ({'repository': None}, {}, 'does not identify Core'),
+            ({}, {'GITHUB_REPOSITORY': ''}, 'does not identify Core'),
+            ({}, {'GITHUB_ACTIONS': ''}, 'does not identify Core'),
             ({}, {'GITHUB_REPOSITORY_ID': '456'}, 'does not identify Core'),
             ({}, {'GITHUB_SERVER_URL': 'https://github.example.invalid'}, 'does not identify Core'),
             ({'ref': 'refs/pull/1/merge'}, {}, 'invalid push destination ref'),
             ({'ref': 'refs/heads/../topic'}, {}, 'invalid push destination ref'),
+            ({'ref': None}, {}, 'invalid push destination ref'),
+            ({'ref': None}, {'GITHUB_REF': ''}, 'invalid push destination ref'),
+            ({'ref': MAIN}, {}, 'inconsistent CI push'),
             ({'before': 'main'}, {}, 'hexadecimal'),
             ({'after': 'a' * 64}, {}, 'does not match repository format'),
             ({'created': False}, {}, 'inconsistent CI push'),
+            ({'created': None}, {}, 'inconsistent CI push'),
+            ({'before': self.published}, {}, 'inconsistent CI push'),
             ({'deleted': True}, {}, 'inconsistent CI push'),
             ({'forced': 'false'}, {}, 'inconsistent CI push'),
             ({'forced': True}, {}, 'inconsistent CI push'),
@@ -317,10 +398,14 @@ exec "$REAL_FIXTURE_GIT" "$@"
                     self.assertNotIn('built-in: git ls-remote --refs ', self.trace)
         self.assertIn(self.published, self.assert_entry(
             'ci', tag, 1, self.published[:12], ref='refs/tags/new-tag', context={'GITHUB_SHA': after}))
+        self.assertIn(self.published, self.assert_entry(
+            'ci', after, 1, self.published[:12], ref='refs/notes/fixture'))
+        self.assertNotIn('built-in: git ls-remote ', self.trace)
         self.git('--git-dir=' + str(self.bare), 'update-ref', '-d', MAIN)
         self.git('update-ref', MAIN, after)
         self.git('switch', '-q', 'main')
         self.assertIn(self.published, self.assert_entry('make', after, 2, 'Merge branch'))
+        self.assertNotIn('built-in: git ls-remote ', self.trace)
         for span in (self.legacy + '..HEAD', self.legacy + '...HEAD', self.legacy):
             result = self.lint(span)
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)

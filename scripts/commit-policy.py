@@ -224,21 +224,26 @@ def checked_update(before, after, width, ref=""):
     return Update(before, after, ref)
 
 
-def verify_ref(ref, *, ordinary=False):
+def verify_ref(ref):
     if (not isinstance(ref, str) or not ref.startswith("refs/")
-            or (ordinary and not ref.startswith(("refs/heads/", "refs/tags/")))
             or git("check-ref-format", ref, optional=True).returncode):
         raise PolicyError("invalid push destination ref")
     return ref
 
 
-def pending_target(branch):
-    """Resolve Git's single-branch default; ambiguous configurations get no exemption."""
+def pending_core_target(branch):
+    """Resolve a single-branch target only for the Core first-push check."""
     short = branch.removeprefix("refs/heads/")
     upstream = config("branch." + short + ".remote")
     candidates = config("branch." + short + ".pushRemote") or config("remote.pushDefault") or upstream
-    remotes = git("remote").stdout.splitlines()
-    remote = candidates[-1] if candidates else (remotes[0] if len(remotes) == 1 else "origin")
+    if candidates:
+        remote = candidates[-1]
+    else:
+        remotes = git("remote").stdout.splitlines()
+        remote = remotes[0] if len(remotes) == 1 else "origin"
+    if not core_remote(remote, push=True):
+        return None, None
+
     mode = (config("push.default") or ["simple"])[-1]
     mirror = git("config", "--type=bool", "--get", "remote." + remote + ".mirror",
                  optional=True)
@@ -249,55 +254,49 @@ def pending_target(branch):
         if len(refspecs) == 1:
             source, _, target = refspecs[0].removeprefix("+").partition(":")
             if source in ("HEAD", branch) and target.startswith("refs/heads/") and "*" not in target:
-                return remote, verify_ref(target, ordinary=True)
+                return remote, verify_ref(target)
         return None, None
     merges = config("branch." + short + ".merge")
     same_remote = not upstream or upstream[-1] == remote
     if mode == "upstream":
         if same_remote and len(merges) == 1 and merges[0].startswith("refs/heads/"):
-            return remote, verify_ref(merges[0], ordinary=True)
+            return remote, verify_ref(merges[0])
     elif mode == "current" or (mode == "simple" and
                                (not same_remote or not merges or merges == [branch])):
         return remote, branch
     return None, None
 
 
-def pending_window(width):
-    after = git("rev-parse", "--verify", "HEAD").stdout.strip()
-    branch = git("symbolic-ref", "--quiet", "HEAD", optional=True)
-    zero = "0" * width
-    if branch.returncode or not branch.stdout.startswith("refs/heads/"):
-        return checked_update(zero, after, width), None
-    remote, ref = pending_target(branch.stdout.strip())
-    if ref is None:
-        print("[INFO] pending destination is ambiguous; checking from the adoption baseline",
-              file=sys.stderr)
-        return checked_update(zero, after, width), None
-    if core_remote(remote, push=True):
-        wanted = (ref,) if ref == MAIN_REF else (ref, MAIN_REF)
-        snapshot, observed = remote_snapshot(remote, *wanted)
-        if ref in snapshot:
-            update = checked_update(snapshot[ref], after, width, ref)
-            if is_zero(update.before):
-                raise PolicyError("Core pending: advertised target ref has a zero object ID")
-            print("[INFO] Core remote " + ref + " at " + observed + ": " + update.before,
-                  file=sys.stderr)
-            return update, None
-        update = checked_update(zero, after, width, ref)
-        if update.is_new_branch():
-            return update, published_main_oid(snapshot, observed, width, False)
-        return update, None
-
-    # For other remotes retain the prior tracking/baseline window and never
-    # infer Core publication from local refs or from a missing tracking branch.
-    if any(map(core_url, remote_urls(remote) + remote_urls(remote, "--push"))):
-        print("[INFO] pending destination does not have a single verified Core repository",
-              file=sys.stderr)
-        return checked_update(zero, after, width, ref), None
+def tracking_oid(remote, ref):
     tracking = "refs/remotes/" + remote + "/" + ref.removeprefix("refs/heads/")
     old = git("rev-parse", "--verify", "--end-of-options", tracking, optional=True)
-    before = old.stdout.strip() if old.returncode == 0 else zero
-    return checked_update(before, after, width, ref), None
+    return old.stdout.strip() if old.returncode == 0 else None
+
+
+def pending_window(width):
+    after = git("rev-parse", "--verify", "HEAD").stdout.strip()
+    head = git("symbolic-ref", "--quiet", "HEAD", optional=True)
+    if head.returncode or not head.stdout.startswith("refs/heads/"):
+        return checked_update("0" * width, after, width), None
+
+    branch = head.stdout.strip()
+    # Preserve the established offline window before interpreting any push config.
+    old = tracking_oid("origin", branch)
+    update = checked_update(old or "0" * width, after, width, branch)
+    if old is not None:
+        return update, None
+
+    remote, ref = pending_core_target(branch)
+    if ref is None or ref == MAIN_REF:
+        return update, None
+    if (remote, ref) != ("origin", branch) and tracking_oid(remote, ref) is not None:
+        return update, None
+    snapshot, observed = remote_snapshot(remote, ref, MAIN_REF)
+    if ref in snapshot:
+        # The remote ref only establishes that this is not a first push.
+        return update, None
+    first_push = Update(update.before, update.after, ref)
+    return first_push, published_main_oid(snapshot, observed, width, False)
 
 
 def pre_push_updates(width):
@@ -317,54 +316,75 @@ def pre_push_updates(width):
     return updates
 
 
-def ci_push_update(event, width, fetch_missing):
+def ci_repository(event):
+    repository = event.get("repository")
+    return repository if isinstance(repository, dict) else {}
+
+
+def is_core_repository(name):
+    return isinstance(name, str) and name.lower() == CORE_REPOSITORY
+
+
+def claims_core_first_push(event):
+    # Classify claims before validating them, so a partial or contradictory
+    # Core first-push payload cannot silently bypass the strict route.
+    if not (is_core_repository(ci_repository(event).get("full_name"))
+            or is_core_repository(os.environ.get("GITHUB_REPOSITORY"))):
+        return False
+    before = event.get("before")
+    zero_before = isinstance(before, str) and bool(before) and not before.strip("0")
+    if event.get("created") is not True and not zero_before:
+        return False
+    refs = [ref for ref in (event.get("ref"), os.environ.get("GITHUB_REF")) if ref]
+    # Main and non-branch refs keep the general before/after window. A
+    # competing ordinary branch claim, or missing evidence, is checked below.
+    return not refs or any(
+        not isinstance(ref, str) or not ref.startswith("refs/")
+        or (ref.startswith("refs/heads/") and ref != MAIN_REF)
+        for ref in refs
+    )
+
+
+def validate_core_first_push(event, args, width):
     context = os.environ
-    repository = event.get("repository") if isinstance(event, dict) else None
-    repo_id = repository.get("id") if isinstance(repository, dict) else None
+    repository = ci_repository(event)
+    repo_id = repository.get("id")
     if (context.get("GITHUB_ACTIONS") != "true"
             or context.get("GITHUB_EVENT_NAME") != "push"
             or not context.get("GITHUB_EVENT_PATH")
             or context.get("GITHUB_SERVER_URL") != "https://github.com"
-            or context.get("GITHUB_REPOSITORY", "").lower() != CORE_REPOSITORY
+            or not is_core_repository(context.get("GITHUB_REPOSITORY"))
+            or not is_core_repository(repository.get("full_name"))
             or type(repo_id) is not int or repo_id <= 0
             or context.get("GITHUB_REPOSITORY_ID") != str(repo_id)
-            or str(repository.get("full_name", "")).lower() != CORE_REPOSITORY
             or not core_remote("origin")):
         raise PolicyError("CI push repository, runner context, or origin does not identify Core")
-    update = checked_update(event["before"], event["after"], width,
-                            verify_ref(event.get("ref"), ordinary=True))
-    created, deleted = is_zero(update.before), is_zero(update.after)
-    forced = event.get("forced")
-    if (event.get("created") is not created or event.get("deleted") is not deleted
-            or type(forced) is not bool or (created and deleted)
-            or (forced and (created or deleted))):
-        raise PolicyError("inconsistent CI push before/after and created/deleted/forced fields")
-    context_sha = validate_sha(context.get("GITHUB_SHA"))
-    context_ref = context.get("GITHUB_REF")
-    # GitHub supplies the default branch context for branch deletion runs.
-    valid_refs = (update.ref, MAIN_REF) if deleted else (update.ref,)
-    if len(context_sha) != width or is_zero(context_sha) or context_ref not in valid_refs:
+    if Path(args.event_file).resolve() != Path(context["GITHUB_EVENT_PATH"]).resolve():
+        raise PolicyError("CI event does not match runner context")
+
+    ref = verify_ref(event.get("ref"))
+    if not ref.startswith("refs/heads/"):
+        raise PolicyError("invalid push destination ref for Core first push")
+    update = checked_update(event["before"], event["after"], width, ref)
+    if (not update.is_new_branch() or event.get("created") is not True
+            or event.get("deleted") is not False or event.get("forced") is not False):
+        raise PolicyError("inconsistent CI push before/after, destination or created/deleted/forced fields")
+    if (context.get("GITHUB_REF") != ref
+            or validate_sha(context.get("GITHUB_SHA")) != update.after):
         raise PolicyError("CI push ref or object ID does not match runner context")
-    if not deleted and context_sha != update.after:
-        # An annotated tag can appear as its peeled commit in the runner context.
-        if (not update.ref.startswith("refs/tags/") or
-                context_sha != commit_oid(update.after, fetch_missing, peel=True)):
-            raise PolicyError("CI push object ID does not match runner context")
     return update
 
 
 def get_ci_updates(args, width):
     if not args.event_file:
         raise PolicyError("CI event file is required")
-    context_event = os.environ.get("GITHUB_EVENT_NAME")
-    context_path = os.environ.get("GITHUB_EVENT_PATH")
-    if ((context_event and args.event_name != context_event)
-            or (context_path and Path(args.event_file).resolve() != Path(context_path).resolve())):
-        raise PolicyError("CI event does not match runner context")
     event = json.loads(Path(args.event_file).read_text(encoding="utf-8"))
+    if not isinstance(event, dict):
+        raise PolicyError("CI event must be a JSON object")
     if args.event_name == "push":
-        update = ci_push_update(event, width, args.fetch_missing)
-        return [update], "origin" if update.is_new_branch() else None
+        if claims_core_first_push(event):
+            return [validate_core_first_push(event, args, width)], "origin"
+        return [checked_update(event["before"], event["after"], width)], None
     if args.event_name == "pull_request":
         pr = event["pull_request"]
         before, after = pr["base"]["sha"], pr["head"]["sha"]
