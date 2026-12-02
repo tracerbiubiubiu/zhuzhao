@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/errcode"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/repository"
 )
 
 const dispatchPlanTTL = 15 * time.Minute
@@ -108,6 +109,9 @@ func BindOperationTx(ctx context.Context, tx pgx.Tx, actorID int64, operationID 
 	`, actorID, operationID).Scan(&command, &originalHash)
 	if err != nil {
 		return fmt.Errorf("read claimed dispatch operation: %w", err)
+	}
+	if command == repository.RiskAssociateCommand {
+		return repository.AssociationNumberConflict(ctx, tx, actorID, operationID, errcode.ErrConcurrentModification)
 	}
 	if command != "dispatch" || !bytes.Equal(originalHash, requestHash[:]) {
 		return errcode.ErrConcurrentModification

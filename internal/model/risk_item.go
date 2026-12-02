@@ -37,6 +37,7 @@ type RiskRef struct {
 
 // RiskReceipt durable 操作收据（risk_operations 行的投影）。
 type RiskReceipt struct {
+	PeerID      int64     `json:"peer_id,string,omitempty" swaggertype:"string"`
 	OperationID string    `json:"operation_id"`
 	Command     string    `json:"command"`
 	Status      string    `json:"status"`

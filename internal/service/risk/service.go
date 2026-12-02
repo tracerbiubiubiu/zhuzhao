@@ -125,30 +125,44 @@ func (s *Service) freshRoles(ctx context.Context, actor int64, modelText, path s
 	if err != nil {
 		return nil, fmt.Errorf("fresh risk authorization: %w", err)
 	}
+	if err := authorizeRiskPostRoutes(modelText, roles, policies, path); err != nil {
+		return nil, err
+	}
+	return roles, nil
+}
+
+func authorizeRiskPostRoutes(modelText string, roles []string, policies [][]string, paths ...string) error {
 	if len(roles) == 0 {
-		return nil, errcode.ErrNoRoles
+		return errcode.ErrNoRoles
 	}
 	m, err := casbinmodel.NewModelFromString(modelText)
 	if err != nil {
-		return nil, errcode.ErrNoPermission
+		return errcode.ErrNoPermission
 	}
 	enforcer, err := casbin.NewEnforcer(m)
 	if err != nil {
-		return nil, errcode.ErrNoPermission
+		return errcode.ErrNoPermission
 	}
 	if _, err := enforcer.AddPolicies(policies); err != nil {
-		return nil, errcode.ErrNoPermission
+		return errcode.ErrNoPermission
 	}
-	for _, role := range roles {
-		granted, enforceErr := enforcer.Enforce("role::"+role, path, "POST")
-		if enforceErr != nil {
-			return nil, errcode.ErrNoPermission
+	for _, path := range paths {
+		allowed := false
+		for _, role := range roles {
+			granted, err := enforcer.Enforce("role::"+role, path, "POST")
+			if err != nil {
+				return errcode.ErrNoPermission
+			}
+			if granted {
+				allowed = true
+				break
+			}
 		}
-		if granted {
-			return roles, nil
+		if !allowed {
+			return errcode.ErrNoPermission
 		}
 	}
-	return nil, errcode.ErrNoPermission
+	return nil
 }
 
 // replayAuthorized 同号重放的当前对象复核（外审阻断②）：重放发生在守卫事务内，
@@ -231,6 +245,9 @@ func receiptFromRow(r *repository.RiskOperationRow, replayed bool) model.RiskRec
 	}
 	if r.ResultRiskID != nil {
 		rc.RiskID = *r.ResultRiskID
+	}
+	if r.AssociationPeerID != nil {
+		rc.PeerID = *r.AssociationPeerID
 	}
 	if r.ResultRevision != nil {
 		rc.Revision = *r.ResultRevision

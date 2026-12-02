@@ -175,7 +175,9 @@ print(os.environ["MOCK_SNAPSHOT"])
         self.run_check(snapshot, code=2)
         new.unlink()
         (self.root / "migrations/000080_storage_usage_alert_seed.down.sql").unlink()
-        self.run_check(code=2)
+        out = self.run_check(code=2)
+        self.assertEqual(out["error"], "local down range is incomplete")
+        self.assertFalse(out["down_executed"])
 
     def test_unknown_missing_or_changed_incoming_fk_fails_closed(self):
         known = fresh()["incoming_foreign_keys"][0]

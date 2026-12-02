@@ -234,7 +234,7 @@ func (h *RiskHandler) ReportFromSource(c *gin.Context, sourceRef string) {
 
 // OperationResult reads the result of an earlier risk mutation.
 //
-//	@Summary	按原操作号查询风险登记、核实或责任确认的结果
+//	@Summary	按原操作号查询风险操作结果，疑似同一风险回执复查两端管理范围
 //	@Tags		risk
 //	@Produce	json
 //	@Param		id	path	string	true	"原操作号"

@@ -216,6 +216,9 @@ func (s *Service) replay(ctx context.Context, tx pgx.Tx, c Command, command stri
 	if err != nil {
 		return Result{}, false, storageError(err)
 	}
+	if oldCommand == repository.RiskAssociateCommand {
+		return Result{}, false, repository.AssociationNumberConflict(ctx, tx, c.ActorID, c.OperationID, errcode.ErrConflict)
+	}
 	if string(oldHash) != string(hash[:]) || oldCommand != command {
 		return Result{}, false, errcode.ErrConflict
 	}
@@ -231,10 +234,8 @@ func (s *Service) replay(ctx context.Context, tx pgx.Tx, c Command, command stri
 	return result, true, nil
 }
 func operationLock(ctx context.Context, tx pgx.Tx, c Command) error {
-	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 920092))`, jsonKey(c.ActorID, c.OperationID))
-	return storageError(err)
+	return storageError(repository.LockRiskOperationNumberTx(ctx, tx, c.ActorID, c.OperationID))
 }
-func jsonKey(actor int64, op string) string { b, _ := json.Marshal([]any{actor, op}); return string(b) }
 func saveReceipt(ctx context.Context, tx pgx.Tx, c Command, command string, input any, result Result) error {
 	raw, _ := json.Marshal(input)
 	hash := sha256.Sum256(raw)
