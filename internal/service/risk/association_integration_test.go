@@ -9,12 +9,14 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/casbin/casbin/v3"
 	casbinmodel "github.com/casbin/casbin/v3/model"
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/handler"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/middleware"
@@ -26,6 +28,7 @@ import (
 )
 
 const associationPath = "/api/v1/risk-items/associate"
+const missingAssociationRisk int64 = 1<<63 - 1
 const assessmentPath = "/api/v1/risk-items/assess"
 
 func associationRouter(t *testing.T) (*gin.Engine, string, int64, int64) {
@@ -102,7 +105,7 @@ func TestRiskAssociationConcurrentAndOriginalFacts(t *testing.T) {
 	for _, req := range []model.RiskAssociationRequest{request, reversed, other} {
 		go func() {
 			<-start
-			receipt, err := svc.Associate(ctx, req, actor)
+			receipt, err := svc.Associate(ctx, req, actor, middleware.ReadCredential{})
 			results <- outcome{receipt, err}
 		}()
 	}
@@ -148,7 +151,7 @@ func TestRiskAssociationVisibilityConflictsAndNegativePairs(t *testing.T) {
 	sameSource := associationFeedRisk(t, source)
 	admitted, actor := associationAdmission(t)
 	write := func(x, y int64, op string) (*model.RiskReceipt, error) {
-		return svc.Associate(admitted, model.RiskAssociationRequest{ID: x, PeerID: y, OperationID: op}, actor)
+		return svc.Associate(admitted, model.RiskAssociationRequest{ID: x, PeerID: y, OperationID: op}, actor, middleware.ReadCredential{})
 	}
 	for _, pair := range [][2]int64{{a, a}, {a, sameSource}} {
 		op := uniqueSuffix()
@@ -169,6 +172,13 @@ func TestRiskAssociationVisibilityConflictsAndNegativePairs(t *testing.T) {
 	op := uniqueSuffix()
 	_, err = write(a, b, op)
 	require.NoError(t, err)
+	replay, err := write(b, a, op)
+	require.NoError(t, err)
+	require.True(t, replay.Replayed)
+	require.Equal(t, min(a, b), replay.RiskID)
+	require.Equal(t, max(a, b), replay.PeerID)
+	_, err = write(a, missingAssociationRisk, op)
+	require.ErrorIs(t, err, risk.ErrRiskNotFound)
 	_, err = write(a, c, op)
 	require.ErrorIs(t, err, risk.ErrRiskOperationConflict)
 	_, err = write(a, c, uniqueSuffix())
@@ -243,4 +253,131 @@ func TestRiskAssociationHTTPReplayRechecksAdmission(t *testing.T) {
 	_, err = testPool.Exec(ctx, `UPDATE personal_access_tokens SET revoked_at=NOW() WHERE id=$1`, pat)
 	require.NoError(t, err)
 	require.Equal(t, 403, send())
+}
+
+// Query the actual row-lock helper so a later L2 count cannot mask a missing lock.
+func TestRiskAssociationLocksEntireUnion(t *testing.T) {
+	seedRiskFixture(t)
+	ctx := t.Context()
+	a, b := associationFeedRisk(t, seedBasisSource(t)), associationFeedRisk(t, seedBasisSource(t))
+	tx, err := testPool.Begin(ctx)
+	require.NoError(t, err)
+	defer tx.Rollback(ctx)
+	require.NoError(t, repository.LockAssociationRisksTx(ctx, tx, []int64{b, a, b, a}))
+	require.ErrorIs(t, repository.LockAssociationRisksTx(ctx, tx, []int64{b, a, missingAssociationRisk, b}), risk.ErrRiskNotFound)
+}
+
+// A caller that owns the outer guard may commit after a rejected command.
+func TestRiskAssociationRejectedClaimRollsBack(t *testing.T) {
+	seedRiskFixture(t)
+	ctx, actor := associationAdmission(t)
+	a, b := associationFeedRisk(t, seedBasisSource(t)), associationFeedRisk(t, seedBasisSource(t))
+	_, err := testPool.Exec(ctx, `UPDATE user_orgs SET org_member_role='member' WHERE user_id=$1 AND org_id=$2`, actor, orgGID)
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		peer int64
+		want error
+	}{{missingAssociationRisk, risk.ErrRiskNotFound}, {b, errcode.ErrNoPermission}} {
+		req := model.RiskAssociationRequest{ID: a, PeerID: tc.peer, OperationID: uniqueSuffix()}
+		err := repository.WithIAMCommandGuard(ctx, testPool, func(guarded context.Context, parent pgx.Tx) error {
+			receipt, err := newService().Associate(guarded, req, actor, middleware.ReadCredential{})
+			require.Nil(t, receipt)
+			require.ErrorIs(t, err, tc.want)
+			_, err = repository.GetOperationTx(guarded, parent, actor, req.OperationID)
+			require.ErrorIs(t, err, risk.ErrRiskNotFound)
+			return nil
+		})
+		require.NoError(t, err)
+		_, err = repository.GetOperationTx(ctx, testPool, actor, req.OperationID)
+		require.ErrorIs(t, err, risk.ErrRiskNotFound)
+	}
+}
+
+func TestRiskAssociationExpiryAtDecision(t *testing.T) {
+	seedRiskFixture(t)
+	ctx := t.Context()
+	_, role, actor, pat := associationRouter(t)
+	ids := []int64{associationFeedRisk(t, seedBasisSource(t)), associationFeedRisk(t, seedBasisSource(t))}
+	tx, err := testPool.Begin(ctx)
+	require.NoError(t, err)
+	defer tx.Rollback(ctx)
+
+	// Give this role exclusively through the expiring primary membership.
+	var roleID int64
+	require.NoError(t, tx.QueryRow(ctx, `DELETE FROM user_roles WHERE user_id=$1 AND role_id=(SELECT id FROM roles WHERE code=$2) RETURNING role_id`, actor, role).Scan(&roleID))
+	_, err = tx.Exec(ctx, `INSERT INTO org_roles(org_id,role_id) VALUES($1,$2)`, orgGID, roleID)
+	require.NoError(t, err)
+	var expiry time.Time
+	require.NoError(t, tx.QueryRow(ctx, `SELECT transaction_timestamp()+interval '1 hour'`).Scan(&expiry))
+	_, err = tx.Exec(ctx, `UPDATE personal_access_tokens SET expires_at=$2 WHERE id=$1`, pat, expiry)
+	require.NoError(t, err)
+	_, err = tx.Exec(ctx, `UPDATE user_orgs SET expires_at=$3 WHERE user_id=$1 AND org_id=$2`, actor, orgGID, expiry)
+	require.NoError(t, err)
+	for _, delta := range []time.Duration{-time.Microsecond, 0, time.Microsecond} {
+		at := expiry.Add(delta)
+		active, err := repository.AssociationPATActiveAt(ctx, tx, pat, actor, at)
+		require.NoError(t, err)
+		require.Equal(t, delta < 0, active)
+		roles, err := repository.AssociationRolesAt(ctx, tx, actor, at)
+		require.NoError(t, err)
+		require.Equal(t, delta < 0, slices.Contains(roles, role))
+		err = repository.AuthorizeAssociationRisksAt(ctx, tx, ids, actor, 0, at)
+		if delta < 0 {
+			require.NoError(t, err)
+		} else {
+			require.ErrorIs(t, err, risk.ErrRiskNotFound)
+		}
+	}
+	_, err = tx.Exec(ctx, `UPDATE risk_items SET owner_user_id=$2 WHERE id=ANY($1)`, ids, actor)
+	require.NoError(t, err)
+	require.ErrorIs(t, repository.AuthorizeAssociationRisksAt(ctx, tx, ids, actor, 0, expiry), errcode.ErrNoPermission)
+}
+
+func TestRiskAssociationWaitForReceiptedPeerThenRecheck(t *testing.T) {
+	seedRiskFixture(t)
+	admitted, actor := associationAdmission(t)
+	ctx, cancel := context.WithTimeout(admitted, 10*time.Second)
+	defer cancel()
+	purpose, ok := middleware.IAMRequestFromContext(ctx)
+	require.True(t, ok)
+	svc := newService()
+	a, b := associationFeedRisk(t, seedBasisSource(t)), associationFeedRisk(t, seedBasisSource(t))
+	req := model.RiskAssociationRequest{ID: a, PeerID: b, OperationID: uniqueSuffix()}
+	_, err := svc.Associate(ctx, req, actor, middleware.ReadCredential{})
+	require.NoError(t, err)
+	req.PeerID = associationFeedRisk(t, seedBasisSource(t))
+
+	holder, err := testPool.Begin(ctx)
+	require.NoError(t, err)
+	defer holder.Rollback(ctx)
+	var holderPID int32
+	require.NoError(t, holder.QueryRow(ctx, `SELECT pg_backend_pid() FROM risk_items WHERE id=$1 FOR UPDATE`, b).Scan(&holderPID))
+	done := make(chan error, 1)
+	go func() {
+		_, err := svc.Associate(ctx, req, actor, middleware.ReadCredential{})
+		done <- err
+	}()
+	// Only the old receipt names b. Observe the actual wait before setting
+	// the synthetic expiry, so transaction start < expiry <= decision.
+	require.Eventually(t, func() bool {
+		var waiting bool
+		err := testPool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid)))`, holderPID).Scan(&waiting)
+		return err == nil && waiting
+	}, 5*time.Second, 10*time.Millisecond)
+	_, err = holder.Exec(ctx, `UPDATE personal_access_tokens SET expires_at=clock_timestamp() WHERE id=$1`, purpose.PATID)
+	require.NoError(t, err)
+	require.NoError(t, holder.Commit(ctx))
+	select {
+	case err := <-done:
+		require.ErrorIs(t, err, errcode.ErrNoPermission)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	original, err := repository.GetOperationTx(ctx, testPool, actor, req.OperationID)
+	require.NoError(t, err)
+	require.Equal(t, "confirmed", original.ResultStatus)
+	require.NotNil(t, original.ResultRiskID)
+	require.NotNil(t, original.AssociationPeerID)
+	require.Equal(t, min(a, b), *original.ResultRiskID)
+	require.Equal(t, max(a, b), *original.AssociationPeerID)
 }

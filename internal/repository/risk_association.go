@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/model"
@@ -20,21 +21,46 @@ const associationRiskScope = ` FROM risk_items ri
 // replay. Commands that also need family/source locks take those before risk locks;
 // this command only reads those facts after locking the risk rows.
 func LockAssociationRisksTx(ctx context.Context, tx pgx.Tx, ids []int64) error {
-	_, err := tx.Exec(ctx, `SELECT id FROM risk_items WHERE id=ANY($1) ORDER BY id FOR UPDATE`, ids)
-	return err
+	expected := orderedAssociationIDs(ids)
+	rows, err := tx.Query(ctx, `SELECT id FROM risk_items WHERE id=ANY($1) ORDER BY id FOR UPDATE`, expected)
+	if err != nil {
+		return err
+	}
+	locked, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return err
+	}
+	if !slices.Equal(locked, expected) {
+		return ErrRiskNotFound
+	}
+	return nil
+}
+
+func orderedAssociationIDs(ids []int64) []int64 {
+	sorted := slices.Clone(ids)
+	slices.Sort(sorted)
+	return slices.Compact(sorted)
 }
 
 // Check visibility across the whole set before returning any L3 decision.
 // A collision with an earlier ordinary assess retains that receipt's owner right.
 func AuthorizeAssociationRisks(ctx context.Context, q IAMDBTX, ids []int64, actor, assessOwnerID int64) error {
-	ids = slices.Clone(ids)
-	slices.Sort(ids)
-	ids = slices.Compact(ids)
+	return authorizeAssociationRisks(ctx, q, ids, actor, assessOwnerID, nil)
+}
+
+// AuthorizeAssociationRisksAt uses the caller's post-lock PG decision time.
+func AuthorizeAssociationRisksAt(ctx context.Context, q IAMDBTX, ids []int64, actor, assessOwnerID int64, at time.Time) error {
+	return authorizeAssociationRisks(ctx, q, ids, actor, assessOwnerID, &at)
+}
+
+func authorizeAssociationRisks(ctx context.Context, q IAMDBTX, ids []int64, actor, assessOwnerID int64, at *time.Time) error {
+	ids = orderedAssociationIDs(ids)
+	const instant = "COALESCE($4::timestamptz, NOW())"
 	var visible int
 	var managed bool
-	err := q.QueryRow(ctx, `SELECT count(*), COALESCE(bool_and(`+riskManagePredicate("$2")+`
+	err := q.QueryRow(ctx, `SELECT count(*), COALESCE(bool_and(`+riskManagePredicateAt("$2", instant)+`
  OR (ri.id=$3 AND COALESCE(ri.owner_user_id=$2,false))),false)`+associationRiskScope+
-		`WHERE ri.id=ANY($1) AND `+riskVisiblePredicate("$2"), ids, actor, assessOwnerID).Scan(&visible, &managed)
+		`WHERE ri.id=ANY($1) AND `+riskVisiblePredicateAt("$2", instant), ids, actor, assessOwnerID, at).Scan(&visible, &managed)
 	if err != nil {
 		return err
 	}
@@ -144,4 +170,28 @@ func (r *RiskOperationRow) AssociationIDs() ([]int64, error) {
 		return nil, ErrRiskNotFound
 	}
 	return []int64{*r.ResultRiskID, *r.AssociationPeerID}, nil
+}
+
+func AssociationPATActiveAt(ctx context.Context, tx pgx.Tx, patID, actor int64, at time.Time) (bool, error) {
+	return TxBool(ctx, tx, `SELECT EXISTS (
+  SELECT 1 FROM personal_access_tokens pat JOIN users u ON u.id=pat.user_id
+  WHERE pat.id=$1 AND u.id=$2 AND u.status=1 AND u.deleted_at IS NULL
+    AND pat.revoked_at IS NULL AND (pat.expires_at IS NULL OR pat.expires_at > $3))`, patID, actor, at)
+}
+
+// Supply EffectiveRoleCTE with memberships already qualified at the decision
+// time. Their expiry is projected as NULL so its default transaction-time
+// comparison cannot supply a second clock. IAM owns the remaining role rules.
+func AssociationRolesAt(ctx context.Context, tx pgx.Tx, actor int64, at time.Time) ([]string, error) {
+	rows, err := tx.Query(ctx, `WITH user_orgs AS (
+   SELECT m.user_id,m.org_id,NULL::timestamptz AS expires_at
+   FROM user_orgs m WHERE m.user_id=$1 AND (m.expires_at IS NULL OR m.expires_at > $2)
+ )
+ SELECT code FROM (`+EffectiveRoleCTE()+`
+   SELECT code FROM roles WHERE id IN (SELECT id FROM expanded)
+ ) effective ORDER BY code`, actor, at)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }

@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/tracerbiubiubiu/zhuzhao-utils/response"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/middleware"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/model"
 )
 
@@ -53,7 +54,8 @@ func (h *RiskHandler) Associate(c *gin.Context) {
 		response.BadRequest(c, "操作号或风险 ID 不合法")
 		return
 	}
-	res, err := h.svc.Associate(c.Request.Context(), req, riskActor(c))
+	session, _ := middleware.AuthenticatedReadCredential(c)
+	res, err := h.svc.Associate(c.Request.Context(), req, riskActor(c), session)
 	if err != nil {
 		writeRiskError(c, err)
 		return

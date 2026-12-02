@@ -109,6 +109,10 @@ func scanRiskItemRow(row pgx.Row) (*RiskItemRow, error) {
 // riskVisiblePredicate L2 读可见谓词（参数占位符由调用方给定点位，如 "$2"）。
 // 别名约定：ri=risk_items、go=管理组织、ao=受影响组织。
 func riskVisiblePredicate(actorParam string) string {
+	return riskVisiblePredicateAt(actorParam, "NOW()")
+}
+
+func riskVisiblePredicateAt(actorParam, instantSQL string) string {
 	return `(
 		COALESCE(ri.owner_user_id = ` + actorParam + `, FALSE)
 		OR EXISTS (
@@ -116,7 +120,7 @@ func riskVisiblePredicate(actorParam string) string {
 			JOIN organizations mo ON mo.id = m.org_id
 			WHERE m.user_id = ` + actorParam + `
 			  AND (` + OrgSourceActiveSQL("mo") + `)
-			  AND (m.expires_at IS NULL OR m.expires_at > NOW())
+			  AND (m.expires_at IS NULL OR m.expires_at > ` + instantSQL + `)
 			  AND (go.path <@ mo.path OR ao.path <@ mo.path)
 		)
 	)`
@@ -124,12 +128,16 @@ func riskVisiblePredicate(actorParam string) string {
 
 // riskManagePredicate L3 主锚管理范围谓词（参数占位符由调用方给定点位）。
 func riskManagePredicate(actorParam string) string {
+	return riskManagePredicateAt(actorParam, "NOW()")
+}
+
+func riskManagePredicateAt(actorParam, instantSQL string) string {
 	return `EXISTS (
 		SELECT 1 FROM user_orgs m
 		JOIN organizations mo ON mo.id = m.org_id
 		WHERE m.user_id = ` + actorParam + `
 		  AND (` + OrgSourceActiveSQL("mo") + `)
-		  AND (m.expires_at IS NULL OR m.expires_at > NOW())
+		  AND (m.expires_at IS NULL OR m.expires_at > ` + instantSQL + `)
 		  AND m.org_member_role IN ('admin','owner')
 		  AND go.path <@ mo.path
 	)`
