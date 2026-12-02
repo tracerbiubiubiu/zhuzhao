@@ -1746,6 +1746,75 @@
                 }
             }
         },
+        "/api/v1/risk-items/associate": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "risk"
+                ],
+                "summary": "人工标记跨来源、跨指纹的疑似同一风险",
+                "parameters": [
+                    {
+                        "description": "两端风险 ID 和操作号",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskAssociationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskReceipt"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/risk-items/batch-dispatch": {
             "post": {
                 "consumes": [
@@ -2201,7 +2270,7 @@
                 "tags": [
                     "risk"
                 ],
-                "summary": "按原操作号查询风险登记、核实或责任确认的结果",
+                "summary": "按原操作号查询风险操作结果，疑似同一风险回执复查两端管理范围",
                 "parameters": [
                     {
                         "type": "string",
@@ -2767,6 +2836,76 @@
                 "responses": {
                     "200": {
                         "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/risk-items/{id}/associations": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "risk"
+                ],
+                "summary": "读取当前可见的疑似同一风险",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "风险 ID（十进制字符串）",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "页码",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页条数（1..100）",
+                        "name": "page_size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskAssociationList"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/response.Response"
                         }
@@ -7372,6 +7511,63 @@
                 }
             }
         },
+        "github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskAssociationList": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskAssociationPeer"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "page_size": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskAssociationPeer": {
+            "type": "object",
+            "properties": {
+                "human_key": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "example": ""
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskAssociationRequest": {
+            "type": "object",
+            "required": [
+                "id",
+                "operation_id",
+                "peer_id"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "example": ""
+                },
+                "operation_id": {
+                    "type": "string",
+                    "maxLength": 128
+                },
+                "peer_id": {
+                    "type": "string",
+                    "example": ""
+                }
+            }
+        },
         "github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskCreateRequest": {
             "type": "object",
             "required": [
@@ -7510,6 +7706,10 @@
                 },
                 "operation_id": {
                     "type": "string"
+                },
+                "peer_id": {
+                    "type": "string",
+                    "example": ""
                 },
                 "replayed": {
                     "description": "true=同号同参返回原收据，未产生新业务效果",

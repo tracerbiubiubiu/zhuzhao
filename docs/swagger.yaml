@@ -851,6 +851,45 @@ definitions:
     - owner_user_id
     - reason
     type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskAssociationList:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskAssociationPeer'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskAssociationPeer:
+    properties:
+      human_key:
+        type: string
+      id:
+        example: ""
+        type: string
+      title:
+        type: string
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskAssociationRequest:
+    properties:
+      id:
+        example: ""
+        type: string
+      operation_id:
+        maxLength: 128
+        type: string
+      peer_id:
+        example: ""
+        type: string
+    required:
+    - id
+    - operation_id
+    - peer_id
+    type: object
   github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskCreateRequest:
     properties:
       affected_org_id:
@@ -946,6 +985,9 @@ definitions:
       created_at:
         type: string
       operation_id:
+        type: string
+      peer_id:
+        example: ""
         type: string
       replayed:
         description: true=同号同参返回原收据，未产生新业务效果
@@ -3840,6 +3882,49 @@ paths:
       summary: 按风险已绑定资产读取目录证据
       tags:
       - risk
+  /api/v1/risk-items/{id}/associations:
+    get:
+      parameters:
+      - description: 风险 ID（十进制字符串）
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数（1..100）
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskAssociationList'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: 读取当前可见的疑似同一风险
+      tags:
+      - risk
   /api/v1/risk-items/{id}/history:
     get:
       parameters:
@@ -3906,6 +3991,48 @@ paths:
           schema:
             $ref: '#/definitions/response.Response'
       summary: 责任确认（主锚管理者）
+      tags:
+      - risk
+  /api/v1/risk-items/associate:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 两端风险 ID 和操作号
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskAssociationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskReceipt'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: 人工标记跨来源、跨指纹的疑似同一风险
       tags:
       - risk
   /api/v1/risk-items/batch-dispatch:
@@ -4204,7 +4331,7 @@ paths:
                 data:
                   $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.RiskReceipt'
               type: object
-      summary: 按原操作号查询风险登记、核实或责任确认的结果
+      summary: 按原操作号查询风险操作结果，疑似同一风险回执复查两端管理范围
       tags:
       - risk
   /api/v1/risk-items/remediation-accept-assignment:
