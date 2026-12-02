@@ -120,6 +120,7 @@ Go 编写的**模块化单体 IAM + 工单系统**：三层鉴权（路由 RBAC 
 | **站内消息中心（P5-S6 二期）** | notifications 表族 + inbox 双域订阅 + 读面三端点（自服务）+ 消息中心双 tab 页 + unread 并入角标 | ✅ 2026-10-24（🔵 待走查） | `internal/service/ticket/inbox_service.go` `migrations/000072` |
 | **复核消息与模拟 HTTP 投递（第 15 项）** | 复核入箱与应发同事务、当前资格查询、合成模板预览和原投递回执 | 已通过本地候选隔离验收及 B2 专用浏览器 8 条，模拟外送默认关闭 | `internal/app/riskworkflow/notification.go` `internal/service/message_delivery.go`；[验收记录](reports/phase6-step15-notifications-2026-11-27.md) · [切换与回退](../ops/runbook.md#67-复核消息切换与回退) |
 | **模拟风险来源、人工补核与处置（第 16 项）** | 签名接入与原批恢复、情报/资产/目录合成旅程、原单补齐身份、整改派单约束和有期误报抑制 | 首批真实 HTTP 隔离专项 13 组通过，续批实际门禁见验收记录。接入默认关闭 | `internal/service/risk/report_batch.go`、`internal/service/risk/mutation.go`、`internal/service/risk/false_positive.go`。[首批验收](reports/phase6-step16-scan-intake-2026-11-27.md) · [续批验收](reports/phase6-step16-completion-2026-11-27.md) |
+| **跨来源风险人工关联（第 21 项 B1）** | 操作者可将两条已有风险标记为疑似同一风险。服务按已有记录校验两端来源不同且指纹不同。写入和同号重放都复查操作者的风险核实资格及双端读取、管理权限。正反同号返回同一回执。从任一端查询时，列表和总数只含当前可读的对端。两侧各自保留来源、指纹、负责人、工单、状态及证据。 | Core 候选 `a3c98e4` 已实现并通过[限定范围独验](#b1-risk-association-evidence) | `internal/service/risk/association.go` 的 `Associate`、`Associations`，`internal/repository/risk_association.go` 的 `ListRiskAssociations` |
 | **流程图设计器（P5-S2）** | LogicFlow 画布/JSON 双模式 + mapper 往返幂等（21 测）+ lint 三规则 + 在途告警（纯前端零迁移） | ✅ 2026-10-24；2026-11-18编辑会话与撤销隔离本地通过 | zhuzhao-ui（02 号附录 A） |
 | **工单协作与提醒（P5-S10）** | 抄送（L2 特例通道——可见不可改）/标签（entity_type 泛型）/角标（计算器注册制）/节点超时+催办/Excel 导出（BK-21 同源三件套） | ✅ 2026-10-24（五批全清；🔵 待走查） | `internal/service/ticket/` `migrations/000062-000065` |
 | **任务面人性化（P5-S4）** | 动作清单端点+提交 fail-fast 21010 + CronBuilder 双模式 17 测 + 死信对账结论=三 Tab 维持 | ✅ 2026-10-24（🔵 待走查） | `internal/pkg/jobs/` `migrations/000066` |
@@ -194,7 +195,11 @@ Go 编写的**模块化单体 IAM + 工单系统**：三层鉴权（路由 RBAC 
 
 <a id="4-数据库迁移地图82-对"></a>
 
-## 4. 数据库迁移地图（100 对）
+<a id="4-数据库迁移地图100-对"></a>
+
+## 4. 数据库迁移地图（105 对）
+
+按 Git 树中同名的 up、down 文件配对，基底 `d2e554a` 至 000106 共 104 对。Core 候选 `a3c98e4` 新增 000107，共 105 个 up 和 105 个 down。
 
 | 迁移 | 用途 | 阶段 |
 |------|------|------|
@@ -300,6 +305,7 @@ Go 编写的**模块化单体 IAM + 工单系统**：三层鉴权（路由 RBAC 
 | 000104 | 风险误报限期抑制、授权读取和按钮目录 | 第 16 项，存在处置或抑制历史时保留迁移 |
 | 000105 | 工单类型查看策略、指定角色、统计 API 授权 | 存量类型继承原范围，受限类型存在时阻断降级 |
 | 000106 | 撤回资格、转办/撤回操作回执及按钮授权 | 已有 `cancelled` 规则或实例冲突时阻断迁移，有回执时也阻断降级 |
+| 000107 | `risk_associations` 按有序双端 ID 唯一，`risk_operations.association_peer_id` 将确认回执绑定到该对风险。查询接口绑定风险列表，写接口绑定核实按钮。 | 第 21 项 B1 跨来源风险人工关联，持久关联或回执须保留。[回退条件与恢复实测](../ops/runbook.md#b1-risk-association-rollback) |
 
 > **编号规则**：A2（2026-08-31）规定先启动的候选占用编号。新迁移从 `000089` 起核对实际占用和本表。 [候选验证记录](reports/phase6-b2-stage5-acceptance-2026-11-22.md) · [编号演进历史](archive/project-control-history-2026-11-08.md#迁移编号演进原文)
 
@@ -321,6 +327,16 @@ Go 编写的**模块化单体 IAM + 工单系统**：三层鉴权（路由 RBAC 
 ---
 
 ## 6. 当前健康状态（遗留问题追踪）
+
+<a id="b1-risk-association-evidence"></a>
+
+### 2026-12-02 收口获选条件项：B1 跨来源风险人工关联
+
+Core 候选 `a3c98e4` 在隔离环境用普通账号经实际 HTTP 接口确认一对风险，从两端各读回一条关联。正反同号重放及按操作号查询均取回原回执，数据库中只有一对关联和一笔确认操作。两侧风险、来源、指纹、负责人、工单、资产和证据的联合摘要在确认前后一致。撤去一端组织资格后，可见端返回空列表及 `total=0`，访问另一端、读取原回执和新号写入均返回 404，新号没有留下操作记录。
+
+PAT 吊销后新请求被拒。JWT 登出后，持同一令牌的新请求也被拒。已准入并在等待风险行锁的请求则在取得锁后通过复核并提交。受控实库竞态测试通过 8 个 B1 用例和 9 个相邻用例，覆盖严格到期、等待原回执对端行锁及拒绝后的事务回滚。独立空库的 105 对迁移往返在脚本选定的表上零漂移。[000107 回退与备份恢复](../ops/runbook.md#b1-risk-association-rollback)
+
+业务窗口 `d2e554a..a3c98e4` 的整窗 `commit-lint` 因浅历史无法建立精确范围而拒绝。正式全仓集成、四档验收、当前安全扫描、UI 组合及主线验证仍待分别核验。
 
 ### 2026-11-27 第 11–14 项复验修复
 
