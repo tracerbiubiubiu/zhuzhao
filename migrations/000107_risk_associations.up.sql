@@ -1,5 +1,3 @@
--- 107 is reserved for an independent candidate. If 108 is already applied,
--- that candidate must be renumbered above the deployed version before rollout.
 CREATE TABLE risk_associations (
     low_id BIGINT NOT NULL REFERENCES risk_items(id),
     high_id BIGINT NOT NULL REFERENCES risk_items(id),

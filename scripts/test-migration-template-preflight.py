@@ -128,17 +128,8 @@ print(os.environ["MOCK_SNAPSHOT"])
     def test_clean_latest_checkpoint_and_catalog_growth(self):
         snapshot = fresh()
         snapshot["checkpoint"][0]["version"] = LATEST_LOCAL_VERSION
-        previous = max(int(path.name.split("_", 1)[0])
-                       for path in (self.root / "migrations").glob("*.down.sql")
-                       if int(path.name.split("_", 1)[0]) < LATEST_LOCAL_VERSION)
-        if previous == LATEST_LOCAL_VERSION - 1:
-            out = self.run_check(snapshot, target=previous)
-            self.assertEqual(out["current_version"], LATEST_LOCAL_VERSION)
-        else:
-            # Reserved numbers are valid for forward migration. This preflight
-            # cannot prove a rollback across missing local files.
-            out = self.run_check(snapshot, target=previous, code=2)
-            self.assertEqual(out["error"], "local down range is incomplete")
+        out = self.run_check(snapshot, target=LATEST_LOCAL_VERSION - 1)
+        self.assertEqual(out["current_version"], LATEST_LOCAL_VERSION)
         self.assertFalse(out["down_executed"])
 
         future_version = LATEST_LOCAL_VERSION + 1
@@ -184,7 +175,9 @@ print(os.environ["MOCK_SNAPSHOT"])
         self.run_check(snapshot, code=2)
         new.unlink()
         (self.root / "migrations/000080_storage_usage_alert_seed.down.sql").unlink()
-        self.run_check(code=2)
+        out = self.run_check(code=2)
+        self.assertEqual(out["error"], "local down range is incomplete")
+        self.assertFalse(out["down_executed"])
 
     def test_unknown_missing_or_changed_incoming_fk_fails_closed(self):
         known = fresh()["incoming_foreign_keys"][0]
