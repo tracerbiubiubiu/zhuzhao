@@ -220,7 +220,7 @@ func TestRiskAssociationVisibilityConflictsAndNegativePairs(t *testing.T) {
 func TestRiskAssociationHTTPReplayRechecksAdmission(t *testing.T) {
 	seedRiskFixture(t)
 	ctx := t.Context()
-	r, role, actor, pat := associationRouter(t)
+	r, role, _, pat := associationRouter(t)
 	r.POST(associationPath, handler.NewRiskHandler(newService(), nil).Associate)
 	req := model.RiskAssociationRequest{ID: associationFeedRisk(t, seedBasisSource(t)), PeerID: associationFeedRisk(t, seedBasisSource(t)), OperationID: uniqueSuffix()}
 	body, err := json.Marshal(req)
