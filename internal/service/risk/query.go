@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/tracerbiubiubiu/zhuzhao/internal/model"
@@ -190,6 +191,21 @@ func (s *Service) OperationResult(ctx context.Context, operationID string, actor
 	row, err := repository.GetOperationTx(ctx, repository.IAMDB(ctx, s.db), actorID, operationID)
 	if err != nil {
 		return nil, err
+	}
+	if row.Command == repository.RiskAssociateCommand {
+		ids, err := row.AssociationIDs()
+		if err != nil {
+			return nil, err
+		}
+		err = repository.AuthorizeAssociationRisks(ctx, repository.IAMDB(ctx, s.db), ids, actorID, 0)
+		if errors.Is(err, errcode.ErrNoPermission) {
+			return nil, ErrRiskNotFound
+		}
+		if err != nil {
+			return nil, err
+		}
+		receipt := receiptFromRow(row, true)
+		return &receipt, nil
 	}
 	if row.ResultRiskID == nil {
 		return nil, ErrRiskNotFound

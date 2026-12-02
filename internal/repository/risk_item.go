@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -76,13 +77,14 @@ type RiskObservationRow struct {
 
 // RiskOperationRow durable 操作收据行（risk_operations）。
 type RiskOperationRow struct {
-	OperationID    string
-	RequestHash    []byte
-	Command        string
-	ResultStatus   string
-	ResultRiskID   *int64
-	ResultRevision *int64
-	CreatedAt      time.Time
+	OperationID       string
+	RequestHash       []byte
+	Command           string
+	ResultStatus      string
+	ResultRiskID      *int64
+	ResultRevision    *int64
+	AssociationPeerID *int64
+	CreatedAt         time.Time
 }
 
 const riskItemColumns = `id, human_key, family_id, status, closure_kind, revision, org_id, affected_org_id,
@@ -308,6 +310,14 @@ func UserActive(ctx context.Context, q IAMDBTX, userID int64) (bool, error) {
 	return TxBool(ctx, q, `SELECT EXISTS(SELECT 1 FROM users WHERE id=$1 AND status=1 AND deleted_at IS NULL)`, userID)
 }
 
+// LockRiskOperationNumberTx takes the shared remediation/assignment operation
+// number lock before business locks. All participants use the same JSON key.
+func LockRiskOperationNumberTx(ctx context.Context, tx pgx.Tx, actor int64, op string) error {
+	key, _ := json.Marshal([]any{actor, op})
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 920092))`, string(key))
+	return err
+}
+
 // ClaimOperationTx 认领 durable 操作收据身份（result 待回填）；同号已存在时返回原行与 replayed=true。
 func ClaimOperationTx(ctx context.Context, tx pgx.Tx, actorID int64, operationID string,
 	requestHash []byte, command string) (*RiskOperationRow, bool, error) {
@@ -326,6 +336,20 @@ func ClaimOperationTx(ctx context.Context, tx pgx.Tx, actorID int64, operationID
 	if getErr != nil {
 		return nil, false, getErr
 	}
+	// Other commands sharing the number must protect the original pair too.
+	if existing.Command == RiskAssociateCommand && command != RiskAssociateCommand {
+		ids, err := existing.AssociationIDs()
+		if err != nil {
+			return nil, false, err
+		}
+		if err := LockAssociationRisksTx(ctx, tx, ids); err != nil {
+			return nil, false, err
+		}
+		if err := AuthorizeAssociationRisks(ctx, tx, ids, actorID, 0); err != nil {
+			return nil, false, err
+		}
+		return nil, false, ErrRiskOperationConflict
+	}
 	return existing, true, nil
 }
 
@@ -341,10 +365,10 @@ func CompleteOperationTx(ctx context.Context, tx pgx.Tx, actorID int64, operatio
 
 // GetOperationTx 读取原收据。
 func GetOperationTx(ctx context.Context, q IAMDBTX, actorID int64, operationID string) (*RiskOperationRow, error) {
-	row := q.QueryRow(ctx, `SELECT operation_id, request_hash, command, result_status, result_risk_id, result_revision, created_at
+	row := q.QueryRow(ctx, `SELECT operation_id, request_hash, command, result_status, result_risk_id, result_revision, created_at, association_peer_id
 		FROM risk_operations WHERE actor_id=$1 AND operation_id=$2`, actorID, operationID)
 	var r RiskOperationRow
-	err := row.Scan(&r.OperationID, &r.RequestHash, &r.Command, &r.ResultStatus, &r.ResultRiskID, &r.ResultRevision, &r.CreatedAt)
+	err := row.Scan(&r.OperationID, &r.RequestHash, &r.Command, &r.ResultStatus, &r.ResultRiskID, &r.ResultRevision, &r.CreatedAt, &r.AssociationPeerID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrRiskNotFound
 	}

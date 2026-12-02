@@ -128,8 +128,17 @@ print(os.environ["MOCK_SNAPSHOT"])
     def test_clean_latest_checkpoint_and_catalog_growth(self):
         snapshot = fresh()
         snapshot["checkpoint"][0]["version"] = LATEST_LOCAL_VERSION
-        out = self.run_check(snapshot, target=LATEST_LOCAL_VERSION - 1)
-        self.assertEqual(out["current_version"], LATEST_LOCAL_VERSION)
+        previous = max(int(path.name.split("_", 1)[0])
+                       for path in (self.root / "migrations").glob("*.down.sql")
+                       if int(path.name.split("_", 1)[0]) < LATEST_LOCAL_VERSION)
+        if previous == LATEST_LOCAL_VERSION - 1:
+            out = self.run_check(snapshot, target=previous)
+            self.assertEqual(out["current_version"], LATEST_LOCAL_VERSION)
+        else:
+            # Reserved numbers are valid for forward migration. This preflight
+            # cannot prove a rollback across missing local files.
+            out = self.run_check(snapshot, target=previous, code=2)
+            self.assertEqual(out["error"], "local down range is incomplete")
         self.assertFalse(out["down_executed"])
 
         future_version = LATEST_LOCAL_VERSION + 1

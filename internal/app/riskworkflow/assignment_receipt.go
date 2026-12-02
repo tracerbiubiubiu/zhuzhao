@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/errcode"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/repository"
 )
 
 func assignmentHash(c AssignmentCommand, target int64) [32]byte {
@@ -29,6 +30,9 @@ func (s *AssignmentService) assignmentReplay(ctx context.Context, tx pgx.Tx, c A
 	}
 	if err != nil {
 		return AssignmentResult{}, false, err
+	}
+	if kind == repository.RiskAssociateCommand {
+		return AssignmentResult{}, false, repository.AssociationNumberConflict(ctx, tx, c.ActorID, c.OperationID, errcode.ErrConflict)
 	}
 	want := assignmentHash(c, target)
 	if kind != command || string(hash) != string(want[:]) {

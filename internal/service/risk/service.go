@@ -232,6 +232,9 @@ func receiptFromRow(r *repository.RiskOperationRow, replayed bool) model.RiskRec
 	if r.ResultRiskID != nil {
 		rc.RiskID = *r.ResultRiskID
 	}
+	if r.AssociationPeerID != nil {
+		rc.PeerID = *r.AssociationPeerID
+	}
 	if r.ResultRevision != nil {
 		rc.Revision = *r.ResultRevision
 	}
