@@ -12,9 +12,11 @@ type TicketTransferRequest struct {
 }
 
 type TicketHandlingCapabilities struct {
-	Transfer                bool `json:"transfer"`
-	Withdraw                bool `json:"withdraw"`
-	WithdrawCommentRequired bool `json:"withdraw_comment_required,omitempty"`
+	Assign                  *bool `json:"assign,omitempty"`
+	Unassign                *bool `json:"unassign,omitempty"`
+	Transfer                bool  `json:"transfer"`
+	Withdraw                bool  `json:"withdraw"`
+	WithdrawCommentRequired bool  `json:"withdraw_comment_required,omitempty"`
 }
 
 type TicketHandlingResult struct {

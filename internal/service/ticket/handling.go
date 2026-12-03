@@ -89,14 +89,22 @@ func (s *Service) handlingCapabilities(ctx context.Context, tx pgx.Tx, row *mode
 		return nil, nil
 	}
 	caps := &model.TicketHandlingCapabilities{}
-	if !grants[0] && !grants[1] {
-		return caps, nil
-	}
-	if err := s.requireOrdinaryTicketsTx(ctx, tx, row.ID); err != nil {
-		if errors.Is(err, errcode.ErrNoPermission) {
-			return caps, nil
+	ordinaryChecked := grants[0] || grants[1]
+	if ordinaryChecked {
+		if err := s.requireOrdinaryTicketsTx(ctx, tx, row.ID); err != nil {
+			if errors.Is(err, errcode.ErrNoPermission) {
+				caps.Assign, caps.Unassign = new(bool), new(bool)
+				return caps, nil
+			}
+			return nil, err
 		}
-		return nil, err
+	}
+	if len(grants) == 3 {
+		if grants[2] {
+			caps.Assign, caps.Unassign = s.assignmentCapabilities(ctx, tx, row, typ, actor, ordinaryChecked)
+		} else {
+			caps.Assign, caps.Unassign = new(bool), new(bool)
+		}
 	}
 	for i, action := range []string{transferAction, withdrawAction} {
 		if !grants[i] {

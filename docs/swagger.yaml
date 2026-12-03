@@ -1586,7 +1586,11 @@ definitions:
     type: object
   github_com_tracerbiubiubiu_zhuzhao_internal_model.TicketHandlingCapabilities:
     properties:
+      assign:
+        type: boolean
       transfer:
+        type: boolean
+      unassign:
         type: boolean
       withdraw:
         type: boolean

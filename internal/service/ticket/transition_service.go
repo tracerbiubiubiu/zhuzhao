@@ -203,45 +203,59 @@ func ticketFromEvidenceReceipt(id int64, ref *model.TicketDefinitionRef, receipt
 // R3 审计修复：Close/Assign 与 Transition 三路同源调用，消"condition 只在
 // /transition 路径生效"旁路）。tm=nil/空=放行（零配置兼容）。
 func (s *Service) checkTransitionMeta(ctx context.Context, ticket *model.Ticket, toStatus string, actorUserID int64, ttype *model.TicketType) (*TransitionMeta, error) {
-	tm, err := s.checkTransitionCondition(ctx, ticket, toStatus, actorUserID, ttype)
-	if err != nil {
-		return nil, err
+	tm, check := s.assessTransitionMeta(ctx, ticket, toStatus, actorUserID, ttype)
+	return tm, check.err
+}
+
+func (s *Service) assessTransitionMeta(ctx context.Context, ticket *model.Ticket, toStatus string, actorUserID int64, ttype *model.TicketType) (*TransitionMeta, transitionCheck) {
+	tm, condition := s.assessTransitionCondition(ctx, ticket, toStatus, actorUserID, ttype)
+	if condition.err != nil {
+		return nil, condition
 	}
 	if hasB3Actions(tm) {
-		return nil, errcode.New(errcode.ErrConflict.Code, "此转换需带工单版本和幂等键")
+		return nil, transitionCheck{err: errcode.New(errcode.ErrConflict.Code, "此转换需带工单版本和幂等键"), unknown: condition.unknown}
 	}
 	if err := rejectLegacyEvidenceTransition(ttype.TransitionMeta, ticket.Status, toStatus, tm); err != nil {
-		return nil, err
+		return nil, transitionCheck{err: err, unknown: condition.unknown || err != errEvidenceRequired}
 	}
-	if err := checkValidator(withDictQuerier(ctx, repository.IAMDB(ctx, s.db)), tm, ticket); err != nil {
-		return nil, err
+	check := assessValidator(withDictQuerier(ctx, repository.IAMDB(ctx, s.db)), tm, ticket)
+	if check.err != nil {
+		check.unknown = condition.unknown || check.unknown
+		return nil, check
 	}
-	return tm, nil
+	return tm, condition
 }
 
 // checkTransitionCondition uses ownership and roles from the current transaction.
 // Evidence validators run separately on the submitted candidate.
 func (s *Service) checkTransitionCondition(ctx context.Context, ticket *model.Ticket, toStatus string, actorUserID int64, ttype *model.TicketType) (*TransitionMeta, error) {
+	tm, check := s.assessTransitionCondition(ctx, ticket, toStatus, actorUserID, ttype)
+	return tm, check.err
+}
+
+func (s *Service) assessTransitionCondition(ctx context.Context, ticket *model.Ticket, toStatus string, actorUserID int64, ttype *model.TicketType) (*TransitionMeta, transitionCheck) {
 	if reservedHandlingEdge(ticket.Status, toStatus) {
-		return nil, errcode.ErrNoPermission
+		return nil, transitionCheck{err: errcode.ErrNoPermission}
 	}
 	tm, err := parseTransitionMeta(ttype.TransitionMeta, ticket.Status, toStatus)
 	if err != nil {
-		return nil, errcode.New(errcode.ErrInvalidParams.Code, err.Error())
+		return nil, transitionCheck{err: errcode.New(errcode.ErrInvalidParams.Code, err.Error()), unknown: true}
 	}
 	if tm == nil {
-		return nil, nil // 无配置=既有行为
+		return nil, transitionCheck{}
 	}
 	roles, err := s.getRoles(ctx, actorUserID)
 	if err != nil {
-		return nil, fmt.Errorf("fetch roles: %w", err)
+		return nil, transitionCheck{err: fmt.Errorf("fetch roles: %w", err), unknown: true}
 	}
-	isOrgAdmin, _ := s.delegation.IsOrgAdminOrOwner(ctx, actorUserID, ticket.OrgID)
+	isOrgAdmin, lookupErr := s.delegation.IsOrgAdminOrOwner(ctx, actorUserID, ticket.OrgID)
 	actor := resolveActor(ticket, actorUserID, roles, isOrgAdmin)
+	check := transitionCheck{unknown: lookupErr != nil}
 	if !checkCondition(tm, actor) {
-		return nil, errcode.ErrNoPermission
+		check.err = errcode.ErrNoPermission
+		return nil, check
 	}
-	return tm, nil
+	return tm, check
 }
 
 // clearReminderWatermark 清旧状态催办水位（审计 D1——Transition/Close/Assign

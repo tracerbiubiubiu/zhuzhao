@@ -195,22 +195,33 @@ func buildValidatorEnv(t *model.Ticket) exprcalc.EvalEnv {
 // checkValidator validator 数据侧前置条件（expr 结果须为 true）。tm=nil/空=跳过。
 // 返回 error 含表达式片段供 400 回显。
 func checkValidator(ctx context.Context, tm *TransitionMeta, t *model.Ticket) error {
+	return assessValidator(ctx, tm, t).err
+}
+
+// A command keeps its existing error. Discovery can distinguish an evaluated
+// rule rejection from an unavailable input or invalid expression.
+type transitionCheck struct {
+	err     error
+	unknown bool
+}
+
+func assessValidator(ctx context.Context, tm *TransitionMeta, t *model.Ticket) transitionCheck {
 	if tm == nil || tm.Validator == "" {
-		return nil
+		return transitionCheck{}
 	}
 	env := buildValidatorEnv(t)
 	env.Context = ctx
 	v, err := exprcalc.EvalFormula(tm.Validator, env)
 	if err != nil {
-		return errcode.New(errcode.ErrInvalidParams.Code,
-			fmt.Sprintf("validator 求值失败（%s）: %v", truncate(tm.Validator, 60), err))
+		return transitionCheck{err: errcode.New(errcode.ErrInvalidParams.Code,
+			fmt.Sprintf("validator 求值失败（%s）: %v", truncate(tm.Validator, 60), err)), unknown: true}
 	}
 	b, ok := v.(bool)
 	if !ok || !b {
-		return errcode.New(errcode.ErrInvalidParams.Code,
-			fmt.Sprintf("前置条件不满足（%s）", truncate(tm.Validator, 60)))
+		return transitionCheck{err: errcode.New(errcode.ErrInvalidParams.Code,
+			fmt.Sprintf("前置条件不满足（%s）", truncate(tm.Validator, 60))), unknown: !ok}
 	}
-	return nil
+	return transitionCheck{}
 }
 
 func truncate(s string, n int) string {

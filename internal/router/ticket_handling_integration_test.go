@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -79,6 +80,82 @@ func TestTicketHandlingHTTP(t *testing.T) {
 	submit := func(t *testing.T, user int64, action, key string, body map[string]string, status int) map[string]any {
 		return definitionHTTPData[map[string]any](t, f.request(t, user, "POST", "/api/v1/tickets/"+action, key, body, status))
 	}
+	manager := actor("ha_dispatch", true)
+	f.exec(t, "UPDATE user_orgs SET ticket_scope='group' WHERE user_id=$1", manager)
+	checkAssignment := func(t *testing.T, row, user int64, assign, unassign bool) {
+		t.Helper()
+		got := caps(t, row, user)
+		require.Contains(t, got, "assign")
+		require.Contains(t, got, "unassign")
+		require.Equal(t, assign, got["assign"])
+		require.Equal(t, unassign, got["unassign"])
+	}
+	t.Run("assignment eligibility follows the actor and the locked ticket", func(t *testing.T) {
+		row := create(t)
+		body := map[string]string{"id": fmt.Sprint(row.ID), "assigned_to": fmt.Sprint(assignee)}
+		checkAssignment(t, row.ID, manager, true, false)
+		checkAssignment(t, row.ID, creator, false, false)
+		f.exec(t, "INSERT INTO ticket_cc(ticket_id,user_id,role,created_by) VALUES($1,$2,'cc',$3)", row.ID, outside, creator)
+		checkAssignment(t, row.ID, outside, false, false)
+		f.request(t, manager, "POST", "/api/v1/tickets/assign", "", body, 200)
+		checkAssignment(t, row.ID, manager, true, true)
+		checkAssignment(t, row.ID, assignee, false, false)
+		f.exec(t, "DELETE FROM casbin_rule WHERE v0='role::handling' AND v1='/api/v1/tickets/assign'")
+		restore := sync.OnceFunc(func() {
+			f.exec(t, "INSERT INTO casbin_rule(ptype,v0,v1,v2) VALUES('p','role::handling','/api/v1/tickets/assign','POST')")
+		})
+		t.Cleanup(restore)
+		checkAssignment(t, row.ID, manager, false, false)
+		clearBody := map[string]string{"id": body["id"]}
+		f.request(t, manager, "POST", "/api/v1/tickets/assign", "", clearBody, 403)
+		assigned, err := repo.GetByID(ctx, row.ID)
+		require.NoError(t, err)
+		require.Equal(t, &assignee, assigned.AssignedTo)
+		require.Equal(t, "assigned", assigned.Status)
+		restore()
+		f.request(t, manager, "POST", "/api/v1/tickets/assign", "", clearBody, 200)
+		cleared, err := repo.GetByID(ctx, row.ID)
+		require.NoError(t, err)
+		require.Nil(t, cleared.AssignedTo)
+		require.Equal(t, "open", cleared.Status)
+		checkAssignment(t, row.ID, manager, true, false)
+	})
+	t.Run("assignment lookup failure preserves older actions", func(t *testing.T) {
+		row := create(t)
+		f.exec(t, "UPDATE tickets SET status='assigned',assigned_to=$2 WHERE id=$1", row.ID, manager)
+		current, err := repo.GetByID(ctx, row.ID)
+		require.NoError(t, err)
+		f.exec(t, "DELETE FROM casbin_rule WHERE v0='role::handling' AND v1 IN ('/api/v1/tickets/withdraw','/api/v1/tickets/transfer')")
+		t.Cleanup(func() {
+			f.exec(t, "INSERT INTO casbin_rule(ptype,v0,v1,v2) VALUES('p','role::handling','/api/v1/tickets/withdraw','POST'),('p','role::handling','/api/v1/tickets/transfer','POST')")
+		})
+		// Only the new projection needs the binding query for this request.
+		f.exec(t, "ALTER TABLE risk_ticket_links RENAME COLUMN owner_at_link TO unavailable_owner_at_link")
+		restoreBinding := sync.OnceFunc(func() {
+			f.exec(t, "ALTER TABLE risk_ticket_links RENAME COLUMN unavailable_owner_at_link TO owner_at_link")
+		})
+		t.Cleanup(restoreBinding)
+		response := f.request(t, manager, "GET", fmt.Sprintf("/api/v1/tickets/%d/actions", row.ID), "", nil, 200)
+		got := definitionHTTPData[model.TicketActionList](t, response)
+		require.Equal(t, row.ID, got.TicketID)
+		require.Equal(t, current.Revision, got.Revision)
+		require.NotEmpty(t, got.Actions)
+		require.NotNil(t, got.Fields)
+		wire := definitionHTTPData[struct {
+			Capabilities map[string]any `json:"capabilities"`
+		}](t, response)
+		require.Equal(t, map[string]any{"transfer": false, "withdraw": false}, wire.Capabilities)
+		restoreBinding()
+		checkAssignment(t, row.ID, manager, true, true)
+	})
+	t.Run("unbound legacy ticket omits eligibility", func(t *testing.T) {
+		var id int64
+		require.NoError(t, db.QueryRow(ctx, `INSERT INTO tickets(type_code,title,status,created_by,org_id,org_path,definition_version)
+			VALUES('handling','synthetic legacy','open',$1,$2,'handling',NULL) RETURNING id`, creator, org).Scan(&id))
+		got := definitionHTTPData[map[string]any](t, f.request(t, manager, "GET", fmt.Sprintf("/api/v1/tickets/%d/actions", id), "", nil, 200))
+		require.Equal(t, fmt.Sprint(id), got["ticket_id"])
+		require.NotContains(t, got, "capabilities")
+	})
 	t.Run("only untouched creator withdraws and original result replays", func(t *testing.T) {
 		row := create(t)
 		require.True(t, caps(t, row.ID, creator)["withdraw"])
@@ -88,6 +165,7 @@ func TestTicketHandlingHTTP(t *testing.T) {
 		result := submit(t, creator, "withdraw", "withdraw-once", body, 200)
 		require.Equal(t, map[string]any{"id": body["id"], "status": "cancelled", "assigned_to": nil, "revision": fmt.Sprint(row.Revision + 1)}, result)
 		require.Equal(t, result, submit(t, creator, "withdraw", "withdraw-once", body, 200))
+		checkAssignment(t, row.ID, manager, false, false)
 		require.False(t, caps(t, row.ID, creator)["withdraw"])
 		var count int
 		require.NoError(t, db.QueryRow(ctx, "SELECT count(*) FROM ticket_comments WHERE ticket_id=$1", row.ID).Scan(&count))
@@ -239,6 +317,7 @@ func TestTicketHandlingHTTP(t *testing.T) {
         VALUES('handling',$3,$2,$2,'handling',1,'synthetic',repeat('a',64),$1,'handling',$3) RETURNING id)
         INSERT INTO risk_ticket_links(risk_id,group_id,owner_at_link) SELECT item.id,grp.id,$3 FROM item,grp`, row.ID, org, creator)
 		require.False(t, caps(t, row.ID, creator)["withdraw"])
+		checkAssignment(t, row.ID, manager, false, false)
 		submit(t, creator, "withdraw", "risk-withdraw", map[string]string{"id": fmt.Sprint(row.ID), "expected_revision": "1"}, 403)
 		f.exec(t, "UPDATE tickets SET status='assigned',assigned_to=$2 WHERE id=$1", row.ID, creator)
 		require.False(t, caps(t, row.ID, creator)["transfer"])

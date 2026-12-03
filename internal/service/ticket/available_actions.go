@@ -32,9 +32,19 @@ func (s *Service) ListAvailableActions(ctx context.Context, id, actorID int64) (
 			return err
 		}
 		ctx = context.WithValue(ctx, ticketCommandRolesKey{}, ticketCommandRoles{actor: actorID, roles: roles})
-		grants, err := commandRouteGrants(purpose.Model, roles, policies, []ticketPolicyRoute{{"/api/v1/tickets/transfer", "POST"}, {"/api/v1/tickets/withdraw", "POST"}})
+		routes := []ticketPolicyRoute{
+			{"/api/v1/tickets/transfer", "POST"},
+			{"/api/v1/tickets/withdraw", "POST"},
+			{"/api/v1/tickets/assign", "POST"},
+		}
+		grants, err := commandRouteGrants(purpose.Model, roles, policies, routes)
 		if err != nil {
-			return err
+			// If the additional route cannot be evaluated, preserve the
+			// previous endpoint's own grant checks and failure semantics.
+			grants, err = commandRouteGrants(purpose.Model, roles, policies, routes[:2])
+			if err != nil {
+				return err
+			}
 		}
 		if err := s.authorizeCheck(ctx, actorID, "read", strconv.FormatInt(id, 10)); err != nil {
 			return err
