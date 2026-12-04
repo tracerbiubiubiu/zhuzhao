@@ -92,6 +92,7 @@ button:disabled { opacity: .55; cursor: wait; }
 
 .message { min-height: 1.5rem; margin: .6rem 0; color: #34534d; }
 .message[data-error="true"] { color: #9b3029; }
+#retry-read { margin: .1rem 0 .55rem; }
 .metadata { margin: .55rem 0; color: #395954; font-size: .87rem; }
 .results { overflow-x: auto; border: 1px solid #d8e4df; border-radius: .45rem; }
 table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9rem; }
@@ -105,4 +106,42 @@ tbody tr + tr { border-top: 1px solid #e6eeea; }
   main { padding-top: 1.5rem; }
   .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .query-heading { align-items: flex-start; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    color: #d7e3e0;
+    background: #0e1618;
+  }
+  .product { color: #9ec6ba; }
+  .source-label {
+    border-color: #2e4a44;
+    color: #a9cdbf;
+    background: #142b25;
+  }
+  .panel { border-color: #27393d; background: #132126; }
+  input, select, button {
+    border-color: #3a5459;
+    background: #132126;
+  }
+  input::placeholder { color: #7d938d; }
+  button {
+    border-color: #2f9478;
+    background: #1d7a5f;
+  }
+  button:hover:not(:disabled) { background: #268a6f; }
+  button.secondary {
+    border-color: #3a5459;
+    color: #aad2c4;
+    background: #132126;
+  }
+  button.secondary:hover:not(:disabled) { background: #1a3a33; }
+  :focus-visible { outline-color: #4cc4a2; }
+  .message { color: #a3c0b9; }
+  .message[data-error="true"] { color: #e59d8d; }
+  .metadata { color: #93b0a9; }
+  .results { border-color: #27393d; }
+  thead { background: #1a2e32; }
+  tbody tr + tr { border-top-color: #22393d; }
 }

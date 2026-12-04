@@ -11,6 +11,7 @@ const queryPanel = byID('query-panel');
 const queryForm = byID('query-form');
 const queryButton = byID('query-submit');
 const queryMessage = byID('query-message');
+const retryButton = byID('retry-read');
 const orgRefs = byID('org-refs');
 const rows = byID('rows');
 const results = byID('results');
@@ -27,6 +28,9 @@ let signingIn = false;
 let activeRead;
 let appliedQuery;
 let nextCursor = '';
+let renderedKey = '';
+let renderedFetch = '';
+let retryQuery = null;
 
 const deviceBytes = crypto.getRandomValues(new Uint8Array(16));
 const deviceID = 'reference-assets-' + Array.from(deviceBytes, value => value.toString(16).padStart(2, '0')).join('');
@@ -144,6 +148,7 @@ function clearSession(text, error = false) {
   queryButton.disabled = false;
   queryForm.removeAttribute('aria-busy');
   appliedQuery = undefined;
+  setRetry(null);
   clearResults();
   queryPanel.hidden = true;
   signInPanel.hidden = false;
@@ -154,6 +159,8 @@ function clearSession(text, error = false) {
 
 function clearResults() {
   nextCursor = '';
+  renderedKey = '';
+  renderedFetch = '';
   rows.replaceChildren();
   results.hidden = true;
   sourceInfo.hidden = true;
@@ -166,6 +173,9 @@ queryForm.addEventListener('submit', event => {
   const organizations = [...new Set(orgRefs.value.split(/[,，\s]+/).filter(Boolean))];
   if (organizations.length > 256 || organizations.some(id => !/^[1-9]\d*$/.test(id))) {
     clearResults();
+    // An invalid local submission also drops any armed retry: it must not
+    // outlive input the user has just replaced, and no request is fired here.
+    setRetry(null);
     message(queryMessage, '请输入有效的组织 ID，多个 ID 用逗号或空格分隔。', true);
     return;
   }
@@ -184,16 +194,34 @@ nextPage.addEventListener('click', () => {
   void readPage(params);
 });
 
+retryButton.addEventListener('click', () => {
+  if (!retryQuery || !accessToken) return;
+  void readPage(retryQuery);
+});
+
+function setRetry(params) {
+  // Keep an independent copy so later form edits cannot reshape the retry.
+  retryQuery = params ? new URLSearchParams(params) : null;
+  retryButton.hidden = !retryQuery;
+}
+
 async function readPage(params) {
   if (!accessToken) return;
   activeRead?.abort();
+  setRetry(null);
   const read = new AbortController();
   activeRead = read;
   const timer = setTimeout(() => read.abort(), 8000);
-  clearResults();
+  const focusOrigin = document.activeElement;
+  const key = params.toString();
+  // Retrying the exact applied query and page keeps the last successful page
+  // visible through a transient failure; any other scope drops old results.
+  const retained = key !== '' && key === renderedKey;
+  if (!retained) clearResults();
   queryButton.disabled = true;
   queryForm.setAttribute('aria-busy', 'true');
-  message(queryMessage, '正在查询…');
+  message(queryMessage, retained ? '正在刷新当前页…' : '正在查询…');
+  let outcome = 'done';
   try {
     const res = await request('/api/v1/extensions/reference-assets?' + params, {
       headers: {Authorization: 'Bearer ' + accessToken},
@@ -201,25 +229,45 @@ async function readPage(params) {
     });
     if (activeRead !== read) return;
     if (res.status === 401) {
+      outcome = 'session';
       clearSession('登录会话已失效，请重新登录。', true);
       return;
     }
     if (!res.ok) {
-      message(queryMessage, queryError(res.status), true);
+      outcome = 'failed';
+      const rejected = res.status === 400 || res.status === 403 || res.status === 404 || res.status === 409;
+      // Fresh rejection or invalidated page: the server decision clears what was visible.
+      if (rejected || !retained) clearResults();
+      if (!rejected) setRetry(params);
+      message(queryMessage, retained && !rejected ? staleNotice(res.status) : queryError(res.status), true);
       return;
     }
     const page = await res.json();
-    if (activeRead === read) renderPage(page);
+    if (activeRead === read && !renderPage(page, key)) outcome = 'failed';
   } catch {
-    if (activeRead === read) message(queryMessage, '查询暂不可用，请稍后重试。', true);
+    if (activeRead !== read) return;
+    outcome = 'failed';
+    setRetry(params);
+    message(queryMessage, retained ? staleNotice(0) : '查询暂不可用，请稍后重试。', true);
   } finally {
     clearTimeout(timer);
     if (activeRead === read) {
       activeRead = undefined;
       queryButton.disabled = false;
       queryForm.removeAttribute('aria-busy');
+      // Leave focus alone when the user deliberately moved to another control.
+      if (document.activeElement === focusOrigin || document.activeElement === document.body) {
+        if (outcome === 'failed') (retryButton.hidden ? queryButton : retryButton).focus();
+        if (outcome === 'done') (results.hidden ? queryButton : results).focus();
+      }
     }
   }
+}
+
+function staleNotice(status) {
+  const lead = status === 429 ? '查询过于频繁' : status >= 500 ? '数据源暂不可用' : '查询暂不可用';
+  const kept = renderedFetch ? '，数据可能已过期（页面获取时刻 ' + renderedFetch + '）' : '，数据可能已过期';
+  return lead + '。已保留上次结果' + kept + '，请稍后重试。';
 }
 
 function queryError(status) {
@@ -241,17 +289,19 @@ function formatTime(value) {
   }).format(date);
 }
 
-function renderPage(page) {
+function renderPage(page, key) {
   if (!Array.isArray(page?.items) || !Array.isArray(page.warnings) || typeof page.complete !== 'boolean' ||
       page.items.some(item => !item || typeof item !== 'object')) {
+    clearResults();
     message(queryMessage, '数据源返回了无法识别的结果。', true);
-    return;
+    return false;
   }
+  rows.replaceChildren();
   for (const item of page.items) {
     const row = document.createElement('tr');
     for (const value of [
       item.device_id, item.name, item.owner_org_ref, item.category, statuses.get(item.status) ?? '未知',
-      formatTime(item.observed_at), item.stale === true ? '陈旧' : item.observed_at ? '当前' : '—',
+      formatTime(item.observed_at), item.stale === true ? '陈旧' : item.observed_at ? '当前' : '未知',
     ]) {
       const cell = document.createElement('td');
       cell.textContent = typeof value === 'string' ? value : '—';
@@ -260,16 +310,25 @@ function renderPage(page) {
     rows.append(row);
   }
   results.hidden = page.items.length === 0;
+  const count = page.items.length
+    ? '本页显示 ' + page.items.length + ' 条资产' + (page.complete ? '，已是最后一页。' : '。')
+    : '没有匹配或可见的资产。';
   const partial = !page.complete && page.warnings.length > 0;
-  const count = page.items.length ? '本页显示 ' + page.items.length + ' 条资产。' : '没有匹配或可见的资产。';
   message(queryMessage, partial ? '数据源仅返回部分结果。' + (page.items.length ? count : '') : count);
+  renderedFetch = typeof page.fetched_at === 'string' ? formatTime(page.fetched_at) : '';
+  renderedKey = key;
   const skipped = page.warnings.includes('source_not_queried');
-  if (!skipped && typeof page.source_id === 'string') {
-    sourceInfo.textContent = '数据源 ' + page.source_id + ' · 观察时间 ' + formatTime(page.observed_at);
+  if (typeof page.source_id === 'string' && page.source_id) {
+    sourceInfo.textContent = skipped
+      ? '数据源 ' + page.source_id + ' · 本次未查询数据源 · 本地判定时刻 ' + (renderedFetch || '—')
+      : '数据源 ' + page.source_id + ' · 源观测时刻 ' + formatTime(page.observed_at) +
+        (renderedFetch ? ' · 页面获取时刻 ' + renderedFetch : '');
     sourceInfo.hidden = false;
   }
   nextCursor = typeof page.next_cursor === 'string' ? page.next_cursor : '';
   nextPage.hidden = !nextCursor;
+  setRetry(null);
+  return true;
 }
 
 byID('reload-captcha').addEventListener('click', () => void loadCaptcha());

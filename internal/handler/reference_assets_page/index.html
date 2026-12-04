@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <title>参考资产目录 · 烛照</title>
   <link rel="stylesheet" href="/extensions/reference-assets/app.css">
   <script type="module" src="/extensions/reference-assets/app.js"></script>
@@ -65,6 +65,7 @@
         <button id="query-submit" type="submit">查询</button>
       </form>
       <p id="query-message" class="message" role="status">选择筛选条件后查询。</p>
+      <button id="retry-read" type="button" class="secondary" hidden>重试本页</button>
       <p id="source-info" class="metadata" hidden></p>
       <div id="results" class="results" tabindex="0" aria-label="查询结果" hidden>
         <table>
