@@ -1,9 +1,11 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/tracerbiubiubiu/zhuzhao-utils/response"
@@ -85,8 +87,28 @@ func (h *TicketHandler) GetPublishedTicketForm(c *gin.Context) {
 	response.OK(c, form)
 }
 
+// ListTicketConfigurationTypes lists draft or published types according to the actor's menu access.
+//
+//	@Summary	工单类型列表
+//	@Description	默认仅返回启用类型。具备配置管理菜单权限时读取草稿，其他调用方读取已发布版本。
+//	@Tags		ticket
+//	@Produce	json
+//	@Param		include_inactive	query	bool	false	"包含停用草稿类型，需配置管理菜单权限" default(false)
+//	@Success	200	{object}	response.Response
+//	@Failure	400	{object}	response.Response
+//	@Failure	403	{object}	response.Response
+//	@Router		/api/v1/ticket-types [get]
 func (h *TicketHandler) ListTicketConfigurationTypes(c *gin.Context) {
-	types, err := h.ticketService.ListTicketConfigurationTypes(c.Request.Context(), c.GetInt64("userID"))
+	serveTicketConfigurationTypes(c, h.ticketService.ListTicketConfigurationTypes)
+}
+
+func serveTicketConfigurationTypes(c *gin.Context, list func(context.Context, int64, bool) ([]*model.TicketType, error)) {
+	includeInactive, err := strconv.ParseBool(c.DefaultQuery("include_inactive", "false"))
+	if err != nil {
+		response.BadRequest(c, "include_inactive 必须为布尔值")
+		return
+	}
+	types, err := list(c.Request.Context(), c.GetInt64("userID"), includeInactive)
 	if err != nil {
 		writeServiceError(c, err)
 		return
