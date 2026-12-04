@@ -635,6 +635,190 @@ definitions:
       upload_url:
         type: string
     type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionApplyRequest:
+    properties:
+      bundle:
+        $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionBundle'
+      bundle_sha256:
+        type: string
+      change_ref:
+        type: string
+      plan_sha256:
+        type: string
+      target:
+        type: string
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionBundle:
+    properties:
+      format:
+        type: integer
+      templates:
+        items:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionTemplate'
+        type: array
+      types:
+        items:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionType'
+        type: array
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionChange:
+    properties:
+      action:
+        type: string
+      baseline_sha256:
+        type: string
+      code:
+        type: string
+      current:
+        $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionTypeState'
+      differences:
+        items:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionDifference'
+        type: array
+      kind:
+        type: string
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionDifference:
+    properties:
+      after:
+        items:
+          type: integer
+        type: array
+      before:
+        items:
+          type: integer
+        type: array
+      field:
+        type: string
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionInspection:
+    properties:
+      bundle:
+        $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionBundle'
+      references:
+        items:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionReference'
+        type: array
+      types:
+        items:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionTypeState'
+        type: array
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionPlan:
+    properties:
+      bundle_sha256:
+        type: string
+      changes:
+        items:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionChange'
+        type: array
+      plan_sha256:
+        type: string
+      references:
+        items:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionReference'
+        type: array
+      target:
+        type: string
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionReceipt:
+    properties:
+      bundle_sha256:
+        type: string
+      change_ref:
+        type: string
+      operation_id:
+        type: string
+      plan_sha256:
+        type: string
+      results:
+        items:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionResult'
+        type: array
+      target:
+        type: string
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionReference:
+    properties:
+      code:
+        type: string
+      kind:
+        type: string
+      options:
+        items:
+          type: string
+        type: array
+      sha256:
+        type: string
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionResult:
+    properties:
+      after_sha256:
+        type: string
+      before_sha256:
+        type: string
+      changed:
+        type: boolean
+      code:
+        type: string
+      kind:
+        type: string
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionTemplate:
+    properties:
+      code:
+        type: string
+      default_fields:
+        items:
+          type: integer
+        type: array
+      default_priority:
+        type: integer
+      default_sla_minutes:
+        type: integer
+      name:
+        type: string
+      org_code:
+        type: string
+      type_code:
+        type: string
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionType:
+    properties:
+      code:
+        type: string
+      default_sla_hours:
+        type: integer
+      description:
+        type: string
+      fields:
+        items:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.TicketTypeFieldInput'
+        type: array
+      name:
+        type: string
+      states:
+        items:
+          type: integer
+        type: array
+      transition_meta:
+        items:
+          type: integer
+        type: array
+      transitions:
+        items:
+          type: integer
+        type: array
+    type: object
+  github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionTypeState:
+    properties:
+      active:
+        type: boolean
+      code:
+        type: string
+      definition:
+        $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.TicketDefinitionRef'
+    type: object
   github_com_tracerbiubiubiu_zhuzhao_internal_model.PublishedTicketForm:
     properties:
       definition_ref:
@@ -5314,6 +5498,129 @@ paths:
       summary: 读取建单用已发布表单
       tags:
       - ticket
+  /api/v1/ticket-types/config-promotion/apply:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 原操作号
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
+      - description: 确认的目标和计划
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionApplyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionReceipt'
+              type: object
+      summary: 确认并导入工单配置
+      tags:
+      - ticket-admin
+  /api/v1/ticket-types/config-promotion/export:
+    get:
+      parameters:
+      - collectionFormat: multi
+        description: 类型编码
+        in: query
+        items:
+          type: string
+        name: type
+        required: true
+        type: array
+      - collectionFormat: multi
+        description: 模板编码
+        in: query
+        items:
+          type: string
+        name: template
+        type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionBundle'
+              type: object
+      summary: 导出已发布工单配置
+      tags:
+      - ticket-admin
+  /api/v1/ticket-types/config-promotion/plan:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 配置包
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionBundle'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionPlan'
+              type: object
+      summary: 只读预览目标工单配置变更
+      tags:
+      - ticket-admin
+  /api/v1/ticket-types/config-promotion/review:
+    get:
+      parameters:
+      - collectionFormat: multi
+        description: 类型编码
+        in: query
+        items:
+          type: string
+        name: type
+        required: true
+        type: array
+      - collectionFormat: multi
+        description: 模板编码
+        in: query
+        items:
+          type: string
+        name: template
+        type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_tracerbiubiubiu_zhuzhao_internal_model.PromotionInspection'
+              type: object
+      summary: 管理回读正式工单配置
+      tags:
+      - ticket-admin
   /api/v1/ticket-types/definitions/plan:
     post:
       consumes:

@@ -1,8 +1,13 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/spf13/viper"
+	"github.com/stretchr/testify/require"
 )
 
 // TestDatabaseConfig_DSN B1-3：密码含 URI 保留字符时 DSN 仍可被正确解析
@@ -38,6 +43,39 @@ func TestDatabaseConfig_DSN(t *testing.T) {
 					t.Fatalf("DSN() = %q, missing %q", dsn, part)
 				}
 			}
+		})
+	}
+}
+
+func TestLoadPromotionDeploymentID(t *testing.T) {
+	const fileID = "541f8a9c-293c-4ffb-b8bf-fc027fa2e4c5"
+	const overrideID = "93458299-16dc-4479-89ea-870638ed1b70"
+
+	for _, tt := range []struct {
+		name, yaml, value, want string
+		setEnv                  bool
+	}{
+		{name: "missing", yaml: "{}", want: ""},
+		{name: "file", yaml: "{promotion_deployment_id: " + fileID + "}", want: fileID},
+		{name: "invalid file type", yaml: "{promotion_deployment_id: [invalid]}", want: ""},
+		{name: "environment overrides file", yaml: "{promotion_deployment_id: " + fileID + "}",
+			setEnv: true, value: overrideID, want: overrideID},
+		{name: "explicit empty override", yaml: "{promotion_deployment_id: " + fileID + "}",
+			setEnv: true, want: ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			viper.Reset()
+			t.Cleanup(viper.Reset)
+			t.Setenv("APP_TICKETS_PROMOTION_DEPLOYMENT_ID", "")
+			t.Setenv("APP_TICKET_PROMOTION_DEPLOYMENT_ID", tt.value)
+			if !tt.setEnv {
+				require.NoError(t, os.Unsetenv("APP_TICKET_PROMOTION_DEPLOYMENT_ID"))
+			}
+			path := filepath.Join(t.TempDir(), "config.yaml")
+			require.NoError(t, os.WriteFile(path, []byte("tickets: "+tt.yaml+"\n"), 0600))
+			cfg, err := Load(path)
+			require.NoError(t, err)
+			require.Equal(t, tt.want, cfg.Tickets.PromotionDeploymentID)
 		})
 	}
 }

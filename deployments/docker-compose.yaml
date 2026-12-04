@@ -248,6 +248,8 @@ services:
       TASKRUNNER_SELF_BASE_URL: ${TASKRUNNER_SELF_BASE_URL:-http://zhuzhao:33333}
       # Independent maintenance authority; empty keeps manual audit maintenance closed.
       TASK_MAINTAINER_USER_IDS: ${TASK_MAINTAINER_USER_IDS:-}
+      # Stable deployment UUID, allocated and retained outside PostgreSQL backups.
+      APP_TICKET_PROMOTION_DEPLOYMENT_ID: ${APP_TICKET_PROMOTION_DEPLOYMENT_ID:-}
       # Internal CRUD and public signing origins are distinct (Host is signed).
       STORAGE_ENABLED: "true"
       STORAGE_ENDPOINT: http://rustfs:9000

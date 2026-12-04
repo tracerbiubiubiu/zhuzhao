@@ -34,7 +34,7 @@ flowchart LR
 
 1. 先确定页面、读接口和操作按钮。
 2. 迁移写入页面/按钮并给 admin、superadmin 绑定；编号先查 [迁移地图](../review/11-project-control.md)。
-3. 页面行只绑定 GET，写端点绑定按钮行。现有 ticket_list transition 例外须保留设计出处与允许表登记。
+3. 页面行只绑定 GET，写端点绑定按钮行。允许表登记既有 ticket_list transition 及[工单配置晋级只读预览](../proposal/config-promotion.md#3-计划与应用)。导入写入口绑定独立显式按钮。
 4. 启动守卫 `AuditPageWriteBindings`、目录集成测试及 acceptance Phase 1 D2 共同验证，不能靠文档声明豁免。
 
 inbox 等身份自服务能力走自服务路由与 UI 常量入口，无需硬塞菜单授权。回滚 000075–000077 存在代码/数据库守卫耦合，操作前查 [运行手册](../ops/runbook.md)。

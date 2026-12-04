@@ -43,6 +43,8 @@ type Service struct {
 	tagRepo           *repository.TagRepo      // S10 B10-2：标签（自建自用——wire 零改）
 	dispatcher        *DispatchService         // S3a B3-2：自动分派（OnAfterCreate——app 装配注入）
 	actionReg         *ActionRegistry          // S3a B3-3：动作库（post_actions 消费——app 装配注入）
+
+	promotionDeploymentID string
 }
 
 // NewTicketService 创建工单服务并自注册 TicketResource 到 Registry。

@@ -541,6 +541,10 @@ func New(deps Deps) *gin.Engine {
 					ticketMeta.GET("/ticket-types/:code/published", deps.TicketHandler.GetPublishedTicketForm)
 					ticketMeta.POST("/ticket-types/definitions/plan", deps.TicketHandler.PlanTicketDefinition)
 					ticketMeta.POST("/ticket-types/definitions/publish", deps.TicketHandler.PublishTicketDefinition)
+					ticketMeta.GET("/ticket-types/config-promotion/export", deps.TicketHandler.ExportTicketPromotion)
+					ticketMeta.GET("/ticket-types/config-promotion/review", deps.TicketHandler.ReviewTicketPromotion)
+					ticketMeta.POST("/ticket-types/config-promotion/plan", deps.TicketHandler.PlanTicketPromotion)
+					ticketMeta.POST("/ticket-types/config-promotion/apply", deps.TicketHandler.ApplyTicketPromotion)
 					ticketMeta.GET("/ticket-templates", deps.TicketHandler.ListTicketTemplates)
 					ticketMeta.GET("/ticket-templates/:code", deps.TicketHandler.GetTicketTemplate)
 					// IW3/BK-18：类型/字段/模板管理（permission = ticket:type:manage，

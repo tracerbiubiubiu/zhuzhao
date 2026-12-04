@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -11,6 +12,7 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao-utils/aksk"
 
 	"github.com/tracerbiubiubiu/zhuzhao/internal/config"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/model"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/audit"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/reqid"
 	"github.com/tracerbiubiubiu/zhuzhao/pkg/referencequery"
@@ -134,7 +136,8 @@ func isRiskLogRoute(c *gin.Context) bool {
 }
 
 func isMetadataOnlyLogRoute(c *gin.Context) bool {
-	return isRiskLogRoute(c) || isReferenceAssetsLogPath(c.FullPath()) || isReferenceAssetsLogPath(c.Request.URL.Path)
+	return isRiskLogRoute(c) || isReferenceAssetsLogPath(c.FullPath()) || isReferenceAssetsLogPath(c.Request.URL.Path) ||
+		strings.HasPrefix(c.Request.URL.Path, model.TicketPromotionPath+"/")
 }
 
 func isReferenceAssetsLogPath(path string) bool {

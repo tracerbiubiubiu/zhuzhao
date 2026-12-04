@@ -561,6 +561,10 @@ func validateTypeGraph(states, transitions json.RawMessage) error {
 
 // validateFieldInputs 字段输入校验；返回带排序/选项规整的领域字段列表
 func validateFieldInputs(inputs []model.TicketTypeFieldInput) ([]model.TicketTypeField, error) {
+	return validateFieldInputsWithSortDefaults(inputs, true)
+}
+
+func validateFieldInputsWithSortDefaults(inputs []model.TicketTypeFieldInput, applySortDefaults bool) ([]model.TicketTypeField, error) {
 	seen := map[string]bool{}
 	fields := make([]model.TicketTypeField, 0, len(inputs))
 	for i, in := range inputs {
@@ -576,7 +580,7 @@ func validateFieldInputs(inputs []model.TicketTypeFieldInput) ([]model.TicketTyp
 			FieldOptions: in.FieldOptions, FieldMeta: in.FieldMeta, Required: in.Required,
 			ValidateRegex: in.ValidateRegex, SortOrder: in.SortOrder,
 		}
-		if f.SortOrder == 0 {
+		if applySortDefaults && f.SortOrder == 0 {
 			f.SortOrder = (i + 1) * 10
 		}
 		// B1-3 formula 语法预检：field_meta.formula 非空时编译校验（附录 A.3——
