@@ -130,6 +130,8 @@ func parseEvidenceCollectFields(edge json.RawMessage) ([]evidenceCollectField, e
 	return fields, nil
 }
 
+var errEvidenceRequired = errcode.New(errcode.ErrInvalidParams.Code, "此动作须经证据转换提交")
+
 // rejectLegacyEvidenceTransition guards every entry that cannot submit evidence.
 func rejectLegacyEvidenceTransition(raw json.RawMessage, from, to string, meta *TransitionMeta) error {
 	fields, err := transitionCollectFields(raw, from, to)
@@ -137,7 +139,7 @@ func rejectLegacyEvidenceTransition(raw json.RawMessage, from, to string, meta *
 		return err
 	}
 	if len(fields) > 0 || (meta != nil && meta.CommentRequired) {
-		return errcode.New(errcode.ErrInvalidParams.Code, "此动作须经证据转换提交")
+		return errEvidenceRequired
 	}
 	return nil
 }

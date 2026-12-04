@@ -8574,7 +8574,13 @@ const docTemplate = `{
         "github_com_tracerbiubiubiu_zhuzhao_internal_model.TicketHandlingCapabilities": {
             "type": "object",
             "properties": {
+                "assign": {
+                    "type": "boolean"
+                },
                 "transfer": {
+                    "type": "boolean"
+                },
+                "unassign": {
                     "type": "boolean"
                 },
                 "withdraw": {

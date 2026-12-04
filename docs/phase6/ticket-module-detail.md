@@ -204,6 +204,10 @@ D05 继续[配置晋级提案](../proposal/config-promotion.md)：包仅含已�
 
 撤回须由发起人本人在已绑定规则允许的 `open` 状态下执行。新建记录的撤回资格在首次分派或离开 `open` 后永久失效。存量工单缺少可信资格时只按现有动作办理。发布图中的 `cancelled` 是发起人专用撤回终态，使用唯一的 `open` 入边并且没有出边。旧图仍可读取，`cancelled` 转换须满足受控撤回合同。风险在办单按风险领域职责办理。 [首批冻结与验收](../planning/phase6-step17-ticket-implementation-plan.md#开工冻结)
 
+**第 18 项普通工单分派入口。** `GET /api/v1/tickets/:id/actions` 在 `capabilities` 中分别提供可选布尔值 `assign`（分派或改派）和 `unassign`（清空已有处理人）。每个值仅适用于本次登录身份、响应的 `ticket_id` 和 `revision`。显式 `true` 允许进入相应操作，显式 `false` 表示当前没有该资格。旧响应、降级定义或查验失败可缺省相应字段，客户端应暂停该入口，待刷新后重新判断。
+
+两项均核当前分派写路由、工单对象资格及活动风险绑定。需要改变状态时按实例绑定版本核转换边、角色条件、校验器和证据规则。已有处理人的工单可能允许改派，同时禁止退回 `open`。选人服务仍按查询上下文筛选候选，提交时由 `POST /api/v1/tickets/assign` 复核权限、状态、目标用户及催办上级。
+
 唯一 `assigned_to` 继续单值；多人协作/CC/复核分别建职责。未分派必须显示当前管理组织及“待分派”，不随机给无资格的人。共享任务的未来 E03 默认合格池轮询，特定类型认领用单赢家 CAS；资格变化重新筛候选，空池 hold。受限票不因进入候选池向全池开放，须显式获准类型队列摘要，否则仅当前可见者可认领。参考[JSM 队列分派](https://support.atlassian.com/jira-service-management-cloud/docs/assign-requests-from-your-queue/)的分派视图，首版复用现固定规则；不为“随机分人”引入优化调度器。
 
 接单为持久人工事实，自动分派/查看页面/机器人评论不计响应。固定指标：首次接单响应=`首个合法人工accepted−created_at`；节点驻留按 visit；处理历时按 processing_started→对应 result_submitted；整单闭环=created→最终业务确认。归档若只是技术动作不冒充业务完成；重开新周期、保留首次闭环。未接单/未结束样本不当0，未记录的旧历史为 unavailable。默认自然历时；工作日历/暂停有明确配置才另算，不能通过管理员补字/改派/接单重置K2。借鉴[JSM SLA 起停条件](https://support.atlassian.com/jira-service-management-cloud/docs/set-up-sla-conditions/)可显式配置的思路，首版保留四类可解释事实，不复制完整 SLA 产品。

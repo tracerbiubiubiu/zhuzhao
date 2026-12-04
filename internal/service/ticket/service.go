@@ -723,7 +723,7 @@ func (s *Service) assignWithGuard(ctx context.Context, req *model.AssignTicketRe
 			return err
 		}
 		// closed 工单不可分派（与 Update 的 90004 对齐；消除 read-then-assign 窗口）
-		if ticket.Status == StatusClosed || ticket.Status == StatusCancelled {
+		if assignmentClosed(ticket.Status) {
 			return errcode.ErrTicketAlreadyClosed
 		}
 		// 幽灵分派校验（2026-10-29）：目标用户/催办上级须存在且启用——原实现直写
@@ -750,28 +750,10 @@ func (s *Service) assignWithGuard(ctx context.Context, req *model.AssignTicketRe
 			toAssignee = strconv.FormatInt(*req.AssignedTo, 10)
 		}
 
-		// 分派 → assigned 状态（若当前为 open）；取消分派 → open（若当前为 assigned）
-		newStatus = ticket.Status
-		if ticket.Status == StatusOpen && req.AssignedTo != nil {
-			newStatus = StatusAssigned
-		}
-		if ticket.Status == StatusAssigned && req.AssignedTo == nil {
-			newStatus = StatusOpen
-		}
-
-		// BK-2：状态转换按工单绑定的状态机校验（同 Close）。
-		if newStatus != ticket.Status {
-			sm, err := FromTicketType(ttype)
-			if err != nil {
-				return fmt.Errorf("build state machine: %w", err)
-			}
-			if err := sm.AssertTransition(ticket.Status, newStatus); err != nil {
-				return err
-			}
-			// R3 审计修复：Assign 状态转换时也走 condition+validator（同 Close）
-			if _, err := s.checkTransitionMeta(ctx, ticket, newStatus, actorUserID, ttype); err != nil {
-				return err
-			}
+		var check transitionCheck
+		newStatus, check = s.assignmentStatus(ctx, ticket, ttype, actorUserID, req.AssignedTo == nil)
+		if check.err != nil {
+			return check.err
 		}
 
 		tx := owner
