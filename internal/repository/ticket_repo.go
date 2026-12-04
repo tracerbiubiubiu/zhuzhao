@@ -1123,6 +1123,14 @@ func (r *TicketRepo) ReplaceTypeFields(ctx context.Context, code string, fields 
 	}
 	defer tx.Rollback(ctx)
 
+	if err := r.ReplaceTypeFieldsTx(ctx, tx, code, fields, version, targetID...); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// ReplaceTypeFieldsTx joins an owning configuration transaction.
+func (r *TicketRepo) ReplaceTypeFieldsTx(ctx context.Context, tx pgx.Tx, code string, fields []model.TicketTypeField, version *int, targetID ...int64) error {
 	// 1. 父类型版本 CAS（先于任何字段写入，锁父行）
 	casQ := `UPDATE ticket_types SET version = version + 1 WHERE code = $1`
 	casArgs := []any{code}
@@ -1193,7 +1201,7 @@ func (r *TicketRepo) ReplaceTypeFields(ctx context.Context, code string, fields 
 		`UPDATE ticket_types SET has_custom_fields = $2 WHERE code = $1`, code, len(fields) > 0); err != nil {
 		return fmt.Errorf("sync has_custom_fields: %w", err)
 	}
-	return tx.Commit(ctx)
+	return nil
 }
 
 // ListTicketTypeFieldsAll 管理端全量读取（与只读版同列，含 validate_regex）

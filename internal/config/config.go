@@ -81,6 +81,9 @@ type IntelConfig struct {
 
 // TicketsConfig 工单域内务（S10 B10-4 节点超时）。
 type TicketsConfig struct {
+	// Read separately so a malformed value only disables D05 target operations.
+	PromotionDeploymentID string `mapstructure:"-"`
+
 	// TimeoutScanEnabled 超时扫描任务开关（默认开——扫描只发事件，无 meta 配置
 	// 的类型零成本跳过；关闭=不装配）
 	TimeoutScanEnabled bool `mapstructure:"timeout_scan_enabled"`
@@ -411,6 +414,10 @@ func Load(path string) (*Config, error) {
 	var cfg Config
 	if err := viper.Unmarshal(&cfg); err != nil {
 		return nil, fmt.Errorf("failed to unmarshal config: %w", err)
+	}
+	cfg.Tickets.PromotionDeploymentID, _ = viper.Get("tickets.promotion_deployment_id").(string)
+	if value, ok := os.LookupEnv("APP_TICKET_PROMOTION_DEPLOYMENT_ID"); ok {
+		cfg.Tickets.PromotionDeploymentID = value
 	}
 	if err := loadReferenceAssets(path, &cfg.ReferenceAssets); err != nil {
 		return nil, err

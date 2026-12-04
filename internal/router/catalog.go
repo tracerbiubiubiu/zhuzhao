@@ -215,11 +215,13 @@ func FormatGaps(gaps []CatalogGap) string {
 }
 
 // pageWriteAllow W1 B 案「页面=读 API、写端点挂按钮行」的显式例外（"menu_code METHOD PATH"）。
-// 唯一在册：ticket_list ↔ POST /tickets/transition——000068 设计内（L1 与既有操作同受众，真正约束在
+// 既有：ticket_list ↔ POST /tickets/transition——000068 设计内（L1 与既有操作同受众，真正约束在
 // L2/L3 与按人过滤的 available）。新增例外必须带设计出处注释；禁止为省事把写端点挂回页面行——
 // 页面行进 viewer/operator 预设即连带放行写权（000070/000073 分派规则、000034/000059 字典·通知三案实证）。
 var pageWriteAllow = map[string]bool{
 	"ticket_list POST /api/v1/tickets/transition": true,
+	// D05 预览以 POST 承载包并使用只读事务。导入另挂独立按钮。
+	"ticket_type_manage POST /api/v1/ticket-types/config-promotion/plan": true,
 }
 
 // PageWriteBinding 页面/目录行（menu_type≠3）上的非 GET 绑定——B 案违例候选。

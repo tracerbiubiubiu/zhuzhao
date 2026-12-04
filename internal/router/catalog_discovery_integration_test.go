@@ -37,7 +37,7 @@ func TestCatalogDiscovery_RealRoutesRealMenuAPIs(t *testing.T) {
 }
 
 // B 案守卫（E2E 补齐批四程）：页面/目录行（menu_type≠3）不得承载非 GET 绑定——写端点一律挂按钮行，
-// 例外须带设计出处登记 pageWriteAllow（当前唯一：ticket_list transition，000068）。
+// 例外须带设计出处登记 pageWriteAllow（ticket_list transition 000068、配置管理只读预览 000108）。
 // 根因史：000070/000073 把分派规则三写挂页面行→viewer 预设即可建/停/删规则（000075 修）；
 // 000034/000059 字典×6/通知×8 同病（000077 修）——约定靠人记不住，改为启动 fail-fast + 本测试双守卫。
 func TestCatalogPageRows_NoWriteBindings(t *testing.T) {

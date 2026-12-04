@@ -96,11 +96,27 @@ func validDefinitionOperationID(value string) bool {
 // withDefinitionHTTP binds the service method to the authenticated route,
 // then rechecks the credential and current L1 in the IAM transaction.
 func (s *Service) withDefinitionHTTP(ctx context.Context, actor int64, method, path string, run func(context.Context, pgx.Tx, middleware.IAMRequestPurpose) error) error {
+	return s.withDefinitionHTTPTransaction(ctx, actor, method, path, "", run)
+}
+
+func (s *Service) withDefinitionHTTPTransaction(ctx context.Context, actor int64, method, path string, mode pgx.TxAccessMode, run func(context.Context, pgx.Tx, middleware.IAMRequestPurpose) error) error {
 	purpose, ok := middleware.IAMRequestFromContext(ctx)
 	if !ok || actor <= 0 || purpose.UserID != actor || purpose.Method != method || purpose.Path != path || purpose.SelfService {
 		return errcode.ErrNoPermission
 	}
 	return repository.WithIAMCommandGuard(ctx, s.db, func(ctx context.Context, tx pgx.Tx) error {
+		var transactionMode string
+		switch mode {
+		case pgx.ReadOnly:
+			transactionMode = "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+		case pgx.ReadWrite:
+			transactionMode = "SET TRANSACTION ISOLATION LEVEL READ COMMITTED READ WRITE"
+		}
+		if transactionMode != "" {
+			if _, err := tx.Exec(ctx, transactionMode); err != nil {
+				return err
+			}
+		}
 		if err := s.freshCommandCredential(ctx, actor, purpose); err != nil {
 			return err
 		}
@@ -402,31 +418,39 @@ func (refs definitionDictionaryReferences) Visit(node *ast.Node) {
 // The plan uses the same stored graph, field validators and canonical database
 // hash as publication, without writing a candidate definition or a pointer.
 func (s *Service) previewDefinitionSnapshot(ctx context.Context, tx pgx.Tx, draft *model.TicketType, fields []*model.TicketTypeField) (string, error) {
-	if err := validateTypeGraph(draft.States, draft.Transitions); err != nil {
+	raw, err := s.validatedDefinitionSnapshot(draft, fields)
+	if err != nil {
 		return "", err
+	}
+	return s.ticketRepo.DefinitionSnapshotHashTx(ctx, tx, raw)
+}
+
+func (s *Service) validatedDefinitionSnapshot(draft *model.TicketType, fields []*model.TicketTypeField) (json.RawMessage, error) {
+	if err := validateTypeGraph(draft.States, draft.Transitions); err != nil {
+		return nil, err
 	}
 	var states []string
 	if err := json.Unmarshal(draft.States, &states); err != nil {
-		return "", errcode.ErrInvalidParams
+		return nil, errcode.ErrInvalidParams
 	}
 	if err := validateTransitionMeta(states, draft.TransitionMeta); err != nil {
-		return "", err
+		return nil, err
 	}
 	var edges map[string][]string
 	if err := json.Unmarshal(draft.Transitions, &edges); err != nil {
-		return "", errcode.ErrInvalidParams
+		return nil, errcode.ErrInvalidParams
 	}
 	for _, targets := range edges {
 		seen := make(map[string]bool, len(targets))
 		for _, to := range targets {
 			if seen[to] {
-				return "", errcode.New(errcode.ErrInvalidParams.Code, "同一来源状态不能有重复的目标状态")
+				return nil, errcode.New(errcode.ErrInvalidParams.Code, "同一来源状态不能有重复的目标状态")
 			}
 			seen[to] = true
 		}
 	}
 	if err := validateTransitionEdges(states, edges, draft.TransitionMeta, s.actionReg.validatePublishedPostActions); err != nil {
-		return "", err
+		return nil, err
 	}
 	inputs := make([]model.TicketTypeFieldInput, 0, len(fields))
 	snapshotFields := make([]*model.TicketTypeField, len(fields))
@@ -435,7 +459,7 @@ func (s *Service) previewDefinitionSnapshot(ctx context.Context, tx pgx.Tx, draf
 	}
 	for i, f := range fields {
 		if f.FieldID <= 0 {
-			return "", errcode.ErrServiceUnavailable
+			return nil, errcode.ErrServiceUnavailable
 		}
 		options := f.FieldOptions
 		if (f.FieldType == "number" || f.FieldType == "rating") && sameJSONConfig(options, json.RawMessage(`[]`)) {
@@ -450,19 +474,15 @@ func (s *Service) previewDefinitionSnapshot(ctx context.Context, tx pgx.Tx, draf
 		snapshotFields[i] = &canonical
 	}
 	if _, err := validateFieldInputs(inputs); err != nil {
-		return "", err
+		return nil, err
 	}
 	if err := validatePublishedEvidenceSpec(draft.TransitionMeta, fields); err != nil {
-		return "", err
+		return nil, err
 	}
 	snap := *draft
 	snap.ReadPolicy, snap.ReadRoleCodes = "", nil
 	snap.ID, snap.Version, snap.IsActive, snap.CurrentPublishedVersion, snap.CreatedAt = 0, 0, false, nil, time.Time{}
-	raw, err := json.Marshal(model.TicketDefinitionSnapshot{Type: snap, Fields: snapshotFields})
-	if err != nil {
-		return "", err
-	}
-	return s.ticketRepo.DefinitionSnapshotHashTx(ctx, tx, raw)
+	return json.Marshal(model.TicketDefinitionSnapshot{Type: snap, Fields: snapshotFields})
 }
 
 func validatePublishedEvidenceSpec(raw json.RawMessage, fields []*model.TicketTypeField) error {

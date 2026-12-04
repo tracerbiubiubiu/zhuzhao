@@ -82,10 +82,30 @@ func (r *TicketRepo) AppendTicketDefinitionTx(ctx context.Context, tx pgx.Tx, d 
 		}
 	}
 
+	return appendTicketDefinitionTx(ctx, tx, d)
+}
+
+// AppendInactivePromotionDefinitionTx is reserved for the authorized import.
+// Ordinary publication retains its active-type guard.
+func (r *TicketRepo) AppendInactivePromotionDefinitionTx(ctx context.Context, tx pgx.Tx, d *model.TicketTypeDefinition) error {
+	current, err := r.LockTicketTypeForUpdateTx(ctx, tx, d.TypeCode)
+	if err != nil {
+		return err
+	}
+	if current.IsActive {
+		return errcode.ErrConflict
+	}
+	if err := r.RequireNoInFlightTicketsTx(ctx, tx, d.TypeCode); err != nil {
+		return err
+	}
+	return appendTicketDefinitionTx(ctx, tx, d)
+}
+
+func appendTicketDefinitionTx(ctx context.Context, tx pgx.Tx, d *model.TicketTypeDefinition) error {
 	if err := tx.QueryRow(ctx, `INSERT INTO ticket_type_definitions(type_code,definition_version,definition_hash,schema_format_version,snapshot,source_draft_revision,published_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING published_at`, d.TypeCode, d.DefinitionVersion, d.DefinitionHash, d.SchemaFormatVersion, d.Snapshot, d.SourceDraftRevision, d.PublishedBy).Scan(&d.PublishedAt); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `UPDATE ticket_types SET current_published_version=$2 WHERE code=$1`, d.TypeCode, d.DefinitionVersion)
+	_, err := tx.Exec(ctx, `UPDATE ticket_types SET current_published_version=$2 WHERE code=$1`, d.TypeCode, d.DefinitionVersion)
 	return err
 }
 

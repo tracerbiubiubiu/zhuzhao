@@ -18,17 +18,26 @@ var ticketTerminalStatuses = []string{"closed", "rejected", "cancelled"}
 // the protected write in the same read-committed transaction. The separate
 // statement sees an admission that committed while the type row lock waited.
 func (r *TicketRepo) RequireNoInFlightTicketsTx(ctx context.Context, tx pgx.Tx, code string) error {
-	var exists bool
-	err := tx.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM tickets WHERE type_code=$1 AND status <> ALL($2::text[]))
-	`, code, ticketTerminalStatuses).Scan(&exists)
+	exists, err := r.HasInFlightTickets(ctx, tx, code)
 	if err != nil {
-		return fmt.Errorf("check in-flight tickets for type: %w", err)
+		return err
 	}
 	if exists {
 		return errcode.New(errcode.ErrConflict.Code, "同类型存在在途工单")
 	}
 	return nil
+}
+
+// HasInFlightTickets reports the same business state for a read-only plan.
+// An unknown status counts until a terminal status is confirmed.
+func (r *TicketRepo) HasInFlightTickets(ctx context.Context, tx pgx.Tx, code string) (bool, error) {
+	var exists bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS(SELECT 1 FROM tickets WHERE type_code=$1 AND (status IS NULL OR status <> ALL($2::text[])))
+	`, code, ticketTerminalStatuses).Scan(&exists); err != nil {
+		return false, fmt.Errorf("check in-flight tickets for type: %w", err)
+	}
+	return exists, nil
 }
 
 // LockTicketTypeReentryTx serializes a return to in-flight with publication.
