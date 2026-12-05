@@ -4,6 +4,9 @@
 # 完整部署用 compose：包含应用 + 数据库 + 缓存
 # D2-33：显式项目名（默认取目录名，与 dev compose 同目录会共享网络/卷前缀）
 name: zhuzhao
+# 首次部署先创建两个共享网络（各执行一次）：
+#   docker network create zhuzhao_to_activelist
+#   docker network create zhuzhao_to_taskrunner
 # 使用方法：
 #   1. 先构建镜像：docker build -t zhuzhao:latest -f deployments/Dockerfile .
 #   2. 启动：docker compose -f deployments/docker-compose.yaml up -d
@@ -36,12 +39,13 @@ services:
       - -c
       - archive_mode=on
       - -c
-      - archive_command=test ! -f /wal18_archive/%f && cp %p /wal18_archive/%f
+      - archive_command=/bin/sh /usr/local/bin/archive-wal.sh "%p" "/wal18_archive/%f"
       - -c
       - archive_timeout=300s
     volumes:
       - pg18_data:/var/lib/postgresql
       - wal18_archive:/wal18_archive
+      - ./backup/archive-wal.sh:/usr/local/bin/archive-wal.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U zhuzhao"]
       interval: 5s
@@ -245,7 +249,6 @@ services:
       TASKRUNNER_BASE_URL: ${TASKRUNNER_BASE_URL:-http://taskrunner:18080}
       TASKRUNNER_SK: ${TASKRUNNER_SK:?TASKRUNNER_SK required — repo-known dev SK rejected in release (W0a-P0-1)}
       INTERNAL_JOBS_SK: ${INTERNAL_JOBS_SK:?INTERNAL_JOBS_SK required — repo-known dev SK rejected in release (W0a-P0-1)}
-      TASKRUNNER_SELF_BASE_URL: ${TASKRUNNER_SELF_BASE_URL:-http://zhuzhao:33333}
       # Independent maintenance authority; empty keeps manual audit maintenance closed.
       TASK_MAINTAINER_USER_IDS: ${TASK_MAINTAINER_USER_IDS:-}
       # Stable deployment UUID, allocated and retained outside PostgreSQL backups.

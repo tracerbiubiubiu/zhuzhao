@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/tracerbiubiubiu/zhuzhao-utils/response"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/middleware"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/service"
 )
 
@@ -29,6 +30,11 @@ func (h *PatHandler) List(c *gin.Context) {
 
 // Create POST /user/pats——响应含明文 secret（仅此一次；前端弹窗展示+复制）
 func (h *PatHandler) Create(c *gin.Context) {
+	purpose, ok := middleware.IAMRequestFromContext(c.Request.Context())
+	if !ok || purpose.SessionEpoch == nil {
+		response.Forbidden(c, "请使用登录会话创建个人访问令牌")
+		return
+	}
 	var req struct {
 		Name        string `json:"name" binding:"required"`
 		ExpiresDays int    `json:"expires_days"` // 0=永不过期

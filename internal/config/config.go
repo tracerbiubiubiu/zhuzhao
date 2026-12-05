@@ -138,8 +138,7 @@ type GatewayUpstreamConfig struct {
 // BaseURL 未配置时任务管理端点返回服务不可用（不阻断应用启动——taskrunner 可后部署）。
 type TaskrunnerConfig struct {
 	BaseURL string `mapstructure:"base_url"`
-	// SelfBaseURL 本服务对外可达地址（缺省 callback 拼接用：<self>/internal/jobs/callback）。
-	// 例 http://zhuzhao:33333（容器网络名）；空 = 提交任务必须显式传 callback_url。
+	// Deprecated: callback routing is configured on TaskRunner.
 	SelfBaseURL string            `mapstructure:"self_base_url"`
 	AK          string            `mapstructure:"ak"` // 默认 zhuzhao
 	SK          string            `mapstructure:"sk"` // env：TASKRUNNER_SK
@@ -400,6 +399,8 @@ func Load(path string) (*Config, error) {
 	// S9 B9-1 情报缓存（stub 默认 true——契约未到桩先行防虚标；TTL 7/30 天双档）
 	viper.SetDefault("intel.upstream.stub", true)
 	viper.SetDefault("intel.upstream.endpoint", "")
+	viper.SetDefault("intel.upstream.api_key", "")
+	viper.SetDefault("intel.upstream.timeout", "10s")
 	viper.SetDefault("intel.ttl.ip", "168h")
 	viper.SetDefault("intel.ttl.domain", "168h")
 	viper.SetDefault("intel.ttl.hash", "720h")

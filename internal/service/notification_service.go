@@ -87,15 +87,16 @@ func (s *NotificationService) Update(ctx context.Context, in *model.Notification
 	return nil
 }
 
-func (s *NotificationService) Delete(ctx context.Context, code string) error {
-	if err := s.repo.DeleteByCode(ctx, code); err != nil {
+func (s *NotificationService) Delete(ctx context.Context, code string) (int64, error) {
+	id, err := s.repo.DeleteByCode(ctx, code)
+	if err != nil {
 		if errors.Is(err, repository.ErrNotificationNotFound) {
-			return errcode.ErrNotificationConfigNotFound
+			return 0, errcode.ErrNotificationConfigNotFound
 		}
 		s.logger.Error("notification delete", "err", err)
-		return errcode.ErrInternal
+		return 0, errcode.ErrInternal
 	}
-	return nil
+	return id, nil
 }
 
 // ---- 事件分发 ----
@@ -121,26 +122,18 @@ func (s *NotificationService) NotifyDeadLetter(ctx context.Context, p *model.Dea
 		if c.Channel != "webhook" {
 			continue
 		}
-		if err := s.postWebhook(ctx, c, body); err != nil {
-			s.logger.Error("dead-letter notify: webhook failed",
-				"code", c.Code, "url", maskURL(c.WebhookURL), "err", err)
-		} else {
-			s.logger.Info("dead-letter notify: webhook sent", "code", c.Code, "task_id", p.TaskID)
-		}
+		s.sendDeadLetter(ctx, c, body, p.TaskID)
 	}
 	// 尽力而为语义：受理即 2xx（部分渠道失败不拒收——告警重投属事件源职责，
 	// 死信本身已终态无重投语义，失败只记日志）
 	return nil
 }
 
-func (s *NotificationService) postWebhook(ctx context.Context, c *model.NotificationConfig, body []byte) error {
-	return s.webhook.Post(ctx, c.WebhookURL, body)
-}
-
-// maskURL 日志脱敏：query 参数可能携带 token（钉钉/飞书 webhook 形态）——只留 origin+path
-func maskURL(u string) string {
-	if i := strings.IndexByte(u, '?'); i >= 0 {
-		return u[:i] + "?…"
+func (s *NotificationService) sendDeadLetter(ctx context.Context, c *model.NotificationConfig, body []byte, taskID string) {
+	if err := s.webhook.Post(ctx, c.WebhookURL, body); err != nil {
+		// Transport and URL parsing errors can contain the full destination.
+		s.logger.Error("dead-letter notify: webhook failed", "channel_id", c.ID)
+	} else {
+		s.logger.Info("dead-letter notify: webhook sent", "channel_id", c.ID, "task_id", taskID)
 	}
-	return u
 }

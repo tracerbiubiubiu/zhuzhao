@@ -1,9 +1,9 @@
-# zhuzhao模块化单体架构——Phase5现况与演进
+# zhuzhao模块化单体架构——Phase 5 架构快照与 Phase 6 进展
 
-> **2026-11-11演进边界**：本文解释当前代码，未来范围与拆分决策见[平台演进](platform-evolution.md)、[AI能力](ai-capabilities.md)和[工程治理](engineering-governance.md)。新增设计不代表已落码；旧部署/引擎候选不构成当前必建范围。
+> **2026-11-11演进边界**：本文主体解释当时的代码，未来范围与拆分决策见[平台演进](platform-evolution.md)、[AI能力](ai-capabilities.md)和[工程治理](engineering-governance.md)。新增设计不代表已落码；旧部署/引擎候选不构成当前必建范围。
 
 > 文档版本：v0.7（2026-11-07 L-5主体校准）
-> 主体实现证据是2026-11-07的Phase5历史快照 `996c167f4567e39362226937b25368b55b7f44bd`；“审计修复、未合main”仅属该时点。**当前Phase5已于2026-11-11完成五仓main整合**，当前候选、健康状态与后续设计见[控制台](../review/11-project-control.md)。本文未逐段重新验证到最新候选；未启动Phase6业务实现，代码能力、运行部署与未来规划分别表述。
+> 主体记录 2026-11-07 的 Phase 5 实现快照 `996c167f4567e39362226937b25368b55b7f44bd`。2026-12-06，Phase 6 原定 22 项全部验收收口，涵盖风险与工单联动、配置晋级及离线交付。下文各模块细节保留快照时点，当前冻结组合、跨栈补验及入网边界见[项目控制台](../review/11-project-control.md)。
 > 初稿创建于2026-08，保留其分层、选型与阶段演进动机；标明历史的目录/接口/备选库不是现行实现。能力/迁移/健康状态以[11号控制台](../review/11-project-control.md)为第一锚点，设计边界以[standards](../standards.md)及对应阶段稿为准。
 
 ---
@@ -848,7 +848,7 @@ E000001密码终态恒为admin12345，测试账号/复原操作唯一权威为[r
 
 配置加载以`config.Load`绑定的真实字段/env为准；数据库URL处理、pgxpool参数等不沿用早稿`max_idle_conns`样例。storage/system_settings的运行期配置有各自store，不能将Viper支持热更误写成整份应用配置均能热更新。
 
-当前Go最低版本见go.mod（1.26.10）；用户已明确Go1.27与Node24/26 LTS整体升级放在Phase5合main后的独立main批。本批不升级工具链、不开始Phase6。
+Phase 5 快照的 Go 最低版本为 1.26.10。当前 Core 构建版本见 [go.mod](../../go.mod)。
 
 ---
 
@@ -1267,8 +1267,8 @@ GET /api/v1/audit/logs按Casbin路由授权查询；同步审计写与判定日�
 | 2026-08-25 / 09-02历史暂停 | 工单深化曾暂停/封版，SLA/审批/L1/Asynq设计保留 | 不是当前Phase3整体暂停，也不是这些旧设计已落码 |
 | Phase3/4 | 按切片推进平台/生态能力与前端控制台，任务执行器和AL独立仓接入 | 未实现的Watcher、IAM微服务拆分、RS256/JWKS、完整OTel不能用“阶段收口”虚标 |
 | 2026-10-09翻案→Phase5 | 自研工单恢复，字段/状态图、转换/分派/动作、存储富媒体、消息/inbox、协作/超时/情报缓存落地 | S3b审批、完整SLA、结果输入输出映射、真实UIP/IM渠道及风险模块仍按债/规划边界 |
-| 2026-11当前Phase5 | 全生态审计、分批修复、门禁、文档/分支收口 | 本文件不是main已合或生产已部署声明 |
-| Phase6与后续 | 风险R1–R4及后续业务/连接器/编排等按各阶段稿规划 | **Phase5先收口并经授权合main，再从main切Phase6**；批准规划不是已建表/API，也不自动启动远期阶段 |
+| 2026-11 Phase 5 | 全生态审计、分批修复、门禁、文档/分支收口 | 本文件不是main已合或生产已部署声明 |
+| 2026-12 Phase 6 | 原定 22 项全部验收，覆盖风险与工单联动、配置晋级与离线交付 | 实际入网和发布切换仍须单独授权 |
 
 当前能力取本文件前述源码与11号；阶段历史原稿保留于[phase1](../phase1/README.md)/[phase2](../phase2/README.md)/[phase3](../phase3/README.md)/[phase4](../phase4/README.md)/[phase5](../phase5/README.md)，未实现项与接续边界取[Phase5债台账](../phase5/s6-s5-debt-ledger.md)、[Phase6 README §5与07索引](../phase6/README.md)、[roadmap](../roadmap.md)。
 
@@ -1292,7 +1292,7 @@ GET /api/v1/audit/logs按Casbin路由授权查询；同步审计写与判定日�
 
 
 
-### 19.2 后续与触发项
+### 19.2 Phase 5 快照时的后续与触发项
 
 | 事项 | 当前状态/接续依据 |
 |---|---|

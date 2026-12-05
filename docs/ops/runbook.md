@@ -150,7 +150,7 @@ COMMIT;
 
 1. `GET /api/v1/system/cron-status`（admin）→ 确认 `timeout_scan` 任务存在且 `observe: true`；**顺带核每个任务 `started_at` 非空**（空=已注册未启动——2026-11-01 观测批三 cron 曾注册未拉起、11 个 tick 零执行；f51cd4c 后此字段即「注册≠启动」探测点）
 2. 等首个扫描周期（默认 5 分钟）→ 查服务端日志 `timeout_scan: overdue candidate (observe, not sent)` 确认无误报
-3. `configs/config.yaml` 置 `tickets.timeout_observe: false`（或 env `TICKETS_TIMEOUT_OBSERVE=false`）→ 重启
+3. `configs/config.yaml` 置 `tickets.timeout_observe: false`（或 env `APP_TICKETS_TIMEOUT_OBSERVE=false`）→ 重启
 4. 复查 cron-status → `observe: false` → 下个周期起实际催办
 
 不关的后果：所有超时催办/SLA deadline 通知**只记日志不发送**——功能静默失效。
