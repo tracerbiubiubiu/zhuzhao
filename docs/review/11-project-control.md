@@ -20,6 +20,11 @@
 
 ## 当前摘要
 
+- **2026-12-06 Phase 6 最终冻结收口（22 / 22）**：Phase 6 原定 22 项全部完成并验收收口（**22 / 22**），固定待冻结运行时组合为 **Core `3d5d86e8f4b5bc872a8c77a67476c86f78e2573b`** + **UI `85167fc012068c6c8e4ee832b2dfdf0aa6435df8`**（含 UI `vue-i18n 11.4.22` 安全补丁 `5019d157`、Core 选项 A `?include_inactive=true` `4dd32616` 及运维模板与手册补齐 `3d5d86e8`）：
+  - **第 17 / 18 / 19 / 22 项实测证据摘要**：全仓实有 **106 对**迁移（`000001..000108`，空缺 `000093`/`000094`）。`#12` 核心真栈验收通过离线镜像打包/校验/回装（`core`/`ui`/`migrate`/`rclone` + 锁版 PG 18.6 / Redis 8.2.11 / RustFS 1.0.5，7 镜像归档 `426039808` 字节）与独立 `cmd/config-promotion` CLI 实测；`--internal` 断网真栈启动与 UI/Core 真实权限隔离、D05 导出/预览/导入/`?include_inactive=true` 隔离读取全过；106 对迁移全量 `up → down -all → up` 及 `000108` 双分支回退（空回执正常回退、有回执主动拒退且单事务零破坏）通过；`000106` 旧版合成升级 + `pg_dump -Fc` 备份 + `pg_restore` 隔离恢复回退（92 表 / 531 行 / 51 序列 100% 匹配）通过。
+  - **未覆盖边界**：`activelist`/`taskrunner` 跨栈联调、真实内网与真实公司外部接口、Linux CLI / 多架构发布、全新主机回装及对象存储与审计归档恢复留待后续入网/拐点全面检查窗口按授权验证。
+  - **入网准入结论**：Phase 6 原定 22 项已达到申请入网及筹备 B0 / 首条公司接口对接条件（实际入网、对外联调与发布切换按对应窗口另行授权）。
+
 - **2026-11-22 Phase 6 剩余排期**。第 6–9 项是人工整改的下一段。第 10–22 项列出权限、扩展、联动、其余已确认功能、原前端逐项验收和外部离线交付。原预算和日期供复算，实际入网及启用按当前放行顺序。 [剩余开发顺序与验收](../planning/intranet-uaa-release-schedule.md#剩余开发顺序与验收)
 
 - **人工漏洞整改（发布验收点 B2）**。第 1–5 项通过隔离联合验收并已合入主线。第 6–8 项隔离候选通过登记、个人派单、部门调转、逐项复测、证据保留和接单提醒主路径。第 9 项由不同助手独立执行丢响应和复核，核到原号回读及实际重启无重复写入。普通门禁含独占栈 55 条既有浏览器回归。第 6–9 项保留候选与报告，真实试用由所有者按 Q12 另批。 [实施分工与门禁](../planning/phase6-b2-stage6-9-plan.md) · [第 6–9 项验证](reports/phase6-b2-stage9-validation-2026-11-23.md) · [第 1–3 项验收](reports/phase6-b2-stage3-acceptance-2026-11-22.md) · [第 4–5 项验收](reports/phase6-b2-stage5-acceptance-2026-11-22.md)
@@ -94,7 +99,7 @@ Go 编写的**模块化单体 IAM + 工单系统**：三层鉴权（路由 RBAC 
 | **鉴权 L2/L3** | 资源级鉴权：属主/assigned/scope/虚拟组/BFS 三源/组织内委托 | ✅ Phase 2 | `internal/service/ticket/resource.go` `scope_resolver.go` |
 | **工单** | CRUD、状态机（open/assigned/in_progress/pending_verify/closed/rejected）、分派、评论/备注、关联、类型/模板、可见性；**W4 随批件（2026-09-29）**：`assignee=me` 列表筛选（P1-c，工作台待办/已办数据源）+ 列表/详情姓名回填 `created_by_name`/`assignee_name`（03 S9，处理人列 N+1 消除；**2026-10-13 升结构化**：新增 `created_by_no/assignee_no` 工号消歧字段 + 评论作者同款回填，前端 UserNameText「人名(工号)」——见 03 S9/S10 契约增补）+ Update 字段级 COALESCE（十六批 Med，nil 不覆盖） | ✅ Phase 2 | `internal/service/ticket/service.go` `state_machine.go` |
 | **工单规则及证据转换** | 草稿与已发布规则分离。建单绑定版本，办理按绑定规则。可信旧票可补绑，规则不明时保留受权查看。证据字段、附件、状态、节点时间、业务历史和回执同事务写入，提交时复核权限。 | 第 4–5 项已合入主线并通过[隔离联合验收](reports/phase6-b2-stage5-acceptance-2026-11-22.md)。逐资产复测、局部返工、关单和历史附件保留有[本轮隔离证据](reports/phase6-b2-stage9-validation-2026-11-23.md)。 | `internal/service/ticket/definition_publication.go` 的 `ExecuteTicketDefinitionPublication` 与 `evidence_transition.go` 的 `applyEvidenceTransitionTx` |
-| **工单办理与配置晋级（第 17 项）** | 第一批为转办、撤回和列表、详情、统计与导出一致的读取范围。第二批为配置晋级、同名状态最小迁版和自动选路暂停。 | 第一批 Core 和 UI 已合入，原合入提交的浏览器复验查出转办选人误过滤。修复沿用原始 Casbin 定义并补生产模型回归。第二批类型停接与在途冻结已形成 Core 本地候选，待固定版本独立复验。D05 本地候选提供配置导出、只读预览、显式导入和管理回读。导入资格独立授予，导入后类型保持下线。具备配置管理菜单权限的调用方可通过类型列表的 `include_inactive=true` 回读停用草稿。目标由部署 UUID 和库内 UUID 共同标识，现场部署与独立验收待完成。 | [两批实施与验收计划](../planning/phase6-step17-ticket-implementation-plan.md) · [第一批验收与主线复验](reports/phase6-step17-batch1-validation-2026-11-28.md) |
+| **工单办理与配置晋级（第 17 项）** | 第一批为转办、撤回和列表、详情、统计与导出一致的读取范围。第二批为配置晋级、同名状态最小迁版和自动选路暂停。 | 第一批与第二批（D05 配置导出/预览/显式导入/管理回读、`?include_inactive=true` 隔离读取、独立 `cmd/config-promotion` CLI）均已合入主线，并随第 22 项完成断网真栈离线交付、权限隔离与升级回退验收（Core `3d5d86e8` + UI `85167fc0`）。 | [两批实施与验收计划](../planning/phase6-step17-ticket-implementation-plan.md) · [第一批验收与主线复验](reports/phase6-step17-batch1-validation-2026-11-28.md) |
 | **普通工单分派入口（第 18 项）** | 实例动作按当前身份和工单修订分别提供分派、取消分派资格，缺省字段表示未知。 | Core 本地候选已通过工单服务单测和办理 HTTP 定向回归，待普通档全量门禁及前后端组合验收。 | [分派入口契约](../phase6/ticket-module-detail.md#41-主责接单管理与时间) |
 | **风险登记、个人派单和逐资产办理** | 人工与受控来源登记；核实责任后按漏洞和具名责任人派单；分派部门与现势部门分别读回；逐资产证据、复测、风险接受及接单提醒。 | 第 6、7 项五条浏览器用例通过独立复跑。第 8 项在隔离候选完成浏览器、真实附件、丢响应、重启及提醒读回专项。第 9 项隔离签收范围见[验证记录](reports/phase6-b2-stage9-validation-2026-11-23.md)。后续推送候选收紧当前派单授权与钉版校验，保护已引用证据和审计正文。P1 本地候选增加人工核实依据、明确失败组的新预览、证据下载授权、复测继任及接受到期接续。所有者于 2026-11-25 确认签收 Core `d9240575` 与 UI `7253992c` 的固定本地隔离组合。 [固定候选签收证据](reports/phase6-b2-candidate-signoff-2026-11-25.md) | `internal/service/risk`、`riskdispatch`、`riskremediation`、`riskreminder`；迁移 `000089`–`000092`、`000095`–`000096` |
 | **工单模板/关联** | ticket_templates（org_path ltree）、ticket_relations | ✅ Phase 2a（迁移 000015/000016）；11 月 19 日补双端关联读范围，11 月 20 日补有双端写权限的关联候选 | `migrations/000015*` `000016*`，`internal/repository/ticket_repo.go` 的 `ListRelations` |
@@ -198,9 +203,11 @@ Go 编写的**模块化单体 IAM + 工单系统**：三层鉴权（路由 RBAC 
 
 <a id="4-数据库迁移地图100-对"></a>
 
-## 4. 数据库迁移地图（105 对）
+<a id="4-数据库迁移地图105-对"></a>
 
-按 Git 树中同名的 up、down 文件配对，基底 `d2e554a` 至 000106 共 104 对。Core 候选 `a3c98e4` 新增 000107，共 105 个 up 和 105 个 down。
+## 4. 数据库迁移地图（106 对）
+
+按 Git 树中同名的 up、down 文件配对，全仓实有 **106 对**迁移（`000001..000108`，空缺 `000093`/`000094`，共 106 个 up 和 106 个 down）。
 
 | 迁移 | 用途 | 阶段 |
 |------|------|------|
