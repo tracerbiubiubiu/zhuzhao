@@ -307,6 +307,19 @@ P1 补修候选启用 `000095` 和 `000096` 后，须与同批 Core 一起启动
 
 **隔离实测（Core 候选 `a3c98e4`）。** 隔离库保留两侧旧业务，关联表为空，也没有关联回执。该库完成 `106/clean → 107/clean → 106/clean`，选定的旧数据和权限快照与升级前一致。从业务备份恢复的副本含一对合成关联和一笔确认回执，实际执行 `down 1` 被守卫拒绝，退出 1。此时工具台账为 `106/dirty`，实际仍保有 107 结构、两侧业务数据、关联及回执。从同一备份另行恢复到独立库，台账为 `107/clean`。对约束、索引、权限绑定、两侧业务数据、关联及回执逐项归一比对通过。[业务与授权验证范围](../review/11-project-control.md#b1-risk-association-evidence)
 
+### 6.10 工单配置晋级迁移与回退（000108）
+
+- **迁移基线**：当前全仓共 **106 对**迁移文件（编号 `000001`..`000108`，保留 `000093`/`000094` 空缺）。
+- **升级核查（`000108_ticket_config_promotion`）**：在维护窗口停写备份后应用 `000108`，核查：
+  1. `ticket_config_promotion_target` 单例 UUID 表已初始化且 `ticket_config_promotion_receipts` 不可变审计回执表（挂载 `iam_audit_fact_immutable()` 触发器）已建好；
+  2. 新增按钮 `ticket_config_import_btn`（权限码 `ticket:type:import`，初始角色授予为空，须由权限管理员按需显式分配）；
+  3. `export`/`review`/`plan` 绑定至 `ticket_type_manage`/`ticket_type_write_btn`/`ticket_definition_publish_btn`，`apply` 仅绑定至 `ticket_config_import_btn`；
+  4. 配套 Core 已按 [deployment.md](deployment.md) 配置独立 `APP_TICKET_PROMOTION_DEPLOYMENT_ID`（缺失/非法时 `plan`/`apply` 返回 `503`）。
+- **回退双分支**：
+  - **无导入回执时**：先停止同批 Core/UI，确认 `ticket_config_promotion_receipts` 为空后，经 `migrate` 工具回退 1 步（`108/clean → 107/clean`），再启动旧版制品并核对健康与权限目录。
+  - **存在既有导入回执时**：`migrations/000108_ticket_config_promotion.down.sql` 会先对 `ticket_config_promotion_receipts` 加 `ACCESS EXCLUSIVE` 锁并检查非空，主动抛出异常 `ticket configuration import receipts must be retained` 拒绝降级（防止误删不可变导入审计事实）。遇到守卫拒退时，严禁强行 `force` 改版本号或手工删表，须保留 `000108` 与原回执记录，按批准的前修方案或数据库快照恢复方案处置。
+- **运维红线**：**严禁在非单事务条件下逐句手工执行 `down.sql`**（`000108` 及其他含 `LOCK TABLE` / 权限清理的 `down.sql` 必须通过 `migrate` 工具在单事务内执行，防止 `LOCK TABLE` 报错或半回退破坏权限目录与表状态）。
+
 ## 7. 多会话协作与验收环境纪律（2026-10-26 立约）
 
 2026-11-17 pass8补修产品交接（已无运行资源占用）：主仓#15与UI#9已按已验head合main，合并树等于验证候选；本批完整门禁/运行专项及独审见[补修记录](../review/reports/audit-pass8-followup-2026-11-17.md)。owner=`zz-pass8-followup-20261117`的8容器、7卷、3网络和16个临时镜像标签已精确回收，宿主任务进程零残留，受保护容器/卷/网络身份不变；原开发服务及活跃UI目录未切换。状态文档由root唯一集成，最终main CI、工作树/分支及封存逐项收据归材料ID`maintenance/audit-pass8-followup-20261117/`，以准确Git与sealed-index为准，不凭本行清理其它会话资源。

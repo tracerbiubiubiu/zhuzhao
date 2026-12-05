@@ -153,3 +153,20 @@ curl -s "$UI/api/v1/runs?page=1&page_size=1" -H "Authorization: Bearer $TOKEN" |
 ```
 
 > 本机已按此口径实测（2026-10-01，四仓联合验证批）：UI 镜像五项冒烟全绿。
+
+## 五、断网内网离线交付清单与 D05 配置要求
+
+1. **D05 部署实例标识（`APP_TICKET_PROMOTION_DEPLOYMENT_ID`）**：
+   - 每个独立部署必须在 `.env` 中配置非零标准小写 UUID（对应 `tickets.promotion_deployment_id`，环境变量优先级高于配置文件）。
+   - 未配置或格式非法时，`/api/v1/ticket-types/config-promotion/plan` 与 `/apply` 返回 `503`（常规 Core 启动、普通工单链路与 `export` 不受阻断）。
+   - 生产环境与测试/演练环境必须使用各自独立的固定 UUID，严禁混用；跨环境复制数据库后须在启动窗口前重新分配独立部署 UUID，详见 [config-promotion.md](../proposal/config-promotion.md#部署实例标识与恢复)。
+2. **断网内网离线交付必带预构建镜像清单**（摘要与基础镜像锁定见 `deployments/component-lock.json` 与 `deployments/docker-compose.yaml`）：
+   - 主仓与工具镜像：`zhuzhao`（Core，由 `deployments/Dockerfile` 构建，入口 `./cmd/server`）、`zhuzhao-ui`（前端控制台，由 `zhuzhao-ui/deployments/Dockerfile` 构建 nginx + `dist-pro`）、`zhuzhao-migrate`（`deployments/tools/migrate`，`4.20.1-go1.27.4`）、`zhuzhao-rclone`（`deployments/tools/rclone`，`1.76.0-go1.27.4`）；
+   - 基础设施镜像：`postgres:18.6`（锁版 `postgres:18.6-trixie`）、`redis:8.2.11`（锁版 `redis:8.2.11-alpine3.22`）、`rustfs:1.0.5`（锁版 `rustfs/rustfs:1.0.5`）；
+   - 关联上游服务镜像：`activelist` 与 `taskrunner`，并按上文「三、密钥对值表」核对跨栈密钥（`GATEWAY_SK` ↔ `ACTIVELIST_CALLER_ZHUZHAO_SK`、`TASKRUNNER_SK` ↔ `TASKRUNNER_CALLER_ZHUZHAO_SK`、`INTERNAL_JOBS_SK` ↔ `TASKRUNNER_SELF_SK`）。
+3. **独立 CLI 离线编译交付（`cmd/config-promotion`）**：
+   - `deployments/Dockerfile` 仅编译 `./cmd/server`，**未将 `cmd/config-promotion` 打入 Core 容器镜像**。
+   - 离线交付包须在构建机单独静态编译该 CLI 并随交付包一并分发：
+     ```sh
+     go build -mod=readonly -trimpath -o config-promotion ./cmd/config-promotion
+     ```
