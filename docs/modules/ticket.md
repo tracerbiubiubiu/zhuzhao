@@ -6,7 +6,7 @@
 
 > 内部 IT/运维工单系统，作为框架的第一个业务模块，验证三层鉴权体系的资源级权限能力。
 >
-> **现况校准（2026-11-07，L-5）**：本文现行实现证据基线为 `996c167`（Phase5分支），不是main/生产部署声明。工单自研已在2026-10-09翻案，S1/S2/S3a/S5/S6/S10相应能力已落码，当前继续Phase5审计与修复；Phase6须待Phase5经授权合main后再从main切出。§5/§8明确标出的引擎Port与多级审批是历史设计，未据此宣称实现。阶段/债务SSOT分别为[11号](../review/11-project-control.md)、[Phase5台账](../phase5/s6-s5-debt-ledger.md)、[Phase6边界](../phase6/README.md)。
+> **现况校准（2026-12-05，Phase 6 同步）**：本文已同步 Phase 6 第 17/18 项已合入主线（Core `4dd32616` / UI `85167fc0`）的配置晋级与管理态隔离读取能力；既有 Phase 5 基线段落保留对应历史证据锚点。§5/§8 明确标出的引擎 Port 与多级审批仍属历史设计，未据此宣称实现。阶段/债务 SSOT 分别为 [11 号](../review/11-project-control.md)、[Phase 5 台账](../phase5/s6-s5-debt-ledger.md)、[Phase 6 边界](../phase6/README.md)。
 >
 > 创建日期：2026-08-12
 
@@ -335,6 +335,20 @@ var ticketTransitions = map[string][]string{
 | 协作 | 000062抄送、000063标签、badges、导出 | cc扩读不扩写；标签不是DomainEvent生产者；待办集合/非终态集合口径不互换 |
 | 消息 | message_templates/rules/log、notifications与optouts，S6两期 | inbox真实落库；外发UIP仍为两态桩，不能称邮件/IM已真实接线 |
 
+### 3.5 Phase 6 能力演进（第 17/18 项：配置晋级与管理态隔离读取）
+
+1. **第 17 项 D05 工单配置晋级（Core `4dd32616` / 迁移 `000108`）**：
+   - 提供 `GET /api/v1/ticket-types/config-promotion/export`、`POST /api/v1/ticket-types/config-promotion/plan`、`POST /api/v1/ticket-types/config-promotion/apply`（须带单值 `Idempotency-Key` 与独立权限 `ticket:type:import`）、`GET /api/v1/ticket-types/config-promotion/review` 四端点及独立离线 CLI `./cmd/config-promotion`；
+   - `export`/`plan`/`review` 对现有工单配置读取资格开放，`apply` 仅绑定 `ticket_config_import_btn`（`ticket:type:import`），实现配置管理与导入授权分离；
+   - 新建或更新的目标工单类型在导入提交后均保持 `is_active=false` 停用/下线状态，不自动上线接单；成功回执落入不可变表 `ticket_config_promotion_receipts`，支持原操作号幂等重取（异参冲突返回 `409/10006`）；
+   - `APP_TICKET_PROMOTION_DEPLOYMENT_ID`（`tickets.promotion_deployment_id`）缺失或非法时 `plan`/`apply` 返回 `503`。
+2. **管理态列表隔离读取（`GET /api/v1/ticket-types?include_inactive=true`）**：
+   - 未传或 `include_inactive=false` 时保持原语义，仅返回启用态类型（供建单、列表、详情、规则等业务入口使用）；
+   - 传 `include_inactive=true` 时仅对具备工单配置管理菜单权限者放行（返回含停用态类型），无权请求返回 `403`。
+3. **第 18 项前端配置导入/导出工作区（UI `85167fc0`）**：
+   - 在 `/tickets/types` 工具栏提供「配置导入/导出」模态四步工作流（导出、预览、确认导入、回读与上线引导），内置受保护类型（`incident`/`request`/`risk_remediation`）置灰不可导出，`>2 MiB` 或非 `PromotionBundle` 前端预检拦截，`uncertain` 态锁定原操作号与载荷并绑定会话代际；
+   - 管理页与独立工作区采用独立查询键 `['ticket', 'types', 'admin']` 请求 `include_inactive=true`，不污染业务侧 `['ticket', 'types']` 缓存；Step 4「定位到该类型编辑上线」受 `ticket:type:manage` 门控，刷新取最新行后打开编辑框，由管理员审阅后显式勾选启用上线。
+
 证据：[internal/model/ticket.go 的 `Ticket / TicketType / TicketTypeField`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/model/ticket.go)；[internal/service/ticket/type_admin.go 的 `Service.validateCustomData / validateTypeGraph`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/service/ticket/type_admin.go)；[internal/service/ticket/transition_service.go 的 `Service.Transition`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/service/ticket/transition_service.go)；[internal/repository/assignment_rule_repo.go 的 `AssignmentRuleRepo.MatchOnCreate`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/repository/assignment_rule_repo.go)；[internal/service/ticket/dispatch_service.go 的 `DispatchService.OnAfterCreate`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/service/ticket/dispatch_service.go)；[internal/service/ticket/timeout_scanner.go 的 `TimeoutScanner.Handle`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/service/ticket/timeout_scanner.go)；[internal/handler/storage_handler.go 的 `StorageHandler.Confirm / BindAvatar / ListAttachments`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/handler/storage_handler.go)；[internal/service/ticket/inbox_service.go 的 `InboxService.OnDomainEvent`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/service/ticket/inbox_service.go)。
 
 ---
@@ -363,7 +377,7 @@ var ticketTransitions = map[string][]string{
 | POST | `/api/v1/tickets/cc/remove` | 登录态（L2/L3 动态） | 移除抄送（自摘=读可见；摘他人=update 权；幂等） |
 | GET | `/api/v1/tickets/:id/cc` | 登录态（L2 read 面） | 抄送列表（「人名(工号)」富化；不可见单 404 同形） |
 
-补充现行面：`POST /tickets/transition`、`GET /tickets/:id/transitions/available`；`GET /tickets/export`；relations；tags；badges/inbox；storage附件及files代理；类型/字段/模板管理与`assignment-rules`。`GET /ticket-types/:code`没有注册，不能按旧动态表单示例调用；类型详情配置由实际列表/管理响应承载。
+补充现行面：`POST /tickets/transition`、`GET /tickets/:id/transitions/available`；`GET /tickets/export`；relations；tags；badges/inbox；storage附件及files代理；类型/字段/模板管理与`assignment-rules`；Phase 6 新增 `GET /ticket-types?include_inactive=true`（仅配置管理菜单权限者放行，无权 `403`）及配置晋级四端点 `/ticket-types/config-promotion/{export,plan,apply,review}`。`GET /ticket-types/:code`没有注册，不能按旧动态表单示例调用；类型详情配置由实际列表/管理响应承载。
 
 ### 关联选择
 
