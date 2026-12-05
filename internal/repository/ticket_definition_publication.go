@@ -166,10 +166,10 @@ func (r *TicketRepo) ListPublishedDefinitionTypes(ctx context.Context, tx pgx.Tx
 	})
 }
 
-func (r *TicketRepo) ListDefinitionDraftTypes(ctx context.Context, tx pgx.Tx) ([]*model.TicketType, error) {
+func (r *TicketRepo) ListDefinitionDraftTypes(ctx context.Context, tx pgx.Tx, includeInactive bool) ([]*model.TicketType, error) {
 	rows, err := tx.Query(ctx, `SELECT id,code,name,COALESCE(description,''),states,transitions,
 		COALESCE(transition_meta,'{}'::jsonb),default_sla_hours,has_custom_fields,is_active,version,created_at,current_published_version
-		FROM ticket_types WHERE is_active ORDER BY id`)
+		FROM ticket_types WHERE is_active OR $1::boolean ORDER BY id`, includeInactive)
 	if err != nil {
 		return nil, err
 	}

@@ -565,18 +565,31 @@ func (s *Service) GetPublishedTicketForm(ctx context.Context, code string, actor
 	return result, nil
 }
 
-func (s *Service) ListTicketConfigurationTypes(ctx context.Context, actor int64) ([]*model.TicketType, error) {
+type definitionTypeLister interface {
+	HasDefinitionConfigMenu(context.Context, int64, bool) (bool, error)
+	ListDefinitionDraftTypes(context.Context, pgx.Tx, bool) ([]*model.TicketType, error)
+	ListPublishedDefinitionTypes(context.Context, pgx.Tx) ([]*model.TicketType, error)
+}
+
+func listTicketConfigurationTypes(ctx context.Context, tx pgx.Tx, repo definitionTypeLister, actor int64, includeInactive bool) ([]*model.TicketType, error) {
+	config, err := repo.HasDefinitionConfigMenu(ctx, actor, false)
+	if err != nil {
+		return nil, err
+	}
+	if config {
+		return repo.ListDefinitionDraftTypes(ctx, tx, includeInactive)
+	}
+	if includeInactive {
+		return nil, errcode.ErrNoPermission
+	}
+	return repo.ListPublishedDefinitionTypes(ctx, tx)
+}
+
+func (s *Service) ListTicketConfigurationTypes(ctx context.Context, actor int64, includeInactive bool) ([]*model.TicketType, error) {
 	var types []*model.TicketType
 	err := s.withDefinitionHTTP(ctx, actor, "GET", definitionTypePath, func(ctx context.Context, tx pgx.Tx, _ middleware.IAMRequestPurpose) error {
-		config, err := s.ticketRepo.HasDefinitionConfigMenu(ctx, actor, false)
-		if err != nil {
-			return err
-		}
-		if config {
-			types, err = s.ticketRepo.ListDefinitionDraftTypes(ctx, tx)
-		} else {
-			types, err = s.ticketRepo.ListPublishedDefinitionTypes(ctx, tx)
-		}
+		var err error
+		types, err = listTicketConfigurationTypes(ctx, tx, s.ticketRepo, actor, includeInactive)
 		return err
 	})
 	return types, err

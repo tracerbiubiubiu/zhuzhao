@@ -506,7 +506,7 @@ func NewTicketManager() *TicketManager {
 
 | API | 说明 |
 |-----|------|
-| `GET /api/v1/ticket-types` | 类型列表响应携带该类型配置；未注册单类型GET |
+| `GET /api/v1/ticket-types` | 默认仅列启用类型。具备配置管理菜单权限时读取草稿，其他调用方读取已发布版本。管理页可传 `include_inactive=true` 同时列出停用草稿，缺少该权限返回 403，非法布尔值返回 400。 |
 | `GET /api/v1/ticket-types/:code/fields` | 获取类型字段定义（前端动态渲染表单） |
 
 <a id="56-ticketengine-port引擎可替换边界"></a>

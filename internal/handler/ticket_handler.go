@@ -490,13 +490,6 @@ func (h *TicketHandler) CreateRelation(c *gin.Context) {
 	response.OK(c, rel)
 }
 
-// ListTicketTypes GET /api/v1/ticket-types
-//
-//	@Summary	工单类型列表
-//	@Tags		ticket
-//	@Produce	json
-//	@Success	200	{object}	response.Response
-//	@Router		/api/v1/ticket-types [get]
 func (h *TicketHandler) ListTicketTypes(c *gin.Context) {
 	types, err := h.ticketService.ListTicketTypes(c.Request.Context())
 	if err != nil {

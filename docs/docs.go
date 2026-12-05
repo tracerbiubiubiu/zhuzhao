@@ -3910,6 +3910,7 @@ const docTemplate = `{
         },
         "/api/v1/ticket-types": {
             "get": {
+                "description": "默认仅返回启用类型。具备配置管理菜单权限时读取草稿，其他调用方读取已发布版本。",
                 "produces": [
                     "application/json"
                 ],
@@ -3917,9 +3918,30 @@ const docTemplate = `{
                     "ticket"
                 ],
                 "summary": "工单类型列表",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "包含停用草稿类型，需配置管理菜单权限",
+                        "name": "include_inactive",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/response.Response"
                         }
