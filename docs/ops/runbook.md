@@ -317,7 +317,7 @@ P1 补修候选启用 `000095` 和 `000096` 后，须与同批 Core 一起启动
   4. 配套 Core 已按 [deployment.md](deployment.md) 配置独立 `APP_TICKET_PROMOTION_DEPLOYMENT_ID`（缺失/非法时 `plan`/`apply` 返回 `503`）。
 - **回退双分支**：
   - **无导入回执时**：先停止同批 Core/UI，确认 `ticket_config_promotion_receipts` 为空后，经 `migrate` 工具回退 1 步（`108/clean → 107/clean`），再启动旧版制品并核对健康与权限目录。
-  - **存在既有导入回执时**：`migrations/000108_ticket_config_promotion.down.sql` 会先对 `ticket_config_promotion_receipts` 加 `ACCESS EXCLUSIVE` 锁并检查非空，主动抛出异常 `ticket configuration import receipts must be retained` 拒绝降级（防止误删不可变导入审计事实）。遇到守卫拒退时，严禁强行 `force` 改版本号或手工删表，须保留 `000108` 与原回执记录，按批准的前修方案或数据库快照恢复方案处置。
+  - **存在既有导入回执时**：`migrations/000108_ticket_config_promotion.down.sql` 会先对 `ticket_config_promotion_receipts` 加 `ACCESS EXCLUSIVE` 锁并检查非空，主动抛出异常 `ticket configuration import receipts must be retained` 拒绝降级（防止误删不可变导入审计事实）。`#12` 实测确认：`golang-migrate` 在 `down 1` 被拒后会把 `schema_migrations` 记为 `version=107, dirty=true`，但单事务内 `000108` 表结构、回执、权限、授权与路由数据零破坏；运维须先独立只读核实 `000108` 表结构与回执完整，再按场景选择「基于升级前物理/逻辑备份走隔离恢复回退至 `000106`」或「确认保留 `000108` 现状后受控执行 `force 108`」，严禁盲目重跑或非单事务逐句手跑 `down.sql`。
 - **运维红线**：**严禁在非单事务条件下逐句手工执行 `down.sql`**（`000108` 及其他含 `LOCK TABLE` / 权限清理的 `down.sql` 必须通过 `migrate` 工具在单事务内执行，防止 `LOCK TABLE` 报错或半回退破坏权限目录与表状态）。
 
 ## 7. 多会话协作与验收环境纪律（2026-10-26 立约）
