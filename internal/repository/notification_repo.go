@@ -112,15 +112,13 @@ func (r *NotificationRepo) Update(ctx context.Context, c *model.NotificationConf
 }
 
 // DeleteByCode 按业务码删（管理 API 以 code 为标识——zhuzhao 风格）
-func (r *NotificationRepo) DeleteByCode(ctx context.Context, code string) error {
-	tag, err := r.db.Exec(ctx, "DELETE FROM notification_configs WHERE code = $1", code)
-	if err != nil {
-		return err
+func (r *NotificationRepo) DeleteByCode(ctx context.Context, code string) (int64, error) {
+	var id int64
+	err := r.db.QueryRow(ctx, "DELETE FROM notification_configs WHERE code = $1 RETURNING id", code).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrNotificationNotFound
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotificationNotFound
-	}
-	return nil
+	return id, err
 }
 
 // ListEnabled 查全量启用配置（分发用——enabled 部分索引命中）

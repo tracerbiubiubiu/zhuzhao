@@ -21,7 +21,7 @@ zhuzhao gives security and operations teams one workspace for accounts and permi
 - **Traceable activity:** operation audits, ticket events, notifications, task run records, and API documentation.
 - **Test external integrations.** The project keeps mock services available so you can try the workflow with test data before connecting each real service.
 
-Phase 5 has been accepted and merged into main. Risk lifecycle features, the new home workspace and visual redesign, enterprise UAA dual mode, a common capability runtime, and AI/Agent/MCP extensions are **planned work, not ready-to-use features**. See the [capability status](docs/review/11-project-control.md).
+All 22 planned Phase 6 items passed acceptance, including risk-to-ticket workflows, ticket configuration export and import, and offline delivery checks. Intranet integration and release cutover have separate approval windows. The project control record lists the verified versions, coverage, and outstanding cross-service checks. [Capability status](docs/review/11-project-control.md).
 
 <details>
 <summary>Preview the ticket list</summary>
@@ -68,7 +68,7 @@ Local test data is disposable. `make docker-dev-reset` deletes the PG/Redis volu
 | --- | --- | --- |
 | SOC / SIEM / SOAR | Detection, investigation, and specialist response | Read findings, request approved actions, and check the result |
 | CMDB / intelligence / knowledge systems | Authoritative assets, intelligence, and knowledge | Query or reference assets, intelligence, and knowledge through authorized interfaces |
-| zhuzhao | Identity, tickets, and cross-system responsibility | Plan ticket creation from risks, assignment and retesting, and AI queries within the current authorization |
+| zhuzhao | Identity, tickets, and cross-system responsibility | Create tickets from risks and track assignment and retesting. Permission-scoped AI queries are planned |
 
 Each connector is validated against the service it uses.
 

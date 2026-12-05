@@ -15,6 +15,8 @@
 
 备份卷：`backups`（pg_dump 产物 zh-*.dump）、`wal18_archive`（WAL 归档，pgbackup 只读挂载）。
 
+归档前确认 PostgreSQL 运行用户可写归档卷，且卷内支持硬链接。随 Compose 部署 `deployments/backup/archive-wal.sh`。脚本在卷内同步临时文件后用硬链接发布最终段名，并同步目录。同名重试会核对完整内容，只有内容相同且同步成功才返回成功。同名内容不同（包括旧版残段）会保留归档并返回失败，PostgreSQL 将继续重试。遇此情况应核实集群与时间线，保全冲突文件后再处理，并监控 `pg_wal` 可用空间。
+
 ## 审计 JSONL 持久化与离线恢复（2026-11-07）
 
 `AuditArchiveJob.Handle`（`internal/service/audit_archive.go`）将过期的 `audit_logs`、

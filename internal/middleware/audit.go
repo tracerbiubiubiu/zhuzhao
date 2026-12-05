@@ -37,6 +37,11 @@ type AuditLogEntry struct {
 	CreatedAt       time.Time
 }
 
+// RecordNotificationConfigID attaches the confirmed row identity after a successful write.
+func RecordNotificationConfigID(c *gin.Context, id int64) {
+	c.Set("notification_config_id", id)
+}
+
 // AuditLog 操作日志中间件（同步写入 DB）。
 // 风险及参考资产 API 只记操作元数据，审计权限不能代替对象读取权限。
 // skipBodyPrefixes：命中前缀的路径跳过 body 捕获（审计行仍写、RequestBody 为空）——
@@ -91,6 +96,11 @@ func AuditLog(auditLogger AuditLogger, skipBodyPrefixes ...string) gin.HandlerFu
 			CreatedAt:       time.Now(),
 		}
 
+		// 管理端仅用数据库确认的数字标识定位渠道。原请求及响应正文均不参与。
+		if id := c.GetInt64("notification_config_id"); id > 0 {
+			entry.RequestBody = fmt.Sprintf(`{"channel_id":"%d"}`, id)
+		}
+
 		// F-5 修复：请求 context 随客户端断连而取消，直接用它写库会丢审计
 		// （恰恰是"执行删除后立刻断连规避审计"的攻击场景）。改用
 		// 所有权上下文 + 独立超时，保证客户端断开不丢审计，失锁后则停止。
@@ -128,7 +138,7 @@ func maskSensitive(body []byte) string {
 
 // maskSensitiveMap 递归脱敏 map（含嵌套对象与数组）
 func maskSensitiveMap(m map[string]any) {
-	sensitiveKeys := []string{"password", "old_password", "new_password", "secret", "token"}
+	sensitiveKeys := []string{"password", "old_password", "new_password", "secret", "token", "webhook_url"}
 	for key, val := range m {
 		// 27 批 D-7：追加 *_token 后缀匹配（access_token/refresh_token 等）——
 		// 当前 auth 组不挂审计故无实效，防未来审计面端点回传凭据明文入库

@@ -20,6 +20,7 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao/internal/gateway"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/handler"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/middleware"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/model"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/resource"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/repository"
 	"github.com/tracerbiubiubiu/zhuzhao/pkg/referencequery"
@@ -164,9 +165,16 @@ func New(deps Deps) *gin.Engine {
 	r.Use(middleware.AccessLogger(deps.Logger))
 	r.Use(middleware.CORS())
 	r.Use(middleware.SecurityHeaders())
-	// 1MB = zhuzhao 自有 API 上限；网关反代大文件导入不放宽（定性运维通道，
-	// 2026-09-10 拍板）——浏览器端大文件导入需求出现时按 per-前缀放宽（16 号）
-	r.Use(middleware.BodyLimit(1 << 20)) // 1MB
+	r.Use(func(c *gin.Context) {
+		limit := int64(1 << 20)
+		if c.Request.Method == http.MethodPost {
+			switch c.FullPath() {
+			case model.TicketPromotionPath + "/plan", model.TicketPromotionPath + "/apply":
+				limit = model.TicketPromotionMaxBody
+			}
+		}
+		middleware.BodyLimit(limit)(c)
+	})
 
 	// 健康检查
 	// P4-8 指标端点（根级非 /api/v1——catalog 天然豁免；内网暴露面）

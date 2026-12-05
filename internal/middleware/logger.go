@@ -136,6 +136,11 @@ func isRiskLogRoute(c *gin.Context) bool {
 }
 
 func isMetadataOnlyLogRoute(c *gin.Context) bool {
+	switch c.FullPath() {
+	case "/api/v1/tickets/notes", "/api/v1/tickets/comments", "/api/v1/tickets/:id/comments",
+		"/api/v1/notifications", "/api/v1/notifications/update", "/api/v1/notifications/delete":
+		return true
+	}
 	return isRiskLogRoute(c) || isReferenceAssetsLogPath(c.FullPath()) || isReferenceAssetsLogPath(c.Request.URL.Path) ||
 		strings.HasPrefix(c.Request.URL.Path, model.TicketPromotionPath+"/")
 }

@@ -79,3 +79,16 @@ func TestLoadPromotionDeploymentID(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadIntelUpstreamEnvWithoutYAMLKeys(t *testing.T) {
+	viper.Reset()
+	t.Cleanup(viper.Reset)
+	t.Setenv("APP_INTEL_UPSTREAM_API_KEY", "synthetic-api-key")
+	t.Setenv("APP_INTEL_UPSTREAM_TIMEOUT", "7s")
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	require.NoError(t, os.WriteFile(path, []byte("{}\n"), 0600))
+	cfg, err := Load(path)
+	require.NoError(t, err)
+	require.Equal(t, "synthetic-api-key", cfg.Intel.Upstream.APIKey)
+	require.Equal(t, "7s", cfg.Intel.Upstream.Timeout)
+}

@@ -5,17 +5,22 @@ package service_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/tracerbiubiubiu/zhuzhao/internal/handler"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/middleware"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/model"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/errcode"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/webhook"
@@ -33,7 +38,7 @@ func TestNotification_Create_DupCode_ReturnsConflict(t *testing.T) {
 
 	code := "dup-" + uniqueSuffix()
 	defer func() {
-		_ = repo.DeleteByCode(ctx, code)
+		_, _ = repo.DeleteByCode(ctx, code)
 	}()
 
 	uid := int64(1)
@@ -99,8 +104,8 @@ func TestNotification_DeadLetter_Webhook(t *testing.T) {
 		Code: codeBad, Name: "死信测试BAD", Channel: "webhook", WebhookURL: "http://deadletter-bad.test/hook", Enabled: true,
 	}))
 	t.Cleanup(func() {
-		_ = repo.DeleteByCode(ctx, codeOK)
-		_ = repo.DeleteByCode(ctx, codeBad)
+		_, _ = repo.DeleteByCode(ctx, codeOK)
+		_, _ = repo.DeleteByCode(ctx, codeBad)
 	})
 
 	err := svc.NotifyDeadLetter(ctx, &model.DeadLetterNotifyPayload{
@@ -118,4 +123,56 @@ func TestNotification_DeadLetter_Webhook(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "dl-e2e-1", data["task_id"])
 	assert.Equal(t, float64(3), data["attempts"], "成对恒出键不凭空消失")
+}
+
+type notificationAuditSink struct{ entry middleware.AuditLogEntry }
+
+func (s *notificationAuditSink) Insert(_ context.Context, entry middleware.AuditLogEntry) error {
+	s.entry = entry
+	return nil
+}
+
+func TestNotificationWriteAuditUsesPersistedID(t *testing.T) {
+	repo := repository.NewNotificationRepo(testPool)
+	h := handler.NewNotificationHandler(service.NewNotificationService(repo, nil, slog.Default()))
+	sink := &notificationAuditSink{}
+	r := gin.New()
+	group := r.Group("/api/v1/notifications", middleware.AuditLog(sink))
+	group.POST("", h.Create)
+	group.POST("/update", h.Update)
+	group.POST("/delete", h.Delete)
+	post := func(path, data string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/v1/notifications"+path, strings.NewReader(data)))
+		return w
+	}
+
+	code := "audit-" + uniqueSuffix()
+	t.Cleanup(func() { _, _ = repo.DeleteByCode(context.Background(), code) })
+	w := post("", fmt.Sprintf(`{"code":%q,"name":"fixture","webhook_url":"https://example.invalid/synthetic"}`, code))
+	require.Equal(t, http.StatusOK, w.Code)
+	var created struct{ Data model.NotificationConfig }
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &created))
+	require.Positive(t, created.Data.ID)
+	want := fmt.Sprintf(`{"channel_id":"%d"}`, created.Data.ID)
+	require.JSONEq(t, want, sink.entry.RequestBody)
+	require.Empty(t, sink.entry.ResponseSummary)
+
+	w = post("/update", fmt.Sprintf(`{"id":"%d","name":"changed","webhook_url":"https://example.invalid/changed","version":%d}`, created.Data.ID, created.Data.Version))
+	require.Equal(t, http.StatusOK, w.Code)
+	require.JSONEq(t, want, sink.entry.RequestBody)
+	require.Empty(t, sink.entry.ResponseSummary)
+
+	body := fmt.Sprintf(`{"code":%q,"channel_id":"0"}`, code)
+	w = post("/delete", body)
+	require.Equal(t, http.StatusOK, w.Code)
+	require.JSONEq(t, want, sink.entry.RequestBody)
+	require.Empty(t, sink.entry.ResponseSummary)
+	_, err := repo.FindByID(context.Background(), created.Data.ID)
+	require.ErrorIs(t, err, repository.ErrNotificationNotFound)
+
+	w = post("/delete", body)
+	require.NotEqual(t, http.StatusOK, w.Code)
+	require.Empty(t, sink.entry.RequestBody)
+	require.Empty(t, sink.entry.ResponseSummary)
 }

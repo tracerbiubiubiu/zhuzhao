@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/tracerbiubiubiu/zhuzhao-utils/response"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/middleware"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/model"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/service"
 )
@@ -79,6 +80,7 @@ func (h *NotificationHandler) Create(c *gin.Context) {
 		writeServiceError(c, err)
 		return
 	}
+	middleware.RecordNotificationConfigID(c, in.ID)
 	response.OK(c, in)
 }
 
@@ -119,6 +121,7 @@ func (h *NotificationHandler) Update(c *gin.Context) {
 		writeServiceError(c, err)
 		return
 	}
+	middleware.RecordNotificationConfigID(c, in.ID)
 	response.OKWithMessage(c, "已更新", nil)
 }
 
@@ -139,10 +142,12 @@ func (h *NotificationHandler) Delete(c *gin.Context) {
 		response.BadRequest(c, "code 必填")
 		return
 	}
-	if err := h.notificationService.Delete(c.Request.Context(), req.Code); err != nil {
+	id, err := h.notificationService.Delete(c.Request.Context(), req.Code)
+	if err != nil {
 		writeServiceError(c, err)
 		return
 	}
+	middleware.RecordNotificationConfigID(c, id)
 	response.OKWithMessage(c, "已删除", nil)
 }
 
