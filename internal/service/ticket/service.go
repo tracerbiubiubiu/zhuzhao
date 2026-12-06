@@ -448,6 +448,29 @@ func (s *Service) Update(ctx context.Context, req *model.UpdateTicketRequest, ac
 	return ticket, nil
 }
 
+func checkCommandRevision(ticket *model.Ticket, expected *int64) error {
+	if expected != nil && ticket.Revision != *expected {
+		return errcode.ErrConcurrentModification
+	}
+	return nil
+}
+
+// Legacy commands retain their existing snapshot preflight. Versioned commands
+// take the ticket lock before inspecting status or evaluating the transition.
+func (s *Service) commandTicket(ctx context.Context, tx pgx.Tx, id int64, expected *int64) (*model.Ticket, error) {
+	if expected == nil {
+		return s.ticketRepo.GetByID(ctx, id)
+	}
+	ticket, err := s.ticketRepo.GetByIDForUpdateTx(ctx, tx, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkCommandRevision(ticket, expected); err != nil {
+		return nil, err
+	}
+	return ticket, nil
+}
+
 // updateCommand persists the patch and durable event on the admitted connection.
 func (s *Service) updateCommand(ctx context.Context, tx pgx.Tx, req *model.UpdateTicketRequest, actorUserID int64) (*model.Ticket, error) {
 	if err := s.authorizeCheck(ctx, actorUserID, "update", strconv.FormatInt(req.ID, 10)); err != nil {
@@ -456,6 +479,9 @@ func (s *Service) updateCommand(ctx context.Context, tx pgx.Tx, req *model.Updat
 
 	ticket, err := s.ticketRepo.GetByIDForUpdateTx(ctx, tx, req.ID)
 	if err != nil {
+		return nil, err
+	}
+	if err := checkCommandRevision(ticket, req.ExpectedRevision); err != nil {
 		return nil, err
 	}
 	_, fields, ref, err := s.resolveTicketDefinition(ctx, ticket)
@@ -559,7 +585,7 @@ func (s *Service) Close(ctx context.Context, req *model.CloseTicketRequest, acto
 			return err
 		}
 
-		ticket, err = s.ticketRepo.GetByID(ctx, req.ID)
+		ticket, err = s.commandTicket(ctx, owner, req.ID, req.ExpectedRevision)
 		if err != nil {
 			return err
 		}
@@ -713,7 +739,7 @@ func (s *Service) assignWithGuard(ctx context.Context, req *model.AssignTicketRe
 			}
 		}
 		var err error
-		ticket, err = s.ticketRepo.GetByID(ctx, req.ID)
+		ticket, err = s.commandTicket(ctx, owner, req.ID, req.ExpectedRevision)
 		if err != nil {
 			return err
 		}

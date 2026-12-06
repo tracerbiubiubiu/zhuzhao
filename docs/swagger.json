@@ -4702,6 +4702,12 @@
                         "schema": {
                             "$ref": "#/definitions/response.Response"
                         }
+                    },
+                    "409": {
+                        "description": "工单版本冲突",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
                     }
                 }
             }
@@ -4902,6 +4908,12 @@
                 "responses": {
                     "200": {
                         "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "工单版本冲突",
                         "schema": {
                             "$ref": "#/definitions/response.Response"
                         }
@@ -5525,6 +5537,12 @@
                 "responses": {
                     "200": {
                         "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "工单版本冲突",
                         "schema": {
                             "$ref": "#/definitions/response.Response"
                         }
@@ -6629,6 +6647,9 @@
                     "type": "string",
                     "example": "0"
                 },
+                "expected_revision": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "string",
                     "example": "0"
@@ -6673,6 +6694,9 @@
                 "comment": {
                     "description": "可选关闭说明",
                     "type": "string"
+                },
+                "expected_revision": {
+                    "type": "integer"
                 },
                 "id": {
                     "type": "string",
@@ -9515,6 +9539,9 @@
                 },
                 "description": {
                     "type": "string"
+                },
+                "expected_revision": {
+                    "type": "integer"
                 },
                 "id": {
                     "type": "string",

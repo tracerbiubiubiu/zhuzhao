@@ -1,3 +1,10 @@
+cors:
+  allow_origins:
+    - http://localhost:4000
+    - http://127.0.0.1:4000
+    - http://localhost:5173
+    - http://127.0.0.1:5173
+
 server:
   port: 33333
   mode: debug  # debug / release
@@ -155,6 +162,7 @@ storage:
     text/plain, application/zip, application/msword, application/vnd.openxmlformats-officedocument.*]
   blocked_mime_types: [text/html, image/svg+xml]   # 硬底线：KV 不可白名单化
   inline_mime_prefixes: [image/]    # 代理下载 Content-Disposition 分型
+  pending_gc_hours: 24
   orphan_gc_days: 7
   capacity_bytes: 0              # 容量基线（C-6 观测批）：0=只暴露用量不判阈；>0 启用 80%/90% 双档告警
   avatar_gc_observe: true        # avatar 弃置收割观察模式（G-3）：只记不删——确认无误删后置 false 启用回收

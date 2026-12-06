@@ -269,6 +269,7 @@ func (h *TicketHandler) Get(c *gin.Context) {
 //	@Produce	json
 //	@Param		request	body		model.UpdateTicketRequest	true	"更新工单请求"
 //	@Success	200		{object}	response.Response
+//	@Failure	409		{object}	response.Response "工单版本冲突"
 //	@Router		/api/v1/tickets/update [post]
 func (h *TicketHandler) Update(c *gin.Context) {
 	var req model.UpdateTicketRequest
@@ -319,6 +320,7 @@ func (h *TicketHandler) RenderRichtext(c *gin.Context) {
 //	@Produce	json
 //	@Param		request	body		model.CloseTicketRequest	true	"关闭工单请求"
 //	@Success	200		{object}	response.Response
+//	@Failure	409		{object}	response.Response "工单版本冲突"
 //	@Router		/api/v1/tickets/close [post]
 func (h *TicketHandler) Close(c *gin.Context) {
 	var req model.CloseTicketRequest
@@ -341,6 +343,7 @@ func (h *TicketHandler) Close(c *gin.Context) {
 //	@Produce	json
 //	@Param		request	body		model.AssignTicketRequest	true	"分派工单请求"
 //	@Success	200		{object}	response.Response
+//	@Failure	409		{object}	response.Response "工单版本冲突"
 //	@Router		/api/v1/tickets/assign [post]
 func (h *TicketHandler) Assign(c *gin.Context) {
 	var req model.AssignTicketRequest

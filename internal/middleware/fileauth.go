@@ -29,10 +29,10 @@ func SetFileSessionCookie(c *gin.Context, accessToken string, maxAgeSeconds int,
 }
 
 // ClearFileSessionCookie 过期清除（logout / 密码修改成功响应调用）。
-func ClearFileSessionCookie(c *gin.Context) {
+func ClearFileSessionCookie(c *gin.Context, secure bool) {
 	http.SetCookie(c.Writer, &http.Cookie{
 		Name: FileSessionCookieName, Value: "", Path: "/api/v1/files",
-		MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteLaxMode,
+		MaxAge: -1, HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode,
 	})
 }
 

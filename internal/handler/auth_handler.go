@@ -110,7 +110,7 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 		writeAuthError(c, err)
 		return
 	}
-	middleware.ClearFileSessionCookie(c)
+	middleware.ClearFileSessionCookie(c, h.fileCookieSecure)
 	response.OK(c, nil)
 }
 

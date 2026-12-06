@@ -6,10 +6,14 @@ import (
 )
 
 // CORS 跨域中间件。
-// Phase 1：gin-contrib DefaultConfig + AllowAllOrigins（全 Origin 放开，不做白名单）；上线前再收紧。
-func CORS() gin.HandlerFunc {
+// With no allowed origins, omit CORS headers. Same-origin clients behind a
+// reverse proxy may carry a public Origin different from the upstream Host.
+func CORS(origins ...string) gin.HandlerFunc {
 	config := cors.DefaultConfig()
-	config.AllowAllOrigins = true
+	if len(origins) == 0 {
+		return func(c *gin.Context) { c.Next() }
+	}
+	config.AllowOrigins = origins
 	config.AllowHeaders = append(config.AllowHeaders, "Authorization", "X-Request-Id", "Idempotency-Key", "X-Operation-ID")
 	config.ExposeHeaders = append(config.ExposeHeaders, "X-Ticket-Definition-Reason", "X-Operation-ID")
 	return cors.New(config)

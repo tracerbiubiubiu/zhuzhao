@@ -13,12 +13,11 @@ import (
 
 func TestFailedWebhookLogsOnlyChannelMetadata(t *testing.T) {
 	var logs bytes.Buffer
-	s := NewNotificationService(nil, webhook.New(), slog.New(slog.NewJSONHandler(&logs, nil)))
+	channels := deadLetterConfigs{channels: []*model.NotificationConfig{{ID: 57, Channel: "webhook", Code: "marker-channel", WebhookURL: "https://marker-user:marker-password@marker-host.invalid/marker-path?key=marker-token"}}}
+	s := NewNotificationService(channels, webhook.New(), slog.New(slog.NewJSONHandler(&logs, nil)))
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	s.sendDeadLetter(ctx, &model.NotificationConfig{
-		ID: 57, Code: "marker-channel", WebhookURL: "https://marker-user:marker-password@marker-host.invalid/marker-path?key=marker-token",
-	}, []byte("{}"), "fixture-task")
+	require.NoError(t, s.NotifyDeadLetter(ctx, &model.DeadLetterNotifyPayload{TaskID: "fixture-task", Action: "sync"}))
 	require.Contains(t, logs.String(), "webhook failed")
 	require.Contains(t, logs.String(), `"channel_id":57`)
 	require.NotContains(t, logs.String(), "marker-")

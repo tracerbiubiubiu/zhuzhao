@@ -27,6 +27,7 @@ type StorageConfig struct {
 	AllowedMIMETypes        []string `mapstructure:"allowed_mime_types"`
 	BlockedMIMETypes        []string `mapstructure:"blocked_mime_types"`
 	InlineMIMEPrefixes      []string `mapstructure:"inline_mime_prefixes"`
+	PendingGCHours          int      `mapstructure:"pending_gc_hours"`
 	OrphanGCDays            int      `mapstructure:"orphan_gc_days"`
 	// FileCookieSecure 文件通道 cookie Secure 属性（A.11「生产 Secure」——
 	// HTTPS 网关部署置 true；默认 false 内网 HTTP 兼容。S5 评审 P2-4）
@@ -79,6 +80,9 @@ func (c *StorageConfig) ApplyDefaults() {
 	if len(c.InlineMIMEPrefixes) == 0 {
 		c.InlineMIMEPrefixes = []string{"image/"}
 	}
+	if c.PendingGCHours == 0 {
+		c.PendingGCHours = 24
+	}
 	if c.OrphanGCDays <= 0 {
 		c.OrphanGCDays = 7
 	}
@@ -124,10 +128,22 @@ func (c *StorageConfig) Validate() error {
 			return fmt.Errorf("storage mime %q 同时在白名单与黑名单", m)
 		}
 	}
+	// Keep pending uploads beyond every valid presign TTL (up to one hour).
+	if c.PendingGCHours != 0 && (c.PendingGCHours < 2 || c.PendingGCHours > 24*365) {
+		return fmt.Errorf("storage.pending_gc_hours must be between 2 and 8760")
+	}
 	if c.OrphanGCDays < 1 {
 		return fmt.Errorf("storage.orphan_gc_days 须 >= 1")
 	}
 	return nil
+}
+
+// PendingGCWindow also preserves the default for directly constructed configurations.
+func (c *StorageConfig) PendingGCWindow() time.Duration {
+	if c.PendingGCHours == 0 {
+		return 24 * time.Hour
+	}
+	return time.Duration(c.PendingGCHours) * time.Hour
 }
 
 // TTL 解析 presign TTL。

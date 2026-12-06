@@ -353,3 +353,30 @@ func TestBK5_RelationReverseDedup(t *testing.T) {
 		SourceTicketID: b1.ID, TargetTicketID: a1.ID, RelationType: "related"}, aid)
 	requireErrCode(t, err, errcode.ErrConflict.Code)
 }
+
+func TestOrdinaryCommandRevisionAtWrite(t *testing.T) {
+	svc, owner, target, _, roles := setupTicket2a(t)
+	ctx := context.Background()
+	roles[owner] = []string{"admin"}
+	tk := newTicketHelper(t, svc, owner, childOrgID(t, "rev"), "Revision before edits")
+	initial := tk.Revision
+	title := "First edit"
+	updated, err := svc.Update(ctx, &model.UpdateTicketRequest{ID: tk.ID, ExpectedRevision: &initial, Title: &title}, owner)
+	require.NoError(t, err)
+	require.Greater(t, updated.Revision, initial)
+	staleTitle := "Stale edit"
+	_, err = svc.Update(ctx, &model.UpdateTicketRequest{ID: tk.ID, ExpectedRevision: &initial, Title: &staleTitle}, owner)
+	requireErrCode(t, err, errcode.ErrConcurrentModification.Code)
+	requireErrCode(t, svc.Assign(ctx, &model.AssignTicketRequest{ID: tk.ID, AssignedTo: &target, ExpectedRevision: &initial}, owner), errcode.ErrConcurrentModification.Code)
+	requireErrCode(t, svc.Close(ctx, &model.CloseTicketRequest{ID: tk.ID, ExpectedRevision: &initial}, owner), errcode.ErrConcurrentModification.Code)
+	current, err := svc.Get(ctx, tk.ID, owner)
+	require.NoError(t, err)
+	require.Equal(t, title, current.Title)
+	require.Nil(t, current.AssignedTo)
+	require.Equal(t, updated.Revision, current.Revision)
+	require.NoError(t, svc.Assign(ctx, &model.AssignTicketRequest{ID: tk.ID, AssignedTo: &target, ExpectedRevision: &current.Revision}, owner))
+	require.NoError(t, svc.Assign(ctx, &model.AssignTicketRequest{ID: tk.ID}, owner))
+	current, err = svc.Get(ctx, tk.ID, owner)
+	require.NoError(t, err)
+	require.NoError(t, svc.Close(ctx, &model.CloseTicketRequest{ID: tk.ID, ExpectedRevision: &current.Revision}, owner))
+}

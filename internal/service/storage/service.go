@@ -183,6 +183,23 @@ func (s *Service) PresignUpload(ctx context.Context, in *model.PresignUploadInpu
 	}, nil
 }
 
+// Never remove a concurrently confirmed object. The tombstone survives
+// deletion failure and a new PUT with the still-valid signature.
+func checkMeasuredSize(ctx context.Context, file *model.FileObject, size, limit int64, mark func(context.Context, int64, int64) (bool, error), remove func(context.Context, string) error, logger *slog.Logger) error {
+	if size <= limit {
+		return nil
+	}
+	marked, err := mark(ctx, file.ID, size)
+	if err != nil {
+		logger.Error("oversize upload: could not retire pending row", "file_id", file.ID)
+	} else if marked {
+		if err := remove(ctx, file.ObjectKey); err != nil {
+			logger.Warn("oversize upload: deletion deferred to GC", "file_id", file.ID)
+		}
+	}
+	return errcode.ErrFileTooLarge
+}
+
 // Confirm 确认上行（A.4 #2 底座态）：归属/状态校验 → HEAD 实测（size/类型/etag）
 // → 条件更新 pending→confirmed。ticket 关联落绑随 B5-3 扩展。
 func (s *Service) Confirm(ctx context.Context, in *model.ConfirmFileInput, userID int64) (*model.FileObject, error) {
@@ -235,8 +252,8 @@ func (s *Service) Confirm(ctx context.Context, in *model.ConfirmFileInput, userI
 	}
 	// HEAD 实测双卡点：size 实测超限拒（谎报声明绕不过）；类型与签名钉死值一致
 	cfg := s.cfg.Load()
-	if st.Size > cfg.MaxUploadBytes {
-		return nil, errcode.ErrFileTooLarge
+	if err := checkMeasuredSize(ctx, f, st.Size, cfg.MaxUploadBytes, s.repo.RetireOversizePending, s.client.RemoveObject, s.logger); err != nil {
+		return nil, err
 	}
 	if st.ContentType != "" && !strings.EqualFold(st.ContentType, f.MIMEType) {
 		return nil, errcode.ErrFileTypeNotAllowed

@@ -109,7 +109,7 @@ var settingsCatalog = []settingKey{
 		// 05 号 §3 可配四类之一（大小/个数/MIME/孤儿 GC 天数）——S5 收口后评审
 		// 补批 2026-10-21：首版 catalog 漏此键（GC 阈值只能 config 重启改）。
 		Key: "storage.orphan_gc_days", MinTier: "superadmin",
-		Description: "孤儿对象 GC 阈值天数（pending 超此天数未 confirm 即回收）",
+		Description: "已确认孤儿对象 GC 基准天数（回收窗口为两倍，pending 使用 storage.pending_gc_hours）",
 		Validate: func(v json.RawMessage) error {
 			var n int
 			if err := json.Unmarshal(v, &n); err != nil || n < 1 || n > 365 {

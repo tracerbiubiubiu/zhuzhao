@@ -67,10 +67,18 @@ func TestFileSessionCookie_Clear(t *testing.T) {
 	c, _ := gin.CreateTestContext(w)
 	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
 
-	ClearFileSessionCookie(c)
+	SetFileSessionCookie(c, "test", 60, true)
+	issued := w.Result().Cookies()[0]
+	w = httptest.NewRecorder()
+	c, _ = gin.CreateTestContext(w)
+	ClearFileSessionCookie(c, true)
 	cookies := w.Result().Cookies()
 	require.Len(t, cookies, 1)
 	assert.Equal(t, FileSessionCookieName, cookies[0].Name)
+	assert.True(t, cookies[0].Secure)
+	assert.Equal(t, issued.Path, cookies[0].Path)
+	assert.Equal(t, issued.SameSite, cookies[0].SameSite)
+	assert.True(t, cookies[0].HttpOnly)
 	assert.Equal(t, -1, cookies[0].MaxAge, "过期清除（MaxAge<0）")
 }
 

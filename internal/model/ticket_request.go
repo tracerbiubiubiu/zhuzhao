@@ -31,10 +31,11 @@ type CreateTicketRequest struct {
 
 // UpdateTicketRequest 更新工单（POST /tickets/update，id 放 body）
 type UpdateTicketRequest struct {
-	ID          int64   `json:"id,string" binding:"required"`
-	Title       *string `json:"title,omitempty" binding:"omitempty,max=200"`
-	Description *string `json:"description,omitempty"`
-	Priority    *int    `json:"priority,omitempty"`
+	ExpectedRevision *int64  `json:"expected_revision,omitempty"`
+	ID               int64   `json:"id,string" binding:"required"`
+	Title            *string `json:"title,omitempty" binding:"omitempty,max=200"`
+	Description      *string `json:"description,omitempty"`
+	Priority         *int    `json:"priority,omitempty"`
 	// B5-4 编辑增量绑定（05 号 A.3 a 案）：悬挂 confirmed 对象（attachment_create/
 	// richtext_create）键列表，随保存同事务落绑——与 CreateTicketRequest.Attachments
 	// 同语义（本人/confirmed/悬挂态/未绑定，超上限 400）；删附件走 attachments/delete 端点
@@ -58,16 +59,18 @@ type RenderRichtextResponse struct {
 
 // AssignTicketRequest 分派工单（POST /tickets/assign）
 type AssignTicketRequest struct {
-	ID         int64  `json:"id,string" binding:"required"`
-	AssignedTo *int64 `json:"assigned_to,string,omitempty"` // nil = 取消分派
+	ExpectedRevision *int64 `json:"expected_revision,omitempty"`
+	ID               int64  `json:"id,string" binding:"required"`
+	AssignedTo       *int64 `json:"assigned_to,string,omitempty"` // nil = 取消分派
 	// EscalationSupervisor 催办上级·人工指定（S10 B10-4——dd §31 基线档；nil=保持不动）
 	EscalationSupervisor *int64 `json:"escalation_supervisor_id,string,omitempty"`
 }
 
 // CloseTicketRequest 关闭工单（POST /tickets/close）
 type CloseTicketRequest struct {
-	ID      int64  `json:"id,string" binding:"required"`
-	Comment string `json:"comment,omitempty"` // 可选关闭说明
+	ExpectedRevision *int64 `json:"expected_revision,omitempty"`
+	ID               int64  `json:"id,string" binding:"required"`
+	Comment          string `json:"comment,omitempty"` // 可选关闭说明
 }
 
 // DeleteTicketRequest 删除工单（POST /tickets/delete）

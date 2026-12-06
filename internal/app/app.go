@@ -88,6 +88,7 @@ func NewApp(cfg *config.Config, logger *slog.Logger, router *gin.Engine, policyE
 	notifRepo := repository.NewNotificationRepo(pool)
 	notifWebhook := webhook.New()
 	notifSvc := service.NewNotificationService(notifRepo, notifWebhook, logger)
+	notifSvc.SetDeadLetterMaintainers(cfg.Taskrunner.Maintenance.MaintainerUserIDs, repository.NewNotificationInboxRepo(pool).Insert)
 
 	// B6-5 触发挂接：工单事件→模板→渲染→ChannelSender 发送
 	notifyHook := ticket.NewTicketNotifyHook(

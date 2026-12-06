@@ -13,8 +13,13 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/threatintel"
 )
 
+type CORSConfig struct {
+	AllowOrigins []string `mapstructure:"allow_origins"`
+}
+
 // Config 全局配置
 type Config struct {
+	CORS            CORSConfig            `mapstructure:"cors"`
 	ReferenceAssets ReferenceAssetsConfig `mapstructure:"-"`
 	Server          ServerConfig          `mapstructure:"server"`
 	Database        DatabaseConfig        `mapstructure:"database"`
@@ -415,6 +420,15 @@ func Load(path string) (*Config, error) {
 	var cfg Config
 	if err := viper.Unmarshal(&cfg); err != nil {
 		return nil, fmt.Errorf("failed to unmarshal config: %w", err)
+	}
+	// Explicitly empty overrides the development YAML allow-list in a same-origin deployment.
+	if raw, ok := os.LookupEnv("APP_CORS_ALLOW_ORIGINS"); ok {
+		cfg.CORS.AllowOrigins = nil
+		for _, entry := range strings.Split(raw, ",") {
+			if origin := strings.TrimSpace(entry); origin != "" {
+				cfg.CORS.AllowOrigins = append(cfg.CORS.AllowOrigins, origin)
+			}
+		}
 	}
 	cfg.Tickets.PromotionDeploymentID, _ = viper.Get("tickets.promotion_deployment_id").(string)
 	if value, ok := os.LookupEnv("APP_TICKET_PROMOTION_DEPLOYMENT_ID"); ok {
