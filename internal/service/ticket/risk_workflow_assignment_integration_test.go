@@ -29,7 +29,7 @@ func TestRiskWorkflowAssignmentPrelockCurrentAuthority(t *testing.T) {
 			svc, actor, org := setupTicketAdmin(t)
 			ctx := context.Background()
 			code := "workflow_assign_" + uniqueSuffix()
-			_, err := svc.CreateTicketType(ctx, &model.CreateTicketTypeRequest{Code: code, Name: code})
+			_, err := svc.CreateTicketType(ctx, &model.CreateTicketTypeRequest{Code: code, Name: code, ReadPolicy: "inherit"})
 			require.NoError(t, err)
 			def := publishD01(t, svc, code, actor)
 			tk, err := svc.Create(ctx, &model.CreateTicketRequest{TypeCode: code, Title: code, OrgID: org()}, actor)
