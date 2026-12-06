@@ -2,10 +2,8 @@ package ticket
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"strconv"
 	"time"
 
@@ -15,7 +13,6 @@ import (
 
 	"github.com/tracerbiubiubiu/zhuzhao/internal/middleware"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/model"
-	commentref "github.com/tracerbiubiubiu/zhuzhao/internal/model/comment"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/datafetcher"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/domainevent"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/errcode"
@@ -148,64 +145,6 @@ func NewTicketService(
 	return s
 }
 
-// isGlobalOrgAdmin 全局组织管理员判定（commit-review §3.4 口径统一）：
-// 角色码 admin/superadmin 短路，回退 delegation.HasOrgManagePermission
-// （org:member功能码）——其它org按钮不构成Create归属校验豁免。
-func (s *Service) isGlobalOrgAdmin(ctx context.Context, userID int64) bool {
-	roles, err := s.getRoles(ctx, userID)
-	if err != nil {
-		return false
-	}
-	for _, r := range roles {
-		if r == "admin" || r == "superadmin" {
-			return true
-		}
-	}
-	ok, err := s.delegation.HasOrgManagePermission(ctx, userID)
-	return err == nil && ok
-}
-
-// getRoles 获取用户角色码列表
-func (s *Service) getRoles(ctx context.Context, userID int64) ([]string, error) {
-	if current, ok := ctx.Value(ticketCommandRolesKey{}).(ticketCommandRoles); ok && current.actor == userID {
-		return current.roles, nil
-	}
-	return s.roleFetcher.GetRoleCodesByUserID(ctx, userID)
-}
-
-// authorize 资源级鉴权封装
-func (s *Service) authorize(ctx context.Context, userID int64, action, resourceID string) (bool, error) {
-	roles, err := s.getRoles(ctx, userID)
-	if err != nil {
-		return false, fmt.Errorf("fetch roles: %w", err)
-	}
-	return s.registry.Authorize(ctx, "ticket", resource.AuthorizeRequest{
-		UserID:     userID,
-		Roles:      roles,
-		Action:     action,
-		ResourceID: resourceID,
-	})
-}
-
-// authorizeCheck 统一处理 authorize 返回值，区分 404/403/500：
-//   - err == errDenied → 可见但无权限 → ErrNoPermission(403)
-//   - err != nil（其他） → DB 错误 → 原样上抛（handler 转 500）
-//   - err == nil && !ok → 不存在/不可见 → ErrTicketNotFound(404)
-//   - err == nil && ok → nil（放行）
-func (s *Service) authorizeCheck(ctx context.Context, userID int64, action, resourceID string) error {
-	ok, err := s.authorize(ctx, userID, action, resourceID)
-	if err != nil {
-		if errors.Is(err, errDenied) {
-			return errcode.ErrNoPermission // 可见但无权限 → 403
-		}
-		return err // DB 错误 → 原样上抛 → 500
-	}
-	if !ok {
-		return errcode.ErrTicketNotFound // 不存在/不可见 → 404
-	}
-	return nil
-}
-
 // --- CRUD ---
 
 // defaultTicketPriority 类型级缺省优先级（与 000010 tickets.priority DEFAULT 3 对齐）
@@ -262,19 +201,6 @@ func (s *Service) Create(ctx context.Context, req *model.CreateTicketRequest, ac
 	return ticket, nil
 }
 
-// authorizeCreateOrg uses the same branch/permission decision before preparation
-// and inside the command guard, where IAM reads use the owning transaction.
-func (s *Service) authorizeCreateOrg(ctx context.Context, actor, orgID int64) error {
-	member, err := s.orgRepo.IsInOrgBranch(ctx, orgID, actor)
-	if err != nil {
-		return err
-	}
-	if !member && !s.isGlobalOrgAdmin(ctx, actor) {
-		return errcode.ErrNoPermission
-	}
-	return nil
-}
-
 // Get 获取工单详情（含 L2 可见性校验）
 func (s *Service) Get(ctx context.Context, id int64, actorUserID int64) (*model.Ticket, error) {
 	// Preserve the resource decision audit; fetch only a row that remains visible.
@@ -316,20 +242,6 @@ func (s *Service) List(ctx context.Context, q model.TicketListQuery, actorUserID
 	}, nil
 }
 
-// resolveListFilter List/Export 共用的行级过滤解析（BK-21 同源 service 面）：
-// admin/superadmin 显式 Unscoped，其余走 registry.GetFilter（cc 特例支/L2 三轴同源）。
-func (s *Service) resolveListFilter(ctx context.Context, actorUserID int64) (resource.Filter, error) {
-	roles, err := s.getRoles(ctx, actorUserID)
-	if err != nil {
-		return resource.Filter{}, fmt.Errorf("fetch roles: %w", err)
-	}
-	if HasRole(roles, "admin") || HasRole(roles, "superadmin") {
-		// admin bypass L2：显式豁免（IW4——零值 Filter{} 已被 repo 哨兵拒绝，防漏接静默全量）
-		return resource.Filter{Unscoped: true}, nil
-	}
-	return s.registry.GetFilter(ctx, "ticket", actorUserID, "read")
-}
-
 // MaxExportRows 导出行数钳制（A.6：≈5 万——超限 400 提示收窄筛选；与审计导出挂账口径对齐）
 const MaxExportRows = 50000
 
@@ -363,63 +275,6 @@ func (s *Service) ExportStream(ctx context.Context, q model.TicketListQuery, act
 		return nil
 	})
 	return exported, err
-}
-
-// FieldImpact B1-5 每字段在途使用计数（全量替换前的变更代价提示——软告警
-// 不阻断）。返回 = field_key → 在途工单数。
-func (s *Service) FieldImpact(ctx context.Context, typeCode string) (map[string]int, error) {
-	return s.ticketRepo.FieldImpact(ctx, typeCode)
-}
-
-// applyFetches B1-4 取数联动（A.4）：从 field_meta 组装 FetchField 投影 →
-// datafetcher.ApplyFetches 回写。失败不阻塞（A.4 失败策略）——missed 记日志。
-func (s *Service) applyFetches(typeCode string, customData json.RawMessage, actorUserID int64, fields []*model.TicketTypeField) json.RawMessage {
-	if s.fetcherReg == nil || len(fields) == 0 {
-		return customData
-	}
-	var schema []datafetcher.FetchField
-	for _, f := range fields {
-		if len(f.FieldMeta) == 0 {
-			continue
-		}
-		var meta struct {
-			Fetch struct {
-				Source    datafetcher.FetchSource `json:"source"`
-				TriggerBy string                  `json:"trigger_by"`
-				Mapping   map[string]string       `json:"mapping"`
-			} `json:"fetch"`
-		}
-		if err := json.Unmarshal(f.FieldMeta, &meta); err != nil || meta.Fetch.Source.Type == "" {
-			continue
-		}
-		ff := datafetcher.FetchField{
-			Key: f.FieldKey, Source: meta.Fetch.Source,
-			TriggerBy: meta.Fetch.TriggerBy, Mapping: meta.Fetch.Mapping,
-		}
-		if ff.TriggerBy == "" {
-			ff.TriggerBy = f.FieldKey
-		}
-		schema = append(schema, ff)
-	}
-	if len(schema) == 0 {
-		return customData
-	}
-	var data map[string]any
-	if err := json.Unmarshal(customData, &data); err != nil || data == nil {
-		return customData
-	}
-	out, missed, err := datafetcher.ApplyFetches(s.fetcherReg, schema, data, datafetcher.Actor{UserID: actorUserID})
-	if err != nil {
-		return customData // 取数面错误不阻塞提交
-	}
-	if len(missed) > 0 {
-		slog.Warn("ticket fetch linkage missed", "type_code", typeCode, "missed", missed)
-	}
-	b, err := json.Marshal(out)
-	if err != nil {
-		return customData
-	}
-	return json.RawMessage(b)
 }
 
 // Update 更新工单（patch 语义）
@@ -550,32 +405,6 @@ func (s *Service) updateCommand(ctx context.Context, tx pgx.Tx, req *model.Updat
 	ticket.DefinitionRef = ref
 	ticket.DefinitionResolution = "exact"
 	return ticket, nil
-}
-
-// mergeCustomData custom_data 增量 patch 合并（B5-4）：patch 须为 JSON 对象；其键覆盖基线，
-// 值为 JSON null 的键删除（清空字段）；基线为空按空对象起算。返回合并后的紧凑 JSON。
-func mergeCustomData(base, patch json.RawMessage) (json.RawMessage, error) {
-	merged := map[string]json.RawMessage{}
-	if len(base) > 0 {
-		if err := json.Unmarshal(base, &merged); err != nil {
-			return nil, err
-		}
-		if merged == nil {
-			merged = map[string]json.RawMessage{}
-		}
-	}
-	var p map[string]json.RawMessage
-	if err := json.Unmarshal(patch, &p); err != nil || p == nil {
-		return nil, fmt.Errorf("custom_data patch must be a JSON object")
-	}
-	for k, v := range p {
-		if string(v) == "null" {
-			delete(merged, k)
-			continue
-		}
-		merged[k] = v
-	}
-	return json.Marshal(merged)
 }
 
 // Close 关闭工单（状态机校验 + 事件）
@@ -890,270 +719,7 @@ func (s *Service) Delete(ctx context.Context, id int64, actorUserID int64) error
 	}, id)
 }
 
-// --- 评论 / 备注 ---
-
-// CreateComment 创建公开回复
-func (s *Service) CreateComment(ctx context.Context, req *model.CreateCommentRequest, actorUserID int64) (*model.TicketComment, error) {
-	var comment *model.TicketComment
-	var ticket *model.Ticket
-	err := s.withHTTPCommand(ctx, "comments", actorUserID, func(ctx context.Context, owner pgx.Tx) error {
-		var err error
-		if err := s.authorizeCheck(ctx, actorUserID, "comment", strconv.FormatInt(req.TicketID, 10)); err != nil {
-			return err
-		}
-		comment = &model.TicketComment{
-			TicketID:   req.TicketID,
-			UserID:     actorUserID,
-			Content:    req.Content,
-			IsInternal: false,
-		}
-		// HC1（A4）：评论与事件同事务落库（事件流供 Phase 3 SLA/通知消费）
-		tx := owner
-		ownTx := tx == nil
-		if ownTx {
-			tx, err = s.db.Begin(ctx)
-			if err != nil {
-				return fmt.Errorf("begin tx: %w", err)
-			}
-			defer tx.Rollback(ctx)
-		}
-		// 公开回复与通知事实共用本写事务内的工单版本。先锁票，再写评论及审计，
-		// 使并发改票/删票与本次提交有明确顺序；消费者不在提交后回查工单。
-		ticket, err = s.ticketRepo.GetByIDForUpdateTx(ctx, tx, req.TicketID)
-		if err != nil {
-			return err
-		}
-		if _, _, _, err := s.resolveTicketDefinition(ctx, ticket); err != nil {
-			return err
-		}
-		if err := s.ticketRepo.CreateCommentTx(ctx, tx, comment); err != nil {
-			return err
-		}
-		// 公开回复随建随给可核证据版本（与 GET 评论同一规范形——internal/model/comment）
-		comment.EvidenceVersion = commentref.EvidenceVersionToken(comment.CreatedAt, comment.Content)
-		if err := s.ticketRepo.CreateEventTx(ctx, tx, &model.TicketEvent{
-			TicketID: req.TicketID, UserID: actorUserID, Action: EventComment,
-		}); err != nil {
-			return err
-		}
-		if ownTx {
-			if err := tx.Commit(ctx); err != nil {
-				return fmt.Errorf("commit tx: %w", err)
-			}
-		}
-		return nil
-	}, req.TicketID)
-	if err != nil {
-		return nil, err
-	}
-	payload := domainevent.Payload{
-		"title": ticket.Title, "type_code": ticket.TypeCode,
-		"human_key": ticket.HumanKey, "status": ticket.Status,
-	}
-	if ticket.AssignedTo != nil {
-		payload["to_assignee"] = strconv.FormatInt(*ticket.AssignedTo, 10)
-	}
-	// Public reply only: internal notes have a narrower visibility boundary and
-	// do not enter this notification path. Never publish the comment body here.
-	s.emitTicketEvent(ticket, domainevent.DomainEvent{
-		BizType: domainevent.BizTicket, Action: domainevent.TicketCommented,
-		BizID: strconv.FormatInt(ticket.ID, 10), ActorID: actorUserID,
-		Payload: payload, Timestamp: time.Now(),
-	})
-	return comment, nil
-}
-
-// CreateNote 创建内部备注（2a：创建人或处理人可写）
-func (s *Service) CreateNote(ctx context.Context, req *model.CreateNoteRequest, actorUserID int64) (*model.TicketComment, error) {
-	var result *model.TicketComment
-	err := s.withHTTPCommand(ctx, "notes", actorUserID, func(ctx context.Context, tx pgx.Tx) error {
-		var err error
-		result, err = s.createNoteCommand(ctx, tx, req, actorUserID)
-		return err
-	}, req.TicketID)
-	return result, err
-}
-
-func (s *Service) createNoteCommand(ctx context.Context, tx pgx.Tx, req *model.CreateNoteRequest, actorUserID int64) (*model.TicketComment, error) {
-	if err := s.authorizeCheck(ctx, actorUserID, "note", strconv.FormatInt(req.TicketID, 10)); err != nil {
-		return nil, err
-	}
-	comment := &model.TicketComment{
-		TicketID:   req.TicketID,
-		UserID:     actorUserID,
-		Content:    req.Content,
-		IsInternal: true,
-	}
-	// HC1（A4）：内部备注与事件同事务（读写集合一致：能写 note 者必能见其事件流）
-	ownTx := tx == nil
-	if ownTx {
-		var err error
-		tx, err = s.db.Begin(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("begin tx: %w", err)
-		}
-		defer tx.Rollback(ctx)
-	}
-	if err := s.requireTicketDefinition(ctx, req.TicketID); err != nil {
-		return nil, err
-	}
-	if err := s.ticketRepo.CreateCommentTx(ctx, tx, comment); err != nil {
-		return nil, err
-	}
-	if err := s.ticketRepo.CreateEventTx(ctx, tx, &model.TicketEvent{
-		TicketID: req.TicketID, UserID: actorUserID, Action: EventNote,
-	}); err != nil {
-		return nil, err
-	}
-	if ownTx {
-		if err := tx.Commit(ctx); err != nil {
-			return nil, fmt.Errorf("commit tx: %w", err)
-		}
-	}
-	return comment, nil
-}
-
-// ListComments 查询工单回复列表
-func (s *Service) ListComments(ctx context.Context, ticketID, actorUserID int64) ([]*model.TicketComment, error) {
-	if err := s.authorizeCheck(ctx, actorUserID, "read", strconv.FormatInt(ticketID, 10)); err != nil {
-		return nil, err
-	}
-	// BK-1（2b Step 4 门禁）：内部备注仅 创建人/处理人/admin 可见，
-	// 透明读旁观者只返回公开回复。note 动作的放行集合恰为该集合，直接复用判定：
-	// errDenied（可见但非内部可见集合）→ 降级为仅公开；DB 错误上抛（Q3）。
-	ok, err := s.authorize(ctx, actorUserID, "note", strconv.FormatInt(ticketID, 10))
-	if err != nil {
-		if errors.Is(err, errDenied) {
-			return s.ticketRepo.ListComments(ctx, ticketID, false)
-		}
-		return nil, err
-	}
-	return s.ticketRepo.ListComments(ctx, ticketID, ok)
-}
-
-// --- 工单关联 ---
-
-// CreateRelation 建立工单关联（对 target 走 L2/L3 鉴权）
-func (s *Service) CreateRelation(ctx context.Context, req *model.CreateRelationRequest, actorUserID int64) (*model.TicketRelation, error) {
-	if req.SourceTicketID == req.TargetTicketID {
-		return nil, errcode.ErrInvalidParams
-	}
-	var result *model.TicketRelation
-	err := s.withHTTPCommand(ctx, "relations", actorUserID, func(ctx context.Context, tx pgx.Tx) error {
-		var err error
-		result, err = s.createRelationCommand(ctx, tx, req, actorUserID)
-		return err
-	})
-	return result, err
-}
-
-func (s *Service) createRelationCommand(ctx context.Context, tx pgx.Tx, req *model.CreateRelationRequest, actorUserID int64) (*model.TicketRelation, error) {
-	// W0b（二十四批侧信道）：鉴权先行——不可见工单不得经查重 409 泄露存在性，
-	// 须先走 authorizeCheck 返回 404+90001（防枚举语义与 Get/Update 同型）。
-	// 对 source 和 target 都做 update 鉴权（建立关联视为修改操作，需 update 权限）
-	for _, idStr := range []string{strconv.FormatInt(req.SourceTicketID, 10), strconv.FormatInt(req.TargetTicketID, 10)} {
-		if err := s.authorizeCheck(ctx, actorUserID, "update", idStr); err != nil {
-			return nil, err
-		}
-	}
-	// Authorize in source/target order before the stable two-row lock.
-	// A source rejection must not depend on whether the target exists.
-	if err := s.lockCommandTickets(ctx, tx, req.SourceTicketID, req.TargetTicketID); err != nil {
-		return nil, err
-	}
-	for _, id := range []int64{req.SourceTicketID, req.TargetTicketID} {
-		if err := s.requireTicketDefinition(ctx, id); err != nil {
-			return nil, err
-		}
-	}
-	// BK-5（A5）：反向判重——A→B 与 B→A 视为同一关联（DB 唯一索引仅防同向）；
-	// 预检后移为友好路径，并发/顺序重复由 uq_ticket_relations_normalized
-	//（000028）兜底 → repo 层 23505 映射 ErrConflict（409），语义不变
-	relType := req.RelationType
-	if relType == "" {
-		relType = "related"
-	}
-	dup, err := s.ticketRepo.ExistsRelationBetweenTx(ctx, tx, req.SourceTicketID, req.TargetTicketID, relType)
-	if err != nil {
-		return nil, err
-	}
-	if dup {
-		return nil, errcode.ErrConflict
-	}
-	rel := &model.TicketRelation{
-		SourceTicketID: req.SourceTicketID,
-		TargetTicketID: req.TargetTicketID,
-		RelationType:   relType, // 回显规范化值（2026-10-14 契约审计 B2：空入参原样回显致创建响应 "" 与列表 "related" 漂移）
-		CreatedBy:      actorUserID,
-	}
-	if err := s.ticketRepo.CreateRelationTx(ctx, tx, rel); err != nil {
-		return nil, err
-	}
-	return rel, nil
-}
-
-// ListRelations 查询工单关联列表
-func (s *Service) ListRelations(ctx context.Context, ticketID, actorUserID int64) ([]*model.TicketRelation, error) {
-	if err := s.authorizeCheck(ctx, actorUserID, "read", strconv.FormatInt(ticketID, 10)); err != nil {
-		return nil, err
-	}
-	filter, err := s.resolveListFilter(ctx, actorUserID)
-	if err != nil {
-		return nil, err
-	}
-	return s.ticketRepo.ListRelations(ctx, ticketID, filter)
-}
-
 // --- 元数据 ---
-
-// ListTicketTypes 工单类型列表
-func (s *Service) ListTicketTypes(ctx context.Context) ([]*model.TicketType, error) {
-	return s.ticketRepo.ListTicketTypes(ctx)
-}
-
-// ListTicketTypeFields 工单类型字段定义
-func (s *Service) ListTicketTypeFields(ctx context.Context, typeCode string) ([]*model.TicketTypeField, error) {
-	return s.ticketRepo.ListTicketTypeFields(ctx, typeCode)
-}
-
-// ListTicketTemplates 工单模板列表
-func (s *Service) ListTicketTemplates(ctx context.Context) ([]*model.TicketTemplate, error) {
-	return s.ticketRepo.ListTicketTemplates(ctx)
-}
-
-// GetTicketTemplate 按 code 查询工单模板
-func (s *Service) GetTicketTemplate(ctx context.Context, code string) (*model.TicketTemplate, error) {
-	return s.ticketRepo.GetTicketTemplate(ctx, code)
-}
-
-// AuthorizeTicketAttachment L2 面（B5-3）：storage 端点对 ticket 态 purpose
-// 的工单可见性判定（action=update——附件上传/确认/删除同面）。供 handler
-// 编排层结构性注入（TicketAuthorizer 接口），域间零 import。
-func (s *Service) AuthorizeTicketAttachment(ctx context.Context, userID, ticketID int64) error {
-	return s.authorizeCheck(ctx, userID, "update", strconv.FormatInt(ticketID, 10))
-}
-
-// SetFileReadEnforcer wires the live route policy used by attachment lists and downloads.
-func (s *Service) SetFileReadEnforcer(enforcer *casbin.SyncedEnforcer) {
-	s.fileReadEnforcer = enforcer
-}
-
-// AuthorizeTicketFileRead checks the same detail route and ticket as the UI.
-func (s *Service) AuthorizeTicketFileRead(ctx context.Context, userID, ticketID int64) error {
-	roles, err := s.getRoles(ctx, userID)
-	if err != nil {
-		return err
-	}
-	if len(roles) == 0 {
-		return errcode.ErrNoRoles
-	}
-	id := strconv.FormatInt(ticketID, 10)
-	if err := checkLiveRoute(s.fileReadEnforcer, roles, "/api/v1/tickets/"+id, "GET"); err != nil {
-		return err
-	}
-	ctx = context.WithValue(ctx, ticketCommandRolesKey{}, ticketCommandRoles{actor: userID, roles: roles})
-	return s.authorizeCheck(ctx, userID, "read", id)
-}
 
 // buildChanges records requested fields with their values from the committed
 // projection. Custom data changes carry only the field name.

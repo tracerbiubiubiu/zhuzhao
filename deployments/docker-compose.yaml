@@ -266,7 +266,13 @@ services:
     volumes:
       - app_archive:/app/data/archive # 审计 JSONL：容器替换后保留（out_dir 覆盖须同步挂载）
     ports:
-      - "${APP_PORT:-33333}:33333"
+      - "127.0.0.1:${APP_PORT:-33333}:33333"
+    healthcheck:
+      test: ["CMD", "/usr/bin/wget", "-q", "-O", "/dev/null", "http://127.0.0.1:33333/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
     depends_on:
       postgres:
         condition: service_healthy
@@ -295,8 +301,15 @@ services:
       UPSTREAM_APP: app # nginx envsubst——compose 网络服务名
     ports:
       - "${UI_PORT:-48080}:80"
+    healthcheck:
+      test: ["CMD", "/usr/bin/wget", "-q", "-O", "/dev/null", "http://127.0.0.1/index.html"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
     depends_on:
-      - app
+      app:
+        condition: service_healthy
     networks:
       - default
 

@@ -181,3 +181,21 @@ func TestMigration000028_DedupHistoricalDuplicates(t *testing.T) {
 		WHERE schemaname = current_schema() AND indexname = 'uq_ticket_relations_normalized')`).Scan(&idxExists))
 	require.True(t, idxExists, "迁移应重建规范化唯一索引")
 }
+
+func TestExistsRelationBetween_IgnoresDeletedPair(t *testing.T) {
+	ctx := context.Background()
+	repo := repository.NewTicketRepo(testPool)
+	a, b := setupRelationPair(t)
+	rel := &model.TicketRelation{SourceTicketID: a, TargetTicketID: b, RelationType: "related"}
+	require.NoError(t, repo.CreateRelation(ctx, rel))
+	exists, err := repo.ExistsRelationBetween(ctx, b, a, "related")
+	require.NoError(t, err)
+	require.True(t, exists)
+
+	_, err = testPool.Exec(ctx, "UPDATE ticket_relations SET deleted_at = now() WHERE id = $1", rel.ID)
+	require.NoError(t, err)
+	exists, err = repo.ExistsRelationBetween(ctx, b, a, "related")
+	require.NoError(t, err)
+	require.False(t, exists)
+	require.NoError(t, repo.CreateRelation(ctx, rel))
+}

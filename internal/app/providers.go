@@ -2,17 +2,19 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"sync"
+	"time"
 
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	goredis "github.com/redis/go-redis/v9"
-
-	"fmt"
-	"github.com/tracerbiubiubiu/zhuzhao-utils/jwt"
 	"github.com/tracerbiubiubiu/zhuzhao-utils/logger"
 	"github.com/tracerbiubiubiu/zhuzhao-utils/postgres"
 	"github.com/tracerbiubiubiu/zhuzhao-utils/redis"
+
 	"github.com/tracerbiubiubiu/zhuzhao/internal/app/riskworkflow"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/casbin"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/config"
@@ -20,24 +22,15 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao/internal/handler"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/audit"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/b3al"
-	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/jobs"
-	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/resource"
-	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/taskrunner"
-	"github.com/tracerbiubiubiu/zhuzhao/internal/repository"
-	"github.com/tracerbiubiubiu/zhuzhao/internal/service"
-	"time"
-
-	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/datafetcher"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/domainevent"
 	pkgstorage "github.com/tracerbiubiubiu/zhuzhao/internal/pkg/storage"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/threatintel"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/webhook"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/repository"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/router"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/service"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/service/referenceassets"
-	"github.com/tracerbiubiubiu/zhuzhao/internal/service/risk"
-	"github.com/tracerbiubiubiu/zhuzhao/internal/service/riskdispatch"
 	storageservice "github.com/tracerbiubiubiu/zhuzhao/internal/service/storage"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/service/ticket"
 )
@@ -58,13 +51,6 @@ func provideLogger(cfg config.LogConfig) *slog.Logger {
 	// stderr 默认 TEXT，request_id 溯源失效（2026-10-12 复核批发现，496ba4a 后续）。
 	slog.SetDefault(logger)
 	return logger
-}
-
-func provideJWTManager(cfg config.JWTConfig) *jwt.Manager {
-	return jwt.NewManager(jwt.Config{
-		Secret:    cfg.Secret,
-		AccessTTL: cfg.AccessTTL,
-	})
 }
 
 func providePostgres(cfg config.DatabaseConfig) (*pgxpool.Pool, func(), error) {
@@ -107,74 +93,6 @@ func provideRedis(cfg config.RedisConfig) (*goredis.Client, func(), error) {
 // variadic 形参 wire 无法注入，故固定为无参调用。
 func provideRedisScripts(client *goredis.Client) *redis.Scripts {
 	return redis.NewScripts(client)
-}
-
-// providePolicyEvalWriter 判定日志 L2 writer（B11①，03-audit-l2 §2；参数零值走默认）。
-func providePolicyEvalWriter(cfg config.AuditConfig, rdb *goredis.Client,
-	repo *repository.AuditLogRepo, logger *slog.Logger) *audit.PolicyEvalWriter {
-	return audit.NewPolicyEvalWriter(audit.PolicyEvalConfig{
-		BufferSize:    cfg.PolicyEval.BufferSize,
-		BatchSize:     cfg.PolicyEval.BatchSize,
-		FlushInterval: cfg.PolicyEval.FlushInterval,
-		RedisKey:      cfg.PolicyEval.RedisKey,
-	}, rdb, repo, logger)
-}
-
-// provideRegistry 建 Registry 并挂判定埋点（B11①：registry.Authorize 每次判定 →
-// writer.Write 非阻塞入队；SetEvalHook 后注册的资源自动纳入）。
-func provideRegistry(w *audit.PolicyEvalWriter) resource.Registry {
-	reg := resource.NewRegistry()
-	reg.SetEvalHook(func(ctx context.Context, e resource.EvalEntry) {
-		w.Write(audit.PolicyEvalEntry{
-			ActorID:      e.ActorID,
-			ActorRoles:   e.ActorRoles,
-			ResourceType: e.ResourceType,
-			ResourceID:   e.ResourceID,
-			Action:       e.Action,
-			Result:       e.Result,
-			Reason:       e.Reason,
-			TraceID:      e.TraceID,
-		})
-	})
-	return reg
-}
-
-// provideJobsRegistry 预置动作注册表 + 装配期注册内置动作（E-③：audit_archive / B11②）。
-func provideJobsRegistry(repo *repository.AuditLogRepo, cfg config.AuditConfig, logger *slog.Logger) *jobs.Registry {
-	reg := jobs.NewRegistry()
-	reg.Register("audit_archive", service.NewAuditArchiveJob(repo,
-		cfg.Archive.RetentionDays, cfg.Archive.BatchRows, cfg.Archive.OutDir,
-		cfg.Archive.FileRetentionDays, logger),
-		// S4 B4-1：动作元数据（GET /jobs/actions 出站——name/描述；kind/owner_service
-		// 多执行端预留恒 handler/zhuzhao；params_schema 未声明=null 前端降级 JSON 模式）
-		jobs.ActionMeta{
-			Name:         "审计归档",
-			Description:  "按保留期导出审计日志/判定日志到 JSONL 并删行（单批有界，可重入）",
-			Kind:         "handler",
-			OwnerService: "zhuzhao",
-		})
-	return reg
-}
-
-// provideTaskrunnerClient zhuzhao → taskrunner 出站 client（E-④；aksk 签名）。
-// BaseURL 未配置时返回 nil client（服务层方法将返回不可达错误，应用其余功能不受影响）。
-func provideTaskrunnerClient(cfg config.TaskrunnerConfig) *taskrunner.Client {
-	if cfg.BaseURL == "" {
-		return nil
-	}
-	return taskrunner.New(taskrunner.Config{
-		BaseURL: cfg.BaseURL, AK: cfg.AK, SK: []byte(cfg.SK), Timeout: cfg.Timeout,
-	})
-}
-
-// provideTaskrunnerHandler 任务管理端点（E-④；selfBaseURL 供缺省 callback 拼接）。
-func provideTaskrunnerHandler(svc *service.TaskrunnerService, cfg config.TaskrunnerConfig, jobsReg *jobs.Registry) *handler.TaskrunnerHandler {
-	return handler.NewTaskrunnerHandler(svc, cfg.SelfBaseURL, jobsReg)
-}
-
-// provideJobsCallbackService 回调编排服务（E-②；jobs_handler 薄化的分层修复）。
-func provideJobsCallbackService(reg *jobs.Registry, repo *repository.JobSubmissionRepo, logger *slog.Logger) *service.JobsCallbackService {
-	return service.NewJobsCallbackService(reg, repo, logger)
 }
 
 // provideGateway 网关反代注册表（W0b wire 转正）：upstreams 未配置返回
@@ -261,12 +179,9 @@ func provideApp(cfg *config.Config) (*App, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	scripts := provideRedisScripts(client)
 	auditLogRepo := repository.NewAuditLogRepo(pool)
 	auditService := service.NewAuditService(auditLogRepo, userRepo)
-	captchaSvc := service.NewCaptchaService(client, cfg.CaptchaEnabled, parseDuration(cfg.CaptchaTTL))
-	authService := service.NewAuthService(userRepo, manager, client, scripts, auditService, jwtConfig, captchaSvc)
-	authHandler := handler.NewAuthHandler(authService, cfg.Storage.FileCookieSecure)
+	authHandler := provideAuthHandler(cfg, userRepo, manager, client, auditService)
 	roleRepo := repository.NewRoleRepo(pool)
 	orgRepo := repository.NewOrgRepo(pool)
 	orgDelegationService := service.NewOrgDelegationService(pool)
@@ -330,28 +245,7 @@ func provideApp(cfg *config.Config) (*App, func(), error) {
 	ticketService := ticket.NewTicketService(pool, ticketRepo, orgRepo, registry, rbacService, orgDelegationService, storageRepo, storageStore, datafetcher.NewRegistry())
 	ticketService.SetFileReadEnforcer(syncedEnforcer)
 	ticketService.SetPromotionDeploymentID(cfg.Tickets.PromotionDeploymentID)
-	// S3a B3-2：分派规则服务（OnAfterCreate 在 ticketService.Create 内调——
-	// 通过 DispatchService 持有 svc 反向引用；装配期注入）
-	dispatchSvc := ticket.NewDispatchService(repository.NewAssignmentRuleRepo(pool), ticketService, logger)
-	// G2-3 审计修复：SetDispatcher 从未被调用（装配遗漏——dispatcher 恒 nil
-	// 致 OnAfterCreate 静默跳过，自动分派生产不可达；与 R1 同型）
-	ticketService.SetDispatcher(dispatchSvc)
-	// G2-4 审计修复：事件出口注入（修复前全仓无调用——emitEvent NOP 致生产
-	// 全事件静默：inbox 零落库/通知链全哑/post_actions notify 不可达）
-	ticketService.SetEventRegistry(eventRegistry)
-	// S3a B3-3：动作库装配（修复前漏注入——actionReg 恒 nil 致 post_actions
-	// 整链路生产不执行且静默跳过；审计 A1）
-	actionReg := ticket.NewActionRegistry()
-	actionReg.Register(&ticket.NotifyAction{Svc: ticketService}) // 经 Service 事件出口（eventRegistry 在 NewApp 晚于装配——Reg 注入不可达，改持 Svc）
-	actionReg.Register(&ticket.CCAction{Svc: ticketService})
-	actionReg.Register(&ticket.ReassignAction{Svc: ticketService})
-	// G-5：动作失败事件出口接线（修复前全仓零调用——r.emitter 恒 nil，
-	// ops.action_failed 永不派发：动作失败仅 slog.Warn，S6 规则面/inbox 均不可达。
-	// fire-and-forget 同 emitEvent 口径：Background ctx，Dispatch 内部自管生命周期）
-	actionReg.SetEmitter(func(ev domainevent.DomainEvent) {
-		eventRegistry.Dispatch(context.Background(), ev)
-	})
-	ticketService.SetActionRegistry(actionReg)
+	dispatchSvc, actionReg := provideTicketActions(pool, ticketService, logger, eventRegistry)
 	ticketHandler := handler.NewTicketHandler(ticketService, auditService, dispatchSvc)
 	ticketPeopleHandler := handler.NewTicketPeopleHandler(ticket.NewPeopleService(ticketService, syncedEnforcer, repository.NewTicketPeopleRepo(pool)))
 	storageAuth := ticket.NewRiskWorkflowAttachmentCommand(ticketService, cfg.RiskRemediationEnabled)
@@ -450,38 +344,13 @@ func provideApp(cfg *config.Config) (*App, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	// Phase 6 B2 第 6 项（D08/D09）风险登记与核实域（写主 service/risk；
-	// L1 经 000089 菜单绑定，L2/L3 与 C04 守卫在域内）
-	dispatchTickets := riskDispatchTicketPorts{service: ticketService, repo: ticketRepo, pool: pool, reminder: riskRecorder, remediation: cfg.RiskRemediationEnabled}
-	riskService := risk.NewServiceWithTicketViews(pool, logger, dispatchTickets)
-	riskAssetDirectory, err := cfg.RiskAssetDirectory.Client()
+	riskDomain, err := provideRisk(cfg, pool, logger, ticketService, ticketRepo, storageStore, riskRecorder)
 	if err != nil {
 		cleanup3()
 		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
-	riskHandler := handler.NewRiskHandler(riskService, riskAssetDirectory)
-	riskDispatch := riskdispatch.NewDispatcher(riskdispatch.DispatcherDeps{
-		DB: pool, Tx: riskService, Authorizer: riskService, Facts: riskService, Commit: riskService,
-		Tickets: dispatchTickets, TicketViews: dispatchTickets, Owners: riskDispatchOwnerDirectory{},
-		Definitions: dispatchTickets,
-	})
-	var assignment *riskworkflow.AssignmentService
-	if riskRecorder != nil {
-		assignment = riskworkflow.NewAssignmentService(pool, ticketService, riskworkflow.AssignmentDependencies{
-			Clock: time.Now, RecordAssignment: riskRecorder.RecordConfiguredAssignment, RecordAcceptance: riskRecorder.RecordConfiguredAcceptance,
-		})
-	}
-	riskWorkflow := riskWorkflowPorts{
-		ReceiptService: riskworkflow.NewReceiptService(pool, ticketService),
-		pool:           pool, tickets: ticketService, storage: storageStore, enabled: cfg.RiskRemediationEnabled,
-		assignment: assignment,
-		reviewNotice: func(ctx context.Context, tx pgx.Tx, notice riskworkflow.ReviewNotice) error {
-			return service.RecordReviewNotice(ctx, tx, pool, repository.MessageDeliverySource(notice), mockCfg.Profile)
-		},
-	}
-	riskWorkflowHandler := handler.NewRiskWorkflowHandler(riskWorkflow)
 	deps := router.Deps{
 		MessageDeliveryHandler: handler.NewMessageDeliveryHandler(service.NewMessageDeliveryService(pool, receiptCheck, mockCfg.Profile), mockCfg.CallbackAK, mockCfg.CallbackSK),
 		B3Handler:              b3Handler,
@@ -528,10 +397,10 @@ func provideApp(cfg *config.Config) (*App, func(), error) {
 		TrustedProxies:      v,
 		CORSOrigins:         cfg.CORS.AllowOrigins,
 		StorageReady:        storageReady,
-		RiskHandler:         riskHandler,
-		RiskDispatchHandler: handler.NewRiskDispatchHandler(riskDispatch, riskDispatchDeptRead{pool: pool, tickets: ticketService}, riskWorkflow.canWrite),
+		RiskHandler:         riskDomain.handler,
+		RiskDispatchHandler: riskDomain.dispatch,
 		RiskIngest:          cfg.RiskIngest,
-		RiskWorkflowHandler: riskWorkflowHandler,
+		RiskWorkflowHandler: riskDomain.workflow,
 	}
 	if referencePeer != nil {
 		deps.ReferenceAssetsHandler = handler.NewReferenceAssetsHandler(
@@ -542,28 +411,7 @@ func provideApp(cfg *config.Config) (*App, func(), error) {
 	// P4-8：panic 聚合+运行时对账。engineRef 前置声明——闭包运行时取（engine 由
 	// router.New(deps) 在下方构造后回填）
 	var engineRef *gin.Engine
-	panicRepo := repository.NewPanicRepo(pool)
-	opsHandler := handler.NewOpsHandler(
-		func(ctx context.Context, page, pageSize int) (any, int64, error) {
-			return panicRepo.List(ctx, page, pageSize) // 适配桥（app 层可引 repo 具体类型）
-		}, func(ctx context.Context) []string {
-			bound, err := router.LoadBoundAPIs(ctx, pool)
-			if err != nil {
-				return []string{"[error] 绑定集查询失败: " + err.Error()}
-			}
-			var prefixes []string
-			if gatewayRegistry != nil {
-				prefixes = gatewayRegistry.Prefixes
-			}
-			gaps := router.AuditRouteCatalog(engineRef.Routes(), bound, prefixes)
-			out := make([]string, 0, len(gaps))
-			for _, g := range gaps {
-				out = append(out, g.String())
-			}
-			return out
-		})
-	deps.OpsHandler = opsHandler
-	deps.PanicSink = panicRepo
+	deps.OpsHandler, deps.PanicSink = provideOpsHandler(pool, gatewayRegistry, func() gin.RoutesInfo { return engineRef.Routes() })
 
 	// go-redis defaults to socket timeouts independent of the request context.
 	// Keep readiness on a small deadline-aware pool with the same connection settings.
@@ -588,7 +436,7 @@ func provideApp(cfg *config.Config) (*App, func(), error) {
 	app.riskReminder = riskCron
 	if cfg.RiskIngest.Enabled {
 		const jobName = "risk_intake_recovery"
-		worker := riskIntakeRecovery{service: riskService, sourceRef: cfg.RiskIngest.SourceRef}
+		worker := riskIntakeRecovery{service: riskDomain.service, sourceRef: cfg.RiskIngest.SourceRef}
 		app.riskIntake = service.NewCronScheduler(pool, jobName, worker, 5*time.Second, logger)
 		cronRegistry.Register(jobName, app.riskIntake)
 	}
@@ -670,4 +518,31 @@ func intelTTLFromConfig(raw map[string]string, logger *slog.Logger) map[string]t
 		ttl[k] = d
 	}
 	return ttl
+}
+
+func provideTicketActions(pool *pgxpool.Pool, ticketService *ticket.Service, logger *slog.Logger,
+	eventRegistry *domainevent.HookRegistry) (*ticket.DispatchService, *ticket.ActionRegistry) {
+	// S3a B3-2：分派规则服务（OnAfterCreate 在 ticketService.Create 内调——
+	// 通过 DispatchService 持有 svc 反向引用；装配期注入）
+	dispatchSvc := ticket.NewDispatchService(repository.NewAssignmentRuleRepo(pool), ticketService, logger)
+	// G2-3 审计修复：SetDispatcher 从未被调用（装配遗漏——dispatcher 恒 nil
+	// 致 OnAfterCreate 静默跳过，自动分派生产不可达；与 R1 同型）
+	ticketService.SetDispatcher(dispatchSvc)
+	// G2-4 审计修复：事件出口注入（修复前全仓无调用——emitEvent NOP 致生产
+	// 全事件静默：inbox 零落库/通知链全哑/post_actions notify 不可达）
+	ticketService.SetEventRegistry(eventRegistry)
+	// S3a B3-3：动作库装配（修复前漏注入——actionReg 恒 nil 致 post_actions
+	// 整链路生产不执行且静默跳过；审计 A1）
+	actionReg := ticket.NewActionRegistry()
+	actionReg.Register(&ticket.NotifyAction{Svc: ticketService}) // 经 Service 事件出口（eventRegistry 在 NewApp 晚于装配——Reg 注入不可达，改持 Svc）
+	actionReg.Register(&ticket.CCAction{Svc: ticketService})
+	actionReg.Register(&ticket.ReassignAction{Svc: ticketService})
+	// G-5：动作失败事件出口接线（修复前全仓零调用——r.emitter 恒 nil，
+	// ops.action_failed 永不派发：动作失败仅 slog.Warn，S6 规则面/inbox 均不可达。
+	// fire-and-forget 同 emitEvent 口径：Background ctx，Dispatch 内部自管生命周期）
+	actionReg.SetEmitter(func(ev domainevent.DomainEvent) {
+		eventRegistry.Dispatch(context.Background(), ev)
+	})
+	ticketService.SetActionRegistry(actionReg)
+	return dispatchSvc, actionReg
 }

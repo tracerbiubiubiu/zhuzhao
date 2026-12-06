@@ -44,7 +44,7 @@ L1 将有效角色与 HTTP 方法、当前路由交给 Casbin。L2 将对象范�
 | SelfService GET/POST me/notification-optouts；GET ticket-types/:code/fields/variables | 偏好绑定本人；变量字典提供类型字段供模板编辑。[偏好](../../internal/service/notification_pref_service.go) · [模板](../../internal/service/message_template_service.go) |
 | SelfService POST storage/presign/upload、storage/avatar/bind、tickets/attachments/confirm、tickets/attachments/delete；GET tickets/:id/attachments | 校验对象用途、创建者和绑定；票据关联写重验办理权限，列表重验票据读资格。[存储模块](../modules/storage.md) |
 | SelfService 下 orgs 的 POST delete、members、members/role、members/scope、members/delete、roles/bind、roles/delete、owners；GET members/list、roles/list | 服务逐动作核当前组织、成员或角色、委托或全局管理资格，限制可授出的角色和范围。[组织实现](../../internal/service/org_service.go) |
-| GET files/*key | ① FileAuth 取 header 或限定文件会话 cookie，接 JWT/PAT、DB 账号态与限流。② 工单对象要求当前角色获准 GET 详情且能读该票。③ 按 confirmed、purpose、绑定及风险证据资格筛选；所有鉴权先于 ETag/304，实际读对象使用确认时的 ETag。头像和建单草稿分别走登录态、创建人专属规则。[读授权](../../internal/service/ticket/service.go) · [下载实现](../../internal/service/storage/service.go) |
+| GET files/*key | ① FileAuth 取 header 或限定文件会话 cookie，接 JWT/PAT、DB 账号态与限流。② 工单对象要求当前角色获准 GET 详情且能读该票。③ 按 confirmed、purpose、绑定及风险证据资格筛选；所有鉴权先于 ETag/304，实际读对象使用确认时的 ETag。头像和建单草稿分别走登录态、创建人专属规则。[读授权](../../internal/service/ticket/ticket_authz.go) · [下载实现](../../internal/service/storage/service.go) |
 
 流式导出单独装配 Casbin 和资源过滤；网关反代也经 JWT、Casbin 和签名归因。目录对账对网关前缀的特殊处理只决定哪些路由可在本仓枚举。
 

@@ -69,12 +69,13 @@ out "  扩展：${EXTS:-（无）}"
 # ── 4. 路由清单（按模块分组，这是“系统能干什么”的直接答案） ────────
 hr
 out "【4】路由清单"
-ROUTE_TOTAL=$(grep -coE '(GET|POST|PUT|DELETE|PATCH)\("' internal/router/router.go 2>/dev/null || echo 0)
+route_sources=(internal/router/router.go internal/router/routes_{iam,ops,ticket,risk}.go)
+ROUTE_TOTAL=$(cat "${route_sources[@]}" | grep -cE '(GET|POST|PUT|DELETE|PATCH)\("' || true)
 out "  共 ${ROUTE_TOTAL} 条。缩进=Group 嵌套层级，可直观看清模块边界；"
-out "  完整 URL = 从最近的 Group(\"...\") 前缀往下拼（此处保留源码缩进，避免解析失真）。"
+out "  业务域辅助函数沿用传入的 biz 或 selfService 路由组。"
 out ""
 # 提取 Group / 路由行，保留 tab 缩进（2 空格/tab），零解析风险。
-grep -nE 'Group\("|(GET|POST|PUT|DELETE|PATCH)\("' internal/router/router.go 2>/dev/null \
+cat "${route_sources[@]}" | grep -nE '^func mount.*Routes\(|Group\("|(GET|POST|PUT|DELETE|PATCH)\("' \
   | sed -E 's/^([0-9]+):\t*/  /; s/\t/  /g' \
   | sed -E 's/^([ ]*)([0-9]+)[ ]*/\1/' >> "$BUF"
 
