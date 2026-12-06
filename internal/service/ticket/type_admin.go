@@ -1,7 +1,7 @@
 package ticket
 
 // IW3/BK-18：工单类型/字段/模板管理（写侧服务层）
-// SSOT: docs/phase2/00 §9 BK-18、docs/phase3/12-frontend §2
+// 类型配置与工单规则见 docs/modules/ticket.md。
 
 import (
 	"context"

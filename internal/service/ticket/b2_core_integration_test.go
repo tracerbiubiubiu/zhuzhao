@@ -3,7 +3,7 @@
 package ticket
 
 // 2b-core（Step 4，M2b-core）集成测试：策略 B 实体透明读机制。
-// SSOT: docs/phase2/09-ticket.md §5.2 / §5.2.1。
+// 工单对象范围与读策略见 docs/architecture/security-architecture.md。
 // 覆盖：同部门同事透明读（D11 机制）/ 跨子树隔离 / RK-11 update 收窄 /
 // BK-1 内部备注读过滤 / ticket_visibility 列生效 / 锚点精确性（父组织工单不可见）。
 // R9/R10（vg_a/vg_b 虚拟组兄弟）需 Step 5 虚拟组（000012）后在 M2b 验收补齐。

@@ -2,7 +2,7 @@
 
 日期：2026-11-12。本文是现行路线的补研究，不是实现完成或生产验收。唯一包/依赖/粗估仍见[总账](planning-backlog.md)；本次没有修改总账或控制台。完整原行、来源hash、证据和子窗口见[机器索引](legacy-trigger-disposition.json)。
 
-后续集成已将T045纠正到U02/U06、T033分到D13/D14、T083明确到U01/U02/D10/U06；T065既有五包关联保留。上面“本次没有修改总账”指本份独立补研的写入边界，当前范围/复估以[新版执行排期](execution-schedule.md)与[集成报告](../review/reports/near-term-research-and-schedule-2026-11-12.md)为准，不据下文“建议root同步”推断尚未处理。
+后续集成已将T045纠正到U02/U06、T033分到D13/D14、T083明确到U01/U02/D10/U06；T065既有五包关联保留。上面“本次没有修改总账”指本份独立补研的写入边界，当前范围/复估以[新版执行排期](execution-schedule.md)与[集成报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/near-term-research-and-schedule-2026-11-12.md)为准，不据下文“建议root同步”推断尚未处理。
 
 ## 来源与裁定口径
 
@@ -49,7 +49,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.1 引擎演进类 / 升级链; 已被 B0-4 条件路由吞并
 - 理由：原文已说明升级链被条件路由吞并，继续独立立项会重复估算和重复执行；退出的是旧独立项，不是升级业务效果。
 - 当前条件：与P6-T005/P6-T020合并，由D16/D17声明哪些是本地超期路由、哪些是专业SOAR执行。
-- 现存证据：[project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开; [platform-evolution.md](../design/platform-evolution.md) / §1/2/4/5/7：专业写主、可靠交接和按窗口冻结; [s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
+- 现存证据：[project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开; [platform-evolution.md](../design/platform-evolution.md) / §1/2/4/5/7：专业写主、可靠交接和按窗口冻结; [s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
 - 承接与窗口：D16 (本波开工前; P6.3)
 - 支持/决策关联：D17；不是本源新增独立交付，不重复计价。
 - 去重：业务效果显式归入 **P6-T005**，本行仅退出重复立项。
@@ -60,7 +60,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.1 引擎演进类 / 表单条件显隐; ~~「选 A 才填 B」联动诉求~~ **✅ 已随 S1 B1-6 交付销账（2026-10-28 核对）**
 - 理由：旧“选A才填B”能力已记录交付；当前目标是防前后端漂移，不应把已存在visible_when重建。
 - 当前条件：关闭旧基础能力新建待办，回归保留；全文法服务端预览/复杂条件能力按P6-T085继续建设。
-- 现存证据：[business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §6：schema求值、约束与Query/prefill; [frontend-redesign.md](../../../zhuzhao-ui/docs/design/frontend-redesign.md) / FE-PRE-01–11：实际静态问题/代表方案/全站未实测限制; [s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
+- 现存证据：[business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §6：schema求值、约束与Query/prefill; [frontend-redesign.md](../../../zhuzhao-ui/docs/design/frontend-redesign.md) / FE-PRE-01–11：实际静态问题/代表方案/全站未实测限制; [s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
 - 承接与窗口：D04 (本波开工前; P6.1)
 - 出口与未决：已存在显隐/G2不退化；复杂表达式与提交同源，不能因关闭本行同步关闭085。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
 
@@ -417,7 +417,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.2 phase6 域类 / C-6 图数上限收紧本体; 磁盘水位信号亮起（观测面已建：gauge+阈值 cron）
 - 理由：水位触发技术上合理且观测面已有，但阈值没配置时不能等一个永不亮的信号；图数不等于存储字节。
 - 当前条件：E02/P6.3固定核图数/对象大小/容量与阈值配置，P7决定维持现限额或收紧；所有者已定观测不需重拍。
-- 现存证据：[s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [app.go](../../internal/app/app.go) / NewApp：ticket.notify/ops.notify与InboxService.SetEventRegistry；storage_usage_sample/notify_volume_check; [05-s5-object-storage-richmedia.md](../phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同
+- 现存证据：[s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [app.go](../../internal/app/app.go) / NewApp：ticket.notify/ops.notify与InboxService.SetEventRegistry；storage_usage_sample/notify_volume_check; [05-s5-object-storage-richmedia.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同
 - 承接与窗口：E02 (P6.3出口; P7)
 - 支持/决策关联：G05；不是本源新增独立交付，不重复计价。
 - 出口与未决：当前storage_usage_sample绝对值/未配容量可解释，逼近阈值有合成告警；收紧不误删存量引用。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -427,7 +427,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.2 phase6 域类 / C-16 节流廉价预判本体; 通知量级异常信号（ok/dead 计数+量级 cron 已建）
 - 理由：发送计数可发现“成功的骚扰”，但廉价预判是否必要应按真实热点路径测量，不能只等用户投诉或dead。
 - 当前条件：D11先定义发送预算/幂等/偏好/节流顺序及WARN独立通道，固定在开工验入口成本与压测。
-- 现存证据：[s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [app.go](../../internal/app/app.go) / NewApp：ticket.notify/ops.notify与InboxService.SetEventRegistry；storage_usage_sample/notify_volume_check; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置
+- 现存证据：[s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [app.go](../../internal/app/app.go) / NewApp：ticket.notify/ops.notify与InboxService.SetEventRegistry；storage_usage_sample/notify_volume_check; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置
 - 承接与窗口：D11 (本波开工前; P6.3)
 - 支持/决策关联：G04；不是本源新增独立交付，不重复计价。
 - 出口与未决：大量成功消息也触发观测；不能预判错拦合法新版本，unknown和已发送receipt不被重置。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -565,7 +565,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.3 通知与渠道类 / 件 13 邮件 SMTP adapter; 外部人员/无钉钉用户到达诉求
 - 理由：外部无钉钉用户的到达需求有效，但渠道应先经企业UIP/消息供给；不必立即再写SMTP直连。
 - 当前条件：E01/P6.1列邮件供给/身份/收件范围，P7真实子包；缺供给才比较已有ChannelSender的有限SMTP adapter。
-- 现存证据：[s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开
+- 现存证据：[s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开
 - 承接与窗口：E01 (P6.1出口起逐项核契约，P7出口首次真实验证复核; P7)
 - 支持/决策关联：D11；不是本源新增独立交付，不重复计价。
 - 出口与未决：桩与real分别验，错误收件/HTML转义/重试/unknown/回执；未接真实邮件不能称到达完成。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -594,7 +594,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.3 通知与渠道类 / UIP 真实发送; UIP 契约到手
 - 理由：真实UIP契约是认证/消息体/delivery/receipt的必要条件，当前生产fail-fast不能当真实已发送。
 - 当前条件：E01从P6.1分provider合同与子交付，D11先mock/contract，P7单条真实通道纵切。
-- 现存证据：[s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开
+- 现存证据：[s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开
 - 承接与窗口：E01 (P6.1出口起逐项核契约，P7出口首次真实验证复核; P7)
 - 支持/决策关联：D11；不是本源新增独立交付，不重复计价。
 - 出口与未决：非2xx/超时未知/重复/收据/节流、身份和数据范围真实验；供给不到仍明确待验与复核，不自动取消。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -614,7 +614,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.3 通知与渠道类 / D-1 delivery 字段定形; UIP 契约
 - 理由：delivery应由提供方合同定形，但当前channel/delivery两层语义已成文，不应再次重命名所有旧配置。
 - 当前条件：E01核偏好层delivery与adapter channel映射、可用枚举/兼容默认；未知通道不静默发送。
-- 现存证据：[s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开
+- 现存证据：[s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开
 - 承接与窗口：E01 (P6.1出口起逐项核契约，P7出口首次真实验证复核; P7)
 - 支持/决策关联：D11；不是本源新增独立交付，不重复计价。
 - 出口与未决：旧合法配置语义保留，未知/停用delivery拒绝或明确降级；日志记录实际渠道/返回收据而非模型推测。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -624,7 +624,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.3 通知与渠道类 / 通知双路径收敛; B6-7 既定
 - 理由：B6-7双路径收敛在文档已记录关闭，当前TicketNotifyHook为MessageDispatcher薄壳且app挂ticket/ops；不重开旧直调方案。
 - 当前条件：退出旧“再收敛”新建待办，保留同链回归；可靠投递/偏好/应发实发对账仍由D11/R01独立处理。
-- 现存证据：[notify_hook.go](../../internal/service/ticket/notify_hook.go) / TicketNotifyHook为MessageDispatcher薄壳；不等于已可靠投递; [app.go](../../internal/app/app.go) / NewApp：ticket.notify/ops.notify与InboxService.SetEventRegistry；storage_usage_sample/notify_volume_check; [s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
+- 现存证据：[notify_hook.go](../../internal/service/ticket/notify_hook.go) / TicketNotifyHook为MessageDispatcher薄壳；不等于已可靠投递; [app.go](../../internal/app/app.go) / NewApp：ticket.notify/ops.notify与InboxService.SetEventRegistry；storage_usage_sample/notify_volume_check; [s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
 - 承接与窗口：D11 (本波开工前; P6.3)
 - 支持/决策关联：R01；不是本源新增独立交付，不重复计价。
 - 出口与未决：事件入口覆盖同渲染发送日志链，旧on_complete直send不复活；静态链存在不冒称故障重放已通过。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -646,7 +646,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / 通知事件元数据读取; 新事件域接入或需消除手维护词表
 - 理由：元数据端点与字段字典/visible-fields不同；旧“新域接入”可促成价值但当前手维护确有漂移成本。
 - 当前条件：D11先一个受权只读事件目录，生成或复用后端validEventActions并带域/版本/可用变量；UI不另造词表。
-- 现存证据：[message_admin_service.go](../../internal/service/message_admin_service.go) / validEventActions；UI手词表与已存在守卫不是元数据读端点; [s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置
+- 现存证据：[message_admin_service.go](../../internal/service/message_admin_service.go) / validEventActions；UI手词表与已存在守卫不是元数据读端点; [s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置
 - 承接与窗口：D11 (本波开工前; P6.3)
 - 支持/决策关联：G06；不是本源新增独立交付，不重复计价。
 - 出口与未决：后端未知键拒绝，目录与路由/渲染词表差异有守卫；不能返回私有配置或给目录读取者执行权。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -685,7 +685,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / B-10 message_log GIN; 工单量级/首源
 - 理由：GIN是查询优化实现选项，工单量级/首源不是足够建索引依据；索引有写放大与迁移成本。
 - 当前条件：D11在首消息日志查询合同里列实际谓词/数据分布，G04用EXPLAIN和延迟样本判断GIN、普通索引或维持现状。
-- 现存证据：[s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [engineering-execution-design.md](../design/engineering-execution-design.md) / G03/G04/G06/C01–C05：当前差距、失败反例与固定出口; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置
+- 现存证据：[s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [engineering-execution-design.md](../design/engineering-execution-design.md) / G03/G04/G06/C01–C05：当前差距、失败反例与固定出口; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置
 - 承接与窗口：D11 (本波开工前; P6.3)
 - 支持/决策关联：G04；不是本源新增独立交付，不重复计价。
 - 出口与未决：非法/慢查询预算、索引前后查询/写成本与回滚可核；不以“无量级”永久不复核。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -695,7 +695,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / B-9 内嵌图回收; 触发
 - 理由：引用GC只在证明最后一个引用移除后才可删，不能单靠存储水位；用户已确认移除字段不自动删对象。
 - 当前条件：E02/P6.3先盘存量孤儿和用途/引用集，P7决定保留保守GC或有限reconciler，复用C02锁条件。
-- 现存证据：[engineering-execution-design.md](../design/engineering-execution-design.md) / C02：字段/正文/显式附件引用、用途/归属/GC与删除保护; [05-s5-object-storage-richmedia.md](../phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同; [s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
+- 现存证据：[engineering-execution-design.md](../design/engineering-execution-design.md) / C02：字段/正文/显式附件引用、用途/归属/GC与删除保护; [05-s5-object-storage-richmedia.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同; [s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
 - 承接与窗口：E02 (P6.3出口; P7)
 - 支持/决策关联：C02；不是本源新增独立交付，不重复计价。
 - 出口与未决：并发绑定/正文与字段多引用/上传成功未提交/回收失败，绝不误删已绑定对象；观察不等于enforce。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -723,7 +723,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / G-4 sla_due_at Close 刻; Close/Assign 收敛批
 - 理由：Close/Assign收敛是合理工程机会，但SLA入态属于所有写入口不变量，不应依赖未来收敛才修。
 - 当前条件：D02复用统一入态核覆盖Transition/Close/Assign/创建/转办撤回；实施前核当前分支，不照旧G4文字认定全部仍缺。
-- 现存证据：[service.go](../../internal/service/ticket/service.go) / Service.Close/assignAuthorized；当前Close/Assign与Transition入态分支须逐个核; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §4：转换采集/资格/capabilities/首页责任投影; [s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
+- 现存证据：[service.go](../../internal/service/ticket/service.go) / Service.Close/assignAuthorized；当前Close/Assign与Transition入态分支须逐个核; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §4：转换采集/资格/capabilities/首页责任投影; [s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
 - 承接与窗口：D02 (本波开工前; P6.1)
 - 出口与未决：配置有/无SLA与终态清理、并发状态变化、失败回滚，同一入态deadline/水位一致。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
 
@@ -741,7 +741,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / G-10 message_log 表形态; 二期表形态批
 - 理由：“二期表形态/登记不修”缺退出条件，biz_id类型/dead状态/retry_count须按真实消费者区分，不能机械照旧DDL重做。
 - 当前条件：D11入口清点当前message_log字段、死信回执/查询需要与D12结果关系，选择保留、加字段或投影并说明兼容。
-- 现存证据：[s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置; [cross-repo-execution-contract.md](../design/cross-repo-execution-contract.md) / C03/R01：提交、效果收据/意图、reassign三类成功含义
+- 现存证据：[s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置; [cross-repo-execution-contract.md](../design/cross-repo-execution-contract.md) / C03/R01：提交、效果收据/意图、reassign三类成功含义
 - 承接与窗口：D11 (本波开工前; P6.3)
 - 支持/决策关联：D12；不是本源新增独立交付，不重复计价。
 - 出口与未决：旧日志可读、未知业务ID/string、失败归因与重试次数可核，不把展示缺列自动判业务丢失。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -751,7 +751,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / G-12 UI随手批; 已由后续B20等复验关闭，按债台账逐项核范围
 - 理由：G12已由B20固定候选修复回报关闭，当前附件已有原位失败/重试；旧0.5天待办不应复活。
 - 当前条件：退出旧一次性UI修复批，G04/U07保旧负例；本次全站视觉/交互改造范围仍由U06。
-- 现存证据：[zhuzhao-ecosystem-audit-b20-ui-feedback-2026-11-07.md](../review/reports/zhuzhao-ecosystem-audit-b20-ui-feedback-2026-11-07.md) / 固定候选UI反馈与红绿反证；不冒称本次运行; [frontend-redesign.md](../../../zhuzhao-ui/docs/design/frontend-redesign.md) / FE-PRE-01–11：实际静态问题/代表方案/全站未实测限制
+- 现存证据：[zhuzhao-ecosystem-audit-b20-ui-feedback-2026-11-07.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/zhuzhao-ecosystem-audit-b20-ui-feedback-2026-11-07.md) / 固定候选UI反馈与红绿反证；不冒称本次运行; [frontend-redesign.md](../../../zhuzhao-ui/docs/design/frontend-redesign.md) / FE-PRE-01–11：实际静态问题/代表方案/全站未实测限制
 - 承接与窗口：G04 (本波开工前; P6.1)
 - 支持/决策关联：U07；不是本源新增独立交付，不重复计价。
 - 出口与未决：保留原红→绿/准确SHA范围；新回归重现才建新缺陷，不借此宣称所有新设计验收通过。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -761,7 +761,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / G-14 FieldImpact软提示; 已由B26代码复验关闭
 - 理由：G14已有B26报告和softFieldWarnings分支；关闭的是旧软提示缺口，不是停用字典/硬删公式所有情形。
 - 当前条件：退出原15min重复开发，G04保radio/字典切换/空集合回归；字典硬删与新快照预检另在D01/D04处理。
-- 现存证据：[zhuzhao-ecosystem-audit-b26-field-warnings-2026-11-07.md](../review/reports/zhuzhao-ecosystem-audit-b26-field-warnings-2026-11-07.md) / 固定候选FieldImpact范围与剩余限制；不冒称本次运行; [type_admin.go](../../internal/service/ticket/type_admin.go) / ReplaceTicketTypeFields/softFieldWarnings；当前代码已有radio/选项/dict相关分支; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §3：发布/实例钉版/预检/同名最小迁版
+- 现存证据：[zhuzhao-ecosystem-audit-b26-field-warnings-2026-11-07.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/zhuzhao-ecosystem-audit-b26-field-warnings-2026-11-07.md) / 固定候选FieldImpact范围与剩余限制；不冒称本次运行; [type_admin.go](../../internal/service/ticket/type_admin.go) / ReplaceTicketTypeFields/softFieldWarnings；当前代码已有radio/选项/dict相关分支; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §3：发布/实例钉版/预检/同名最小迁版
 - 承接与窗口：G04 (本波开工前; P6.1)
 - 支持/决策关联：D04；不是本源新增独立交付，不重复计价。
 - 出口与未决：不将软提示改硬锁，不要求无历史快照时编旧值；未覆盖外部字典变更明确留白。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -781,7 +781,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / 存储第二 driver + 上传三重校验; 附件 2b-ext 开工
 - 理由：第二driver是兼容/供给选择，上传三重校验是正确性约束，二者不应以“附件扩期开工”绑一起。
 - 当前条件：C02先保用途/对象/引用写校验；E02/P6.3评S3兼容路径/当前SDK问题，P7只为真实不兼容交有限替代。
-- 现存证据：[engineering-execution-design.md](../design/engineering-execution-design.md) / C02：字段/正文/显式附件引用、用途/归属/GC与删除保护; [05-s5-object-storage-richmedia.md](../phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开
+- 现存证据：[engineering-execution-design.md](../design/engineering-execution-design.md) / C02：字段/正文/显式附件引用、用途/归属/GC与删除保护; [05-s5-object-storage-richmedia.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开
 - 承接与窗口：E02 (P6.3出口; P7)
 - 支持/决策关联：C02；不是本源新增独立交付，不重复计价。
 - 出口与未决：签名上传/HEAD/类型/大小/confirm/下载/GC跨驱动合同；未证不兼容保当前SDK，不能把暂缓driver等于暂缓校验。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -791,7 +791,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / C-14 cookie Secure; 生产 HTTPS 网关前置
 - 理由：HTTPS场景Secure属性是生产安全准入，不能只写“前置已到才看”；开发HTTP默认false不自动是生产漏洞。
 - 当前条件：E09/P6.3列所选网关/HTTPS拓扑、可信代理/域/path与Cookie终态，首次生产前验证；release应有配置检查。
-- 现存证据：[file_cookie_secure_template_test.go](../../internal/config/file_cookie_secure_template_test.go) / TestLoad_FileCookieSecureTemplates：当前字段可配置且模板默认false；不证明部署HTTPS终态; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开; [05-s5-object-storage-richmedia.md](../phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同
+- 现存证据：[file_cookie_secure_template_test.go](../../internal/config/file_cookie_secure_template_test.go) / TestLoad_FileCookieSecureTemplates：当前字段可配置且模板默认false；不证明部署HTTPS终态; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开; [05-s5-object-storage-richmedia.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同
 - 承接与窗口：E09 (P6.3出口建立缺口，P7出口复核; P7)
 - 支持/决策关联：C05；不是本源新增独立交付，不重复计价。
 - 出口与未决：真实HTTPS图片/下载/登录会话与Secure、SameSite/Path检查；HTTP开发样本单列，不把模板test当部署已安全。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -811,7 +811,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / 品牌 logo 上传（设置页「品牌」区）; **所有者已明示（2026-10-30 问询「logo 是否支持设置上传」）**，排窗=phase6 主线间隙独立管理面小批，不进 Week 0 已拍范围
 - 理由：品牌上传是明确管理需求，不应借“主线间隙”无限等待；匿名读入口是新安全面，要独立定purpose/缓存/范围。
 - 当前条件：U06/P6.3冻结brand_logo管理与默认恢复，匿名只读必要品牌资产；favicon为独立候选不暗批。
-- 现存证据：[frontend-implementation-contract.md](../../../zhuzhao-ui/docs/design/frontend-implementation-contract.md) / 组件合同、六类工作区、全站映射、已确认UX01/02/03、跨阶段旅程; [05-s5-object-storage-richmedia.md](../phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同; [engineering-execution-design.md](../design/engineering-execution-design.md) / C02：字段/正文/显式附件引用、用途/归属/GC与删除保护
+- 现存证据：[frontend-implementation-contract.md](../../../zhuzhao-ui/docs/design/frontend-implementation-contract.md) / 组件合同、六类工作区、全站映射、已确认UX01/02/03、跨阶段旅程; [05-s5-object-storage-richmedia.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同; [engineering-execution-design.md](../design/engineering-execution-design.md) / C02：字段/正文/显式附件引用、用途/归属/GC与删除保护
 - 承接与窗口：U06 (本波开工前; P6.3)
 - 出口与未决：恶意MIME/大小/尺寸/未confirm对象/缓存破除/恢复默认；登录未认证读不泄露配置或任意对象。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
 
@@ -864,7 +864,7 @@
 
 **P6-T087 · 沙箱持续回归与 expr-lang 引用守卫（F1/F4） — 改写**
 
-- 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / 沙箱持续回归与 expr-lang 引用守卫（F1/F4）; **phase5 走查问询实证（2026-11-10，[12 号 §5.2 F1/F4](../phase5/12-scenarios-and-tests.md)）**：所测探针和源码核对表明当前仅 `internal/pkg/exprcalc` 一处引用 expr 库且无守卫；phase6 流程条件/自动化规则/R3 预填任一开工前落
+- 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / 沙箱持续回归与 expr-lang 引用守卫（F1/F4）; **phase5 走查问询实证（2026-11-10，[12 号 §5.2 F1/F4](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/12-scenarios-and-tests.md)）**：所测探针和源码核对表明当前仅 `internal/pkg/exprcalc` 一处引用 expr 库且无守卫；phase6 流程条件/自动化规则/R3 预填任一开工前落
 - 理由：沙箱既有正反例应持续守卫，不应到首外部源才防绕过统一入口；但现有单一引用不证明未来不漂移。
 - 当前条件：C01/G04在表达式新增消费者前固定AST/输入隔离和依赖边界检查，用应拒绝例证明守卫生效。
 - 现存证据：[engineering-execution-design.md](../design/engineering-execution-design.md) / C01：AST角色/作用域与输入隔离、旧配置扫描; [engineering-execution-design.md](../design/engineering-execution-design.md) / G03/G04/G06/C01–C05：当前差距、失败反例与固定出口
@@ -952,7 +952,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / 存储 MIME 默认与运行时配置（F22）; Phase6 重规划时核对当前开发 KV 与出厂默认的差异
 - 理由：开发KV扩充不能当出厂支持；MIME支持需真实格式与内容检测，不是把所有扩展名加入默认白名单。
 - 当前条件：E02/P6.3核当前默认/运行覆盖/字段白名单/图像与附件用途，P7选择明确支持矩阵和文案。
-- 现存证据：[engineering-execution-design.md](../design/engineering-execution-design.md) / C02：字段/正文/显式附件引用、用途/归属/GC与删除保护; [05-s5-object-storage-richmedia.md](../phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同; [s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
+- 现存证据：[engineering-execution-design.md](../design/engineering-execution-design.md) / C02：字段/正文/显式附件引用、用途/归属/GC与删除保护; [05-s5-object-storage-richmedia.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同; [s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
 - 承接与窗口：E02 (P6.3出口; P7)
 - 出口与未决：签名/实际内容不符、空MIME、多后缀、大小及字段更严格范围；配置扩容不突破硬底线。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
 
@@ -1010,7 +1010,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / 通知测试发送（H-6 走查增补）; 所有者需要在预览外验证选定通道真实到达
 - 理由：预览不证明真实到达，测试发送应是明确受控副作用，不能沿用纯渲染权限。
 - 当前条件：D11先桩preview/test两合同；E01真实通道仅允许受权测试收件人/限频/确认，audit与结果回执单独记录。
-- 现存证据：[business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置; [s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [cross-repo-execution-contract.md](../design/cross-repo-execution-contract.md) / C03/R01：提交、效果收据/意图、reassign三类成功含义
+- 现存证据：[business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置; [s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意; [cross-repo-execution-contract.md](../design/cross-repo-execution-contract.md) / C03/R01：提交、效果收据/意图、reassign三类成功含义
 - 承接与窗口：D11 (本波开工前; P6.3)
 - 支持/决策关联：E01；不是本源新增独立交付，不重复计价。
 - 出口与未决：任意收件人/模板注入/秘钥泄露/重复/超时unknown拒或可对账；测试不污染正式运营指标。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -1030,7 +1030,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / 头像请求关联、交互与限制说明（F18–F20）; 所有者提出圆形参考圈、初始裁剪框与限制提示诉求
 - 理由：头像双发是待复现线索，裁剪参考圈/初始框是候选，不能把旧发现等同当前main仍有请求bug。
 - 当前条件：U06/P6.3先关联单次操作→请求ID→对象，区分原图解码与裁剪后大小、GIF原样；再评参考圈和比例。
-- 现存证据：[frontend-implementation-contract.md](../../../zhuzhao-ui/docs/design/frontend-implementation-contract.md) / 组件合同、六类工作区、全站映射、已确认UX01/02/03、跨阶段旅程; [05-s5-object-storage-richmedia.md](../phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同; [engineering-execution-design.md](../design/engineering-execution-design.md) / C02：字段/正文/显式附件引用、用途/归属/GC与删除保护
+- 现存证据：[frontend-implementation-contract.md](../../../zhuzhao-ui/docs/design/frontend-implementation-contract.md) / 组件合同、六类工作区、全站映射、已确认UX01/02/03、跨阶段旅程; [05-s5-object-storage-richmedia.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/05-s5-object-storage-richmedia.md) / 现有存储用途、权限、引用和GC合同; [engineering-execution-design.md](../design/engineering-execution-design.md) / C02：字段/正文/显式附件引用、用途/归属/GC与删除保护
 - 承接与窗口：U06 (本波开工前; P6.3)
 - 出口与未决：取消/重复确认/大原图小产物/会话切换/旧version冲突可追；已修共享version不回退。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
 
@@ -1057,7 +1057,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.4 工单域 P2/基建类 / 审计归档与 utils 补丁承接; Phase6 全项目重规划时核对运行与依赖现状
 - 理由：登录/登出审计已存在，归档默认与真实冷存储是运维效果；utils补丁则是消费者差异核验，不能混成旧升级要求。
 - 当前条件：E09首次生产前验归档/备份/恢复与失败可见，R07核2b95538相对当前pin的实际差异和hook启用后决定同步。
-- 现存证据：[project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开; [engineering-execution-design.md](../design/engineering-execution-design.md) / G03/G04/G06/C01–C05：当前差距、失败反例与固定出口; [s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
+- 现存证据：[project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开; [engineering-execution-design.md](../design/engineering-execution-design.md) / G03/G04/G06/C01–C05：当前差距、失败反例与固定出口; [s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
 - 承接与窗口：E09 (P6.3出口建立缺口，P7出口复核; P7); R07 (本波开工前; P7)
 - 出口与未决：不删被pin远端历史；空缓存消费者构建与包装错误hook反例，归档失败不报就绪；未启用补丁不武断升为漏洞。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
 
@@ -1068,7 +1068,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.5 外部依赖类 / D-2 M-UAA; 内网启动
 - 理由：UAA同时管理认证与受管权限；公共规则可先定，真实映射与批准在联调激活前核验，不等待迁移当天。
 - 当前条件：E01-UAA-C在P6.0冻结公共管理权/编码/撤权及合成矩阵，P在P6.1交公共port与mock，R从P6.1联调且公司UAA纳管的企业模式首次正式激活前必过；其他real不能替代。
-- 现存证据：[17-uaa-integration.md](../phase3/17-uaa-integration.md) / UAA contract (2026-11-12)，L2/L3仍由数据属主执行; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §7：DirectorySync与离职/撤部; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开
+- 现存证据：[17-uaa-integration.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/17-uaa-integration.md) / UAA contract (2026-11-12)，L2/L3仍由数据属主执行; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §7：DirectorySync与离职/撤部; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开
 - 承接与窗口: E01 (UAA-C/P6.0；P/P6.1；R/P6.1起联调且公司UAA纳管的企业模式首次正式激活前；其他provider沿原窗口; UAA跨P6.0/P6.1/公司UAA纳管的企业模式首次正式激活前；其他P7)
 - 支持/决策关联：D06,X01,X02；共享部分逐项扣重，I02非人主体不替代企业用户接入。
 - 出口与未决：中央管辖授权与本地非受管授权区分；通用数据属性满足条件时中央管范围值，本地执行L2/L3；三源撤权、活跃会话和故障新鲜度可验，不自动退回本地放权。真实提供方/参数/配置未定时按窗口复核，不称取消或完成。
@@ -1078,7 +1078,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.5 外部依赖类 / M-HR（manager_id 轴/离职处置）; 内网启动
 - 理由：manager/离职是既定风险负责人和安全禁用消费者，不能等“内网启动”才研究；HR具体API仅影响real。
 - 当前条件：D06/P6.1先规范目录/完整性/乱序/停用/已批映射交接，E01/X02按provider真实验证。
-- 现存证据：[business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §7：DirectorySync与离职/撤部; [hr-directory-sync.md](../proposal/hr-directory-sync.md) / 规范化目录/完整性/增量/离职撤部旧方案与新合同优先级; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开
+- 现存证据：[business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §7：DirectorySync与离职/撤部; [hr-directory-sync.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md) / 规范化目录/完整性/增量/离职撤部旧方案与新合同优先级; [project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开
 - 承接与窗口：D06 (本波开工前; P6.1)
 - 支持/决策关联：E01,X02；不是本源新增独立交付，不重复计价。
 - 出口与未决：分页失败不批量离职、同工号不串号、先停登录后逐项交接、撤部plan确认与历史归属保留。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -1118,7 +1118,7 @@
 - 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / ### 3.5 外部依赖类 / C-7 附件独立权限码; 权限细化诉求
 - 理由：当前附件update资源授权有理由，已知主要缺口是前端按单能力；没有明确细粒度职责不应先添独立权限码。
 - 当前条件：E02/P6.3比较现capability与是否存在仅上传/仅删/仅下载职责；保留当前写模型，确证需要再提受限purpose/动作码。
-- 现存证据：[business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §4：转换采集/资格/capabilities/首页责任投影; [engineering-execution-design.md](../design/engineering-execution-design.md) / C02：字段/正文/显式附件引用、用途/归属/GC与删除保护; [s6-s5-debt-ledger.md](../phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
+- 现存证据：[business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §4：转换采集/资格/capabilities/首页责任投影; [engineering-execution-design.md](../design/engineering-execution-design.md) / C02：字段/正文/显式附件引用、用途/归属/GC与删除保护; [s6-s5-debt-ledger.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) / B/C/G/H组及挂账质量判据：历史状态与触发原意
 - 承接与窗口：E02 (P6.3出口; P7)
 - 共用依据：P6-T084；本源原意和条件仍单独保留。
 - 出口与未决：透明读不显示写钮，直接API仍拒；不同用途/不同票/撤权回归，不能因UI可见错误削弱授权。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -1157,10 +1157,10 @@
 
 **CARRY-TASKUX · 任务控制台分类两栏/执行页参数历史/定义分权/AL深链 — 保留**
 
-- 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / §4.2 / 任务控制台分类两栏/执行页参数历史/定义分权/AL深链; - [phase5/04 号 §3.7](../phase5/04-s4-task-console-ux.md) **任务控制台 UX 二期**（2026-10-28 设计定形——分类任务库两栏/执行页左参数右运行历史/定义管理分权〔task:manage 专属〕/AL 绑定深链/日志导出；四子菜单迁移；执行详情区依赖 C-21+ 件①；分期批1 UI 主批+菜单迁移/批2 category 列/批3 随件①）。
+- 原文：[docs/phase6/07-backlog-and-triggers.md](../phase6/07-backlog-and-triggers.md) / §4.2 / 任务控制台分类两栏/执行页参数历史/定义分权/AL深链; - [phase5/04 号 §3.7](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/04-s4-task-console-ux.md) **任务控制台 UX 二期**（2026-10-28 设计定形——分类任务库两栏/执行页左参数右运行历史/定义管理分权〔task:manage 专属〕/AL 绑定深链/日志导出；四子菜单迁移；执行详情区依赖 C-21+ 件①；分期批1 UI 主批+菜单迁移/批2 category 列/批3 随件①）。
 - 理由：任务库分类两栏/执行参数历史/定义管理分权/AL深链是明确用户旅程；不因执行详情等D12结果而把已有任务页改造无限后置。
 - 当前条件：U06/P6.3先分类/执行/管理入口与task:manage、AL深链；D12同批结果合同，恢复策略新控件归I03/P7，不生成可保存假字段。
-- 现存证据：[04-s4-task-console-ux.md](../phase5/04-s4-task-console-ux.md) / §3.7任务控制台UX二期与执行详情依赖; [frontend-implementation-contract.md](../../../zhuzhao-ui/docs/design/frontend-implementation-contract.md) / 组件合同、六类工作区、全站映射、已确认UX01/02/03、跨阶段旅程; [cross-repo-execution-contract.md](../design/cross-repo-execution-contract.md) / C03/R01：提交、效果收据/意图、reassign三类成功含义
+- 现存证据：[04-s4-task-console-ux.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/04-s4-task-console-ux.md) / §3.7任务控制台UX二期与执行详情依赖; [frontend-implementation-contract.md](../../../zhuzhao-ui/docs/design/frontend-implementation-contract.md) / 组件合同、六类工作区、全站映射、已确认UX01/02/03、跨阶段旅程; [cross-repo-execution-contract.md](../design/cross-repo-execution-contract.md) / C03/R01：提交、效果收据/意图、reassign三类成功含义
 - 承接与窗口：U06 (本波开工前; P6.3); D12 (本波开工前; P6.3); I02 (本波开工前; P7)
 - 支持/决策关联：U02；不是本源新增独立交付，不重复计价。
 - 出口与未决：执行权限不凭role名、只读运行不获定义管理；参数/历史/结果同运行ID，失败/unknown/深链过滤可回查。；真实提供方/参数/配置未定时仍按窗口复核，不称取消或完成。
@@ -1181,7 +1181,7 @@
 - 原文：[docs/planning/planning-source-map.json](planning-source-map.json) / entries[source_id=CONT-ENG-06]; 跨行审计补登记; P6-T009,P6-T056,P6-T059,P6-T060,P6-T061,P6-T108,P6-T109
 - 理由：这是后来追加的跨行审计承接，不是原表第117个触发；指出“核契约就把功能关账”不合理，真实接入效果必须有逐provider交付。
 - 当前条件：其他provider从P6.1核合同并P7至少一real；UAA另有C/P/R跨阶段窗口，R为企业模式首次正式激活硬出口，不能用其他real代验。C新增2–3日，P/R依[唯一注册表](uaa-implementation-estimate.json)已补估，真实范围变化另复核。
-- 现存证据：[project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开; [platform-evolution.md](../design/platform-evolution.md) / §1/2/4/5/7：专业写主、可靠交接和按窗口冻结; [hr-directory-sync.md](../proposal/hr-directory-sync.md) / 规范化目录/完整性/增量/离职撤部旧方案与新合同优先级; [17-uaa-integration.md](../phase3/17-uaa-integration.md) / UAA contract (2026-11-12)，L2/L3仍由数据属主执行; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置
+- 现存证据：[project-evolution-strategy.md](../design/project-evolution-strategy.md) / §1–8：保留业务效果、薄实现、先决策与后交付分开; [platform-evolution.md](../design/platform-evolution.md) / §1/2/4/5/7：专业写主、可靠交接和按窗口冻结; [hr-directory-sync.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md) / 规范化目录/完整性/增量/离职撤部旧方案与新合同优先级; [17-uaa-integration.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/17-uaa-integration.md) / UAA contract (2026-11-12)，L2/L3仍由数据属主执行; [business-lifecycle-contracts.md](../design/business-lifecycle-contracts.md) / §9：事件/通知最小合同及B08阈值配置
 - 承接与窗口: E01 (UAA-C/P6.0；P/P6.1；R/P6.1起联调且公司UAA纳管的企业模式首次正式激活前；其他provider沿原窗口; UAA跨P6.0/P6.1/公司UAA纳管的企业模式首次正式激活前；其他P7)
 - 支持/决策关联：X02,D06,D11；不是本源新增独立交付，不重复计价。
 - 出口与未决：mock/contract/real分别报；每provider须保留具体功能效果与失败/恢复回执，未知API不降mock成功，不以E01调查完成代销接入。UAA真实验收必须单列且早于企业模式首次正式激活上线，不因别的provider成功关闭。真实提供方/参数/配置未定时按窗口复核，不称取消或完成。

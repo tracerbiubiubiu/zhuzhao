@@ -155,7 +155,7 @@ Keycloak的Group可层级嵌套，**子组成员会继承父组与子组的attri
 | 11 | 改 role_menus | casbin_rule 同事务更新 + ReloadPolicy | 1 |
 | 12 | 禁用用户 | AT 403、RT 401 | 1 |
 
-完整 Phase 1 路径见 [phase1/README §1.3](../phase1/README.md)；Phase 2b 见 [hr-directory-sync §7](../proposal/hr-directory-sync.md) 与 [phase2/03-org-enhance](../phase2/03-org-enhance.md)。
+完整 Phase 1 路径见 [phase1/README §1.3](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/README.md)；Phase 2b 见 [hr-directory-sync §7](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md) 与 [phase2/03-org-enhance](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/03-org-enhance.md)。
 
 ---
 
@@ -163,11 +163,11 @@ Keycloak的Group可层级嵌套，**子组成员会继承父组与子组的attri
 
 | 文档 | 内容 |
 |------|------|
-| [phase1/05-role.md](../phase1/05-role.md) | priority、BFS 三源、删角色保护 |
-| [phase1/06-organization.md](../phase1/06-organization.md) | 组织 Move、删组织、成员 API |
-| [phase1/04-user.md](../phase1/04-user.md) | 删用户级联、SetRoles/SetUserOrgs |
-| [proposal/auth-design.md](../proposal/auth-design.md) | AuthN/Z 总览 |
-| [proposal/hr-directory-sync.md](../proposal/hr-directory-sync.md) | HR Move/Reparent/虚拟组 |
+| [phase1/05-role.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/05-role.md) | priority、BFS 三源、删角色保护 |
+| [phase1/06-organization.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/06-organization.md) | 组织 Move、删组织、成员 API |
+| [phase1/04-user.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/04-user.md) | 删用户级联、SetRoles/SetUserOrgs |
+| [proposal/auth-design.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/auth-design.md) | AuthN/Z 总览 |
+| [proposal/hr-directory-sync.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md) | HR Move/Reparent/虚拟组 |
 | [design/system-comparison.md](./system-comparison.md) | 旧系统对比、级联 #8 |
 
 ---

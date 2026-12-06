@@ -3,7 +3,7 @@
 package service_test
 
 // 2c Step 8（M2c-1）集成测试：组织委托 D1–D6。
-// SSOT: docs/phase2/04-org-delegation.md §3/§7。
+// 当前委托边界见 docs/modules/organization.md；历史用例按归档标签查阅。
 // 角色经真实 RBACService（user_roles 表）注入——与生产 RoleFetcher 同路径。
 
 import (

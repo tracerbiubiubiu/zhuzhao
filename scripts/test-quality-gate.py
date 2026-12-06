@@ -87,9 +87,15 @@ class ClassificationTests(unittest.TestCase):
                     self.assertEqual(other['mode'], 'document')
                     self.assertEqual(other['references'], [])
 
+    def test_closure_evidence_edits_keep_ordinary_and_planning_gates(self):
+        path = 'docs/review/reports/design-gap-closure-evidence-2026-11-13.json'
+        plan = CLASSIFY([change(path)], 'core')
+        self.assertEqual(plan['mode'], 'ordinary')
+        self.assertIn('planning', plan['references'])
+
     def test_registered_source_link_pages_require_planning_checks_only_in_core(self):
-        for path in ('docs/phase6/module-design-handoff.md',
-                     'docs/phase6/task-activelist-message-detail.md',
+        for path in ('docs/architecture/system-overview.md',
+                     'docs/modules/b3-integration.md',
                      'docs/design/extension-compatibility.md',
                      'docs/design/authorization-model-and-engine-choice.md',
                      'docs/design/rbac-inheritance-and-cascade.md'):

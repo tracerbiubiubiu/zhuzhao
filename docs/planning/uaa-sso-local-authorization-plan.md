@@ -47,7 +47,7 @@
 ## 规划承接
 
 - [项目路线](../roadmap.md)和[内网发布顺序](intranet-uaa-release-schedule.md#进内网后按什么顺序做)维护优先级，以及 B4、仅 SSO 和条件 B5 的放行条件。
-- [Phase 6 模块交接](../phase6/module-design-handoff.md#24-核心稳定后的仅-sso)和[Phase 7 并行承接](../phase7/README.md#3-并行承接)说明本地适用依赖与独立的 HR、设备、专业供给及 MCP 合同。
+- [Phase 6 模块交接](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/module-design-handoff.md#24-核心稳定后的仅-sso)和[Phase 7 并行承接](../phase7/README.md#3-并行承接)说明本地适用依赖与独立的 HR、设备、专业供给及 MCP 合同。
 - [总账](planning-backlog.md#当前活跃包的合同交接与准入)登记本路径和生产证据门。[后继输入索引](planning-followups.json)按 F025 追踪方向确认。历史完整纳管工日按[估算册](uaa-implementation-estimate.md)复算。
 
 ## 验收与净估

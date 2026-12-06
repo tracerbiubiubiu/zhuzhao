@@ -4,7 +4,7 @@
 2026-08-25
 
 ## 状态
-**已采纳·部分实施（2026-10-28 注）**——`ticket_events` 已在事务内写入；原定的「轮询单消费者」**未实施**。现有事件分发由进程内 `domainevent.HookRegistry` 直接调用，最多投递一次（at-most-once），不能保证失败后补投；停止时的排空控制见 G-30（Drain）。依据见 [Phase 5 流程语义](../phase5/03-s3-flow-semantics.md) 实际运行说明及 `app.go` 的装配核对。可重放、避免丢失的升级路径是事务发件箱（transactional outbox，待办台账 C-20），不引入消息队列（MQ）。本文件保留 L1 事件源结论的历史记录（「Asynq 不替代事件源」的决定不受影响；ADR-002 已于 2026-10-27 作相同修订）。
+**已采纳·部分实施（2026-10-28 注）**——`ticket_events` 已在事务内写入；原定的「轮询单消费者」**未实施**。现有事件分发由进程内 `domainevent.HookRegistry` 直接调用，最多投递一次（at-most-once），不能保证失败后补投；停止时的排空控制见 G-30（Drain）。依据见 [Phase 5 流程语义](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/03-s3-flow-semantics.md) 实际运行说明及 `app.go` 的装配核对。可重放、避免丢失的升级路径是事务发件箱（transactional outbox，待办台账 C-20），不引入消息队列（MQ）。本文件保留 L1 事件源结论的历史记录（「Asynq 不替代事件源」的决定不受影响；ADR-002 已于 2026-10-27 作相同修订）。
 
 阅读下文时，L1 是本项目对“持久化事件表与消费机制”的方案分档，不是通用行业等级；“决策、理由、后果”保留 2026-08-25 的选型语境，其中轮询、重放和 Asynq 接入不应读成当前已交付能力。
 

@@ -761,7 +761,7 @@ def render_schedule(result):
     lines=[
         '# 后续完整排程 — 既有能力、互通与遗漏范围的有界重排',
         '', f"日期：{result['date']}。本文件由仓内计算器生成；设计/计价候选，T0未启动，不是开发或部署指令。",
-        '', '当前实施顺序、验收及日期请先读[按交付结果排列的排期](intranet-uaa-release-schedule.md)。本页用于复算历史工作量和工作包依赖。',
+        '', '本页复算历史工作量和工作包依赖。固定版本的交付结果见[项目控制台](../review/11-project-control.md)，目标环境的准入顺序见[实施排期](intranet-uaa-release-schedule.md)。',
         '', '## 范围、来源与复现', '',
         f"原71父包完整承接，正式纳入CE五项后为{structure['parents']}父包、{structure['official_child_milestones']}正式子出口、{structure['additional_scope_tasks']}项LS额外范围任务、{structure['release_slices']}发布切片。",
         'LS不新增父业务包，普通子出口与CE02内部迁移配额只分解父价；UAA C/P/R仍为独立增量。',

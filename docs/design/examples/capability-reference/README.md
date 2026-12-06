@@ -20,7 +20,7 @@ AJV_MODULE=/path/to/existing/ajv node docs/design/examples/capability-reference/
 
 ## 首版AL push握手的选定补全
 
-2026-11-16补同一候选Schema的`pushDeliveryV1/pushAckV1`，对应[任务/AL§5.1](../../../phase6/task-activelist-message-detail.md#51-首版源写与push协议)现有DTO，不新增MQ、宽feed或产品端点。delivery封闭包装并把原SourceFact收窄到created/updated；ACK必须durably_staged且有stage_commit_ref。payload_sha256对整个规范SourceFact计算，不含delivery/consumer包装；协议与私有C05视图的边界见[互通详设](../../capability-interconnect-detail.md)。
+2026-11-16补同一候选Schema的`pushDeliveryV1/pushAckV1`，对应[任务/AL§5.1](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/task-activelist-message-detail.md#51-首版源写与push协议)现有DTO，不新增MQ、宽feed或产品端点。delivery封闭包装并把原SourceFact收窄到created/updated；ACK必须durably_staged且有stage_commit_ref。payload_sha256对整个规范SourceFact计算，不含delivery/consumer包装；协议与私有C05视图的边界见[互通详设](../../capability-interconnect-detail.md)。
 
 新增15形状（3正/12反）先在旧Schema取得3个正例行为红；原143形状、27语义、6raw、23读绑定及各自预期保持。旧抽象ingest模型对提交前/异hash/来源scope的4个新预期均未拒绝，再补receiver/sender有限oracle。当前19个push样本覆盖新提交、重复及不同delivery回原stage、提交/DB/容量拒绝、异hash409、固定source/consumer及ACK身份/字段/fence；Unicode/换行及1.0/-0.0载荷由Node/Python各自重算hash；另有7个规范值向量核安全整数递归转换、bool保持和非整数/超safe范围拒绝。9种有效Schema变异和4类语义去守卫均能咬住具名预期，不把测试脚本错误算作有效红。
 

@@ -18,7 +18,7 @@
 - 级别第一档 = 手动四档（紧急/高/中/低）；评分模型（可能性×影响 5×5 矩阵、CVSS 映射）= 后续档（业界对标条 5）。
 - **级别载体已拍**：Go常量四档全局，类型差异通过映射规则/评估指南承载（§4.1）。
 - **deadline已拍三层**：自然日默认、允许人工修改并保存init_deadline与变更事件、workday开关默认natural且日历到位后才启用（§4.2）。
-- **刻意不做 SLA 计时引擎**（dd §29 轻量版为准）——deadline 字段 + 超期提醒（走 S6）够用；超期扫描骑进程内 cron（`cron_scheduler.go` + advisory lock，既有设施零新增）；**升级触发信号清单**在 [phase5/10 号 §3.4](../phase5/10-s10-ticket-collaboration.md)（硬五条：对外承诺/停表语义/业务日历/达成率考核/自动升级链——信号出现即重开边界）。
+- **刻意不做 SLA 计时引擎**（dd §29 轻量版为准）——deadline 字段 + 超期提醒（走 S6）够用；超期扫描骑进程内 cron（`cron_scheduler.go` + advisory lock，既有设施零新增）；**升级触发信号清单**在 [phase5/10 号 §3.4](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/10-s10-ticket-collaboration.md)（硬五条：对外承诺/停表语义/业务日历/达成率考核/自动升级链——信号出现即重开边界）。
 
 ## 3. 范围条目
 
@@ -59,8 +59,8 @@ SLA 计时引擎（升级信号清单见 §2）；评分模型（后续档）；
 | 项 | 关系 |
 |----|------|
 | [R1](01-r1-ingest-ledger.md) | 处置流水表 / risk_events 同批设计；级别枚举影响台账筛选 |
-| [phase5 S6](../phase5/06-s6-message-notification.md) | 临期/超期/到期重审/状态变化通知——域无关触发面；**收件人=风险 owner 需收件人轴域无关泛化**（债台账 H-5 候选：风险单创建人=录入者/上报服务账号 ≠ owner，工单域四档解析不到 `risk_items.owner_user_id`——R1 首条风险通知规则前落，2026-10-27 第五组登记） |
-| [phase5 S10](../phase5/10-s10-ticket-collaboration.md) | 超时扫描器形态复用；按级别通知依赖 S10 逾期分级 |
+| [phase5 S6](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/06-s6-message-notification.md) | 临期/超期/到期重审/状态变化通知——域无关触发面；**收件人=风险 owner 需收件人轴域无关泛化**（债台账 H-5 候选：风险单创建人=录入者/上报服务账号 ≠ owner，工单域四档解析不到 `risk_items.owner_user_id`——R1 首条风险通知规则前落，2026-10-27 第五组登记） |
+| [phase5 S10](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/10-s10-ticket-collaboration.md) | 超时扫描器形态复用；按级别通知依赖 S10 逾期分级 |
 | [dd §29](../design/design-decisions.md) | SLA 不建/审批确认制边界依据 |
 | [phase6/00 号](00-flow-engine-v2.md) | 无直接依赖；S3b 触发后接受审批可升级 |
 

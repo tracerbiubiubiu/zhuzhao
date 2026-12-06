@@ -70,4 +70,4 @@ PostgreSQL18挂载父目录`/var/lib/postgresql`，PG/Redis新版本使用新命
 TypeScript7需要OpenAPI生成依赖链同步支持，暂保留5.9.3；Cropper2有组件API变化，留给已排期的个人资料改造。每项延后均需注明理由、影响与窗口，不能称全部依赖已升至最大major。实际结果以本轮交付记录为准；验证未通过前不将G07标记完成。
 
 
-工具实际执行目标已改为受控重包：migrate4.20.1只编PostgreSQL/file，rclone1.76.0保留工具能力并固定crypto0.59，两者用Go1.27.4保留符号、模块清单与许可证。上游OCI摘要只作比较，不能把其stripped JSON扫描退出0当安全通过；新Compose构建和CI见`deployments/tools/`及`helper-tools.yml`。[本轮记录](../review/reports/version-modernization-2026-11-12.md)汇总真实main/ELF text扫描和81迁移、备份恢复结果。
+工具实际执行目标已改为受控重包：migrate4.20.1只编PostgreSQL/file，rclone1.76.0保留工具能力并固定crypto0.59，两者用Go1.27.4保留符号、模块清单与许可证。上游OCI摘要只作比较，不能把其stripped JSON扫描退出0当安全通过；新Compose构建和CI见`deployments/tools/`及`helper-tools.yml`。[本轮记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/version-modernization-2026-11-12.md)汇总真实main/ELF text扫描和81迁移、备份恢复结果。

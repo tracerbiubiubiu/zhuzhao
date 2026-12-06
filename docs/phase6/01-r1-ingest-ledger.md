@@ -19,14 +19,14 @@
 
 - **risk 域零代码**——本段为全新业务域。
 - **可复用件已就绪**：tags 通用表（000063，entity_type 泛型——风险事件挂标签零改）；human_key 生成器（000057，`RISK-` 前缀同件复用）；assignment_rules 指派轴（000069 + axis 扩充 = Week 0 HR mock 件）；S6 通知全链（超期/状态通知，触发面域无关既定）；S9 情报缓存代理（R1 情报源之一）；BK-21 护栏泛化（Week 0 件——risk_items 接 L2 的哨兵）。
-- **数据地基**：owner 解析/部门负责人轴依赖 M-HR 形数据——Week 0「HR 目录接口 mock 先行」件供给（[hr-directory-sync 前置件注记](../proposal/hr-directory-sync.md)）。
+- **数据地基**：owner 解析/部门负责人轴依赖 M-HR 形数据——Week 0「HR 目录接口 mock 先行」件供给（[hr-directory-sync 前置件注记](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md)）。
 
 ## 3. 范围条目
 
 ### 3.1 接入面（「镜像+流水」通用结构）
 
 - **taskrunner 侧配套工作项（2026-11-01 演进缝隙检查补登——跨仓依赖显式化）**：db-pull（参数化 SQL 模板执行端+审批入库）/ http-pull（水位驱动周期拉取）/ file-pull 的**执行端在 taskrunner 仓**（D18 分工口径）——phase6 侧 `ingest_sources` 水位表只管登记与状态；taskrunner 侧连接器执行器 ≈2–3 天，**R1 立项批即列入跨仓工作项**（漏列则 R1 中段才发现要动兄弟仓）。
-- **两档**：第一档 = 手动录入 + 上报 API（内部系统/脚本 POST，走既有鉴权 AK/SK 或用户 token + schema 白名单校验）；第二档触发驱动 = 扫描器/SIEM webhook 连接器。推/拉皆备从第一天按通用形态建（D11；拉 = http-pull / db-pull / file-pull + `ingest_sources` 水位表——端口行见 [phase5 README §6](../phase5/README.md)）。**愿景稿已拍决策对表（2026-10-28 外审补登——此前未吸收）**：**D14** 每源单模式、不做推拉对账（与「通用形态」不矛盾：形态通用、每源选一模式，禁做跨模式一致性机制）；**D19** 字段分归属 + `source_observed_at` 时间判优 + 每源稳定键优先级（详 README §2）；**D5** 原始告警/发现独立表、聚合实体复用风险单（findings 层级展示随 R1 立项批）；接入层流水线（`raw_ingest_events`→归一化 findings→资产解析→指纹→聚合）详愿景稿 07 §4.1。**mock 漏扫源适配器（2026-10-27 所有者：与 HR 同款，留接口、测试用模拟数据）**：`RiskSourceConnector` 首个实现 = mock adapter + 模拟数据集（覆盖指纹归并/重推/已关闭重报/级别与涉及系统分布/无 owner 场景），R1 开发与验收全用它；真实漏扫 adapter = 契约到位时换件（触发驱动）；件归 [Week 0](05-launch-batch.md) §1.2（~1 天）。
+- **两档**：第一档 = 手动录入 + 上报 API（内部系统/脚本 POST，走既有鉴权 AK/SK 或用户 token + schema 白名单校验）；第二档触发驱动 = 扫描器/SIEM webhook 连接器。推/拉皆备从第一天按通用形态建（D11；拉 = http-pull / db-pull / file-pull + `ingest_sources` 水位表——端口行见 [phase5 README §6](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/README.md)）。**愿景稿已拍决策对表（2026-10-28 外审补登——此前未吸收）**：**D14** 每源单模式、不做推拉对账（与「通用形态」不矛盾：形态通用、每源选一模式，禁做跨模式一致性机制）；**D19** 字段分归属 + `source_observed_at` 时间判优 + 每源稳定键优先级（详 README §2）；**D5** 原始告警/发现独立表、聚合实体复用风险单（findings 层级展示随 R1 立项批）；接入层流水线（`raw_ingest_events`→归一化 findings→资产解析→指纹→聚合）详愿景稿 07 §4.1。**mock 漏扫源适配器（2026-10-27 所有者：与 HR 同款，留接口、测试用模拟数据）**：`RiskSourceConnector` 首个实现 = mock adapter + 模拟数据集（覆盖指纹归并/重推/已关闭重报/级别与涉及系统分布/无 owner 场景），R1 开发与验收全用它；真实漏扫 adapter = 契约到位时换件（触发驱动）；件归 [Week 0](05-launch-batch.md) §1.2（~1 天）。
 - **存储结构（核心设计）**：外部源数据落**可重建镜像表**、本地处置落 append-only 流水表；`(外部id, 来源)` 弱关联、**无外键**、未被本地处置记录引用的孤儿镜像由既有定时任务清理。来源再次推送或刷新数据时，不能覆盖本地处置事实；处置以本地记录为准（SSOT）。
 - **启动拍板 1：状态口径二选一（✅ 已拍 2026-10-27 = 本地只认流水，详 §4.1）**——处置结论回写镜像侧 vs 本地只认流水（镜像状态仅参考）；不拍则两处状态漂移（外部平台实证踩坑：列表按镜像状态过滤、处置只写流水未回写）。
 - **滥用防护二道**：第一道限制请求频率（rate_limit 桶）和请求体大小；第二道用提交凭证及唯一约束识别重复请求，避免同一次提交产生两次效果（沿用 job_submissions 的幂等方式，**✅ 启动拍板 5 已拍随批**）。
@@ -131,11 +131,11 @@
 | 项 | 关系 |
 |----|------|
 | [Week 0 基建件](05-launch-batch.md) | BK-21 泛化（risk 接 L2 哨兵）/ HR mock+指派轴（owner·部门负责人解析） |
-| [phase5 S9](../phase5/09-s9-threat-intel-cache-proxy.md) | 情报缓存代理 = R1 情报源之一（消费方） |
-| [phase5 README §6 端口表](../phase5/README.md) | `RiskSourceConnector` / `IngestSource·SourceAdapter` / `AssetResolver`（D29 降级口径） |
-| [phase5 S6](../phase5/06-s6-message-notification.md) | 通知（owner指派/超期/状态变化）——复用S6通道，不新建通知引擎；风险事件词表、owner载荷、订阅装配和收件人轴泛化仍需随首规则落实 |
-| [hr-directory-sync](../proposal/hr-directory-sync.md) | 交接三件/部门负责人轴/岗位轴（设计输入） |
-| [phase5 S10](../phase5/10-s10-ticket-collaboration.md) | tags 泛型表复用 / 抄送三档第三档（按级别）依赖 |
+| [phase5 S9](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/09-s9-threat-intel-cache-proxy.md) | 情报缓存代理 = R1 情报源之一（消费方） |
+| [phase5 README §6 端口表](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/README.md) | `RiskSourceConnector` / `IngestSource·SourceAdapter` / `AssetResolver`（D29 降级口径） |
+| [phase5 S6](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/06-s6-message-notification.md) | 通知（owner指派/超期/状态变化）——复用S6通道，不新建通知引擎；风险事件词表、owner载荷、订阅装配和收件人轴泛化仍需随首规则落实 |
+| [hr-directory-sync](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md) | 交接三件/部门负责人轴/岗位轴（设计输入） |
+| [phase5 S10](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/10-s10-ticket-collaboration.md) | tags 泛型表复用 / 抄送三档第三档（按级别）依赖 |
 
 ## 7. 验收口径（能力语言）
 

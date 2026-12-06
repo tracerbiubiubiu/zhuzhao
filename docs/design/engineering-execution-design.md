@@ -105,7 +105,7 @@ PR cheap/contract 必跑；完整门禁可由同 SHA 的组合回执供给。ENG
 
 ## G04：mock、正确性测试与第一批 fuzz
 
-先执行[standards §11](../standards.md#11-开发工作流先框架--先测试--分批实现)的现有测试先行顺序：当前批准范围的预期/全量用例→因目标行为失败→分批实现→完整门禁绿。G04的风险—测试对应表记录业务合同/不变量、case ID、真实调用入口/数据面及红/绿证据；实现与独立验证分别消费同一预期，不能由实现结果反推“正确答案”。编译/环境失败不算目标红例，测试/门禁削弱在[短审阅卡](../phase6/implementation-handoff.md#单维护者短审阅卡)显影。并发至少8次稳定红、UI守卫验牙、准确快照和失败/skip披露继续按原规则。
+先执行[standards §11](../standards.md#11-开发工作流先框架--先测试--分批实现)的现有测试先行顺序：当前批准范围的预期/全量用例→因目标行为失败→分批实现→完整门禁绿。G04的风险—测试对应表记录业务合同/不变量、case ID、真实调用入口/数据面及红/绿证据；实现与独立验证分别消费同一预期，不能由实现结果反推“正确答案”。编译/环境失败不算目标红例，测试/门禁削弱在[短审阅卡](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/implementation-handoff.md#单维护者短审阅卡)显影。并发至少8次稳定红、UI守卫验牙、准确快照和失败/skip披露继续按原规则。
 
 单元覆盖率、带 integration 标签覆盖率、关键合同 case 覆盖和浏览器旅程分开发布。主仓默认 `test-cover ./internal/...` 的 20.4% 只是原快照默认标签语句口径；不把未进分母的 integration 或 UI 算进去，不靠镜像实现的测试凑 80%。新增变更要求关键失败支路有证据，包覆盖率不退化需解释；项目级阈值先采两轮基线后定。
 
@@ -217,7 +217,7 @@ UI `src/views/ticket/create/index.vue`的handleFileUpload已有单次追加，�
 
 ## C04：事务试点、组织删除与默认拒绝
 
-2026-11-15[第二轮现状复验](../review/reports/permission-boundary-recheck-2026-11-15.md)补三个具体授权编辑出口：角色直接绑定回显不能用三源展开（否则保存固化派生grant）；组织集合保留项不能DELETE重插丢任职角色/scope；UI整体替换须当前目标加载成功，失败/pending/迟到响应零误POST。归C04/D06与实际薄UI，优先于正式使用；不因下面DBTX仍为窄试点而把这些本地IAM正确性推至完整UAA。
+2026-11-15[第二轮现状复验](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/permission-boundary-recheck-2026-11-15.md)补三个具体授权编辑出口：角色直接绑定回显不能用三源展开（否则保存固化派生grant）；组织集合保留项不能DELETE重插丢任职角色/scope；UI整体替换须当前目标加载成功，失败/pending/迟到响应零误POST。归C04/D06与实际薄UI，优先于正式使用；不因下面DBTX仍为窄试点而把这些本地IAM正确性推至完整UAA。
 
 试点只覆盖 `ticket.Service.Create/Update/Transition` 及其直接 repo 调用。建议主仓内部 `DBTX` 接口包含 Query/QueryRow/Exec，显式参数传递；`WithinTx(ctx, pool, fn)` 管 begin/rollback/commit，仅返回提交后可发出的效果摘要。不得把 tx 塞任意 context、在 repo 自动猜 pool/tx、自动嵌套事务或泛化到 utils 的业务接口。utils 仅在三个服务都证实需要同一种纯机制后考虑下沉；本次不做全仓重写。
 

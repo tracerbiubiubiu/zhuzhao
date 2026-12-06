@@ -199,7 +199,7 @@ docker exec zhuzhao-rustfs-mirror rclone copy \
 
 ## 2026-11-17单目标release的代表恢复入口
 
-本批已在独占同机资源完成PG实际逻辑恢复、JSONL与代表对象恢复并通过组合复验，见[正式修复报告](../review/reports/audit-baseline-repair-2026-11-17.md)；不代表异机、PITR或跨媒体一致快照恢复，真实备份目标仍须在启用前绑定。
+本批已在独占同机资源完成PG实际逻辑恢复、JSONL与代表对象恢复并通过组合复验，见[正式修复报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-repair-2026-11-17.md)；不代表异机、PITR或跨媒体一致快照恢复，真实备份目标仍须在启用前绑定。
 
 F4只按一种受审部署组合验证恢复，不新建备份平台。独立Docker卷/同机备RustFS只隔离误删；宿主机或磁盘损坏仍可能同时影响主数据和备份，因此不是独立故障域。正式启用前须绑定异机/受保护备份目标、操作者和窗口。主仓单例限制不会保护DB行已迁出的JSONL，也不会替代对象/元数据联合恢复。
 

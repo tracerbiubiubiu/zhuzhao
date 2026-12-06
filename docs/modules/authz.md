@@ -1,6 +1,6 @@
 # 鉴权模块设计
 
-> 下面的注记记录 11 月 12 日至 15 日的设计和发现。查当时的依据，按注记主题点进对应报告。查问题现在是否已修，读[项目控制台 §6](../review/11-project-control.md#6-当前健康状态遗留问题追踪)。当前鉴权机制从正文 §1 开始。
+> 下面的注记记录 11 月 12 日至 15 日的设计和发现。查当时的依据，按注记主题点进对应报告。查问题现在是否已修，读[项目控制台 §6](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/11-project-control.md#6-当前健康状态遗留问题追踪)。当前鉴权机制从正文 §1 开始。
 
 > **2026-11-15后继**：[第一包收口](../phase6/iam-first-batch-design.md)记录HIER-D01及两操作本地强审计失败回滚已确认，产品未实现。先讨论A角色授予/编辑，B/C及任务修复分别扣重；不改业务代码、不将旧总价当完整子估。
 
@@ -8,9 +8,9 @@
 
 > **2026-11-15层级场景与阶段**：[RBAC/组织/菜单/范围合同§8](../design/rbac-inheritance-and-cascade.md#8-层级关系场景合同与实施归属2026-11-15候选)给HIER-01–12和HIER-D01整子树暂停已确认、未实现；P6.1 C04/D03/D06及首版本地适用部分先交，完整U06和UAA后继。场景表是测试设计，不等于产品验收完成。
 
-> **2026-11-15后继复验（仍未修产品）**：[第二轮权限/资源边界](../review/reports/permission-boundary-recheck-2026-11-15.md)补角色编辑来源固化、加载/目标错配、任职属性往返及两个窄资源边界。下方原AUTH批次6组只代表原批，新增RECHECK状态看控制台§6和[底座§3.4](../phase6/foundation-iam-module-detail.md#34-授权编辑的来源与往返第二轮现状复验)；普通门禁绿不关闭这些问题。
+> **2026-11-15后继复验（仍未修产品）**：[第二轮权限/资源边界](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/permission-boundary-recheck-2026-11-15.md)补角色编辑来源固化、加载/目标错配、任职属性往返及两个窄资源边界。下方原AUTH批次6组只代表原批，新增RECHECK状态看控制台§6和[底座§3.4](../phase6/foundation-iam-module-detail.md#34-授权编辑的来源与往返第二轮现状复验)；普通门禁绿不关闭这些问题。
 
-> **2026-11-15现状专项（缺陷未修）**：[权限设计→实现→规划复核](../review/reports/authorization-design-implementation-review-2026-11-15.md)在main确认组织赋角提权、停组授权未撤、业务任务触发审计维护等6组当前问题，另列PAT条件性加固。现有三层架构保留；[底座§3.3](../phase6/foundation-iam-module-detail.md#33-现状缺陷先修与真实重读2026-11-15专项后继)及[任务§8.2](../phase6/task-activelist-message-detail.md#82-存量任务入口与维护动作的接线门)列最小修复/存量入口门。下方历史已实施表不表示这些问题已关闭；当前状态看控制台§6。
+> **2026-11-15现状专项（缺陷未修）**：[权限设计→实现→规划复核](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/authorization-design-implementation-review-2026-11-15.md)在main确认组织赋角提权、停组授权未撤、业务任务触发审计维护等6组当前问题，另列PAT条件性加固。现有三层架构保留；[底座§3.3](../phase6/foundation-iam-module-detail.md#33-现状缺陷先修与真实重读2026-11-15专项后继)及[任务§8.2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/task-activelist-message-detail.md#82-存量任务入口与维护动作的接线门)列最小修复/存量入口门。下方历史已实施表不表示这些问题已关闭；当前状态看控制台§6。
 
 > **2026-11-12企业接入校准（未实现）**：[UAA认证与权限治理合同](../design/uaa-governance-integration.md)区分中央身份/受管授权与本地三层执行。现有授权能力不等于已接UAA；企业模式、来源追踪、三路同步与多实例撤权需E01-UAA-C/P/R建设验收。mock和独立开发入口保留，旧“鉴权零改动/换配置即可”不作当前保证。
 
@@ -21,7 +21,7 @@
 > 旧系统参考：`doc/module-assessment-2026-08/authorizor.md` + `restrict.md` + `resource.md` + `interaction-auth-chain.md`
 > 上述路径仅作历史来源标识；原件按[本地材料保管边界](../materials.md#仅限本机的受限资料)集中归档，不要求仓库内保留该路径。
 >
-> **Phase 1 行为以 [phase1/03-authz.md](../phase1/03-authz.md) 为准**（直接角色、无 Redis 权限缓存、Registry 空接口）。
+> **Phase 1 行为以 [phase1/03-authz.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/03-authz.md) 为准**（直接角色、无 Redis 权限缓存、Registry 空接口）。
 
 ---
 
@@ -36,19 +36,19 @@
 | **公约 SSOT**（跨生态约束） | [standards.md §7](../standards.md) | PDP/PEP分工、三层职责、Q5实时约束、模型/引擎按需评估、角色全链平台本职、权限码与声明式注册 |
 | **当前模型选型** | [权限模型与引擎选择](../design/authorization-model-and-engine-choice.md) | RBAC/ABAC/ReBAC/PBAC、Casbin/Cerbos/OPA/Cedar/OpenFGA/SpiceDB比较、产品实践及有界演进；旧绝对论证的后继 |
 | **决策历史**（为什么这样定） | [design-decisions.md](../design/design-decisions.md) §12/§20/§25/§26 | ReBAC选型史、SoD、PDP/PEP、网关/策略归属、IAM注册与演进；模型结论及修订以本表当前复评为准 |
-| **架构评审**（对照与触发表） | [phase2/11-authz-architecture-review.md](../phase2/11-authz-architecture-review.md) | §1.2 业界对照、§2 L2/L3 顺序拍板、§3 不变量（默认拒绝/fail-closed/Q5）、§5 ReBAC 转向触发表（六条）、§9 OPA/ReBAC 迁移复核（2026-09-08） |
-| **模块详设**（怎么实现） | 本文 + [phase2/02-authz-resource.md](../phase2/02-authz-resource.md) + [phase2/04-org-delegation.md](../phase2/04-org-delegation.md) + [phase2/03-org-enhance.md](../phase2/03-org-enhance.md) | L1/L2/L3 详设、ScopeResolver/TicketResource、组织委托轴、组织可见性开关 |
-| **执行与在册**（做到哪/欠什么） | [review/11-project-control.md](../review/11-project-control.md) §2/§6/§8 + [phase2/00 §9](../phase2/00-implementation-plan.md) + [phase3/00-startup-checklist.md](../phase3/00-startup-checklist.md) | 权限模型速查、健康状态（BK-19~22）、遗留分类、backlog 详情、启动检查单 |
-| **Phase 3 权限配套** | [phase3/16-external-integration.md](../phase3/16-external-integration.md) §9 + [phase3/09-platform.md](../phase3/09-platform.md) + [phase3/02-multi-instance.md](../phase3/02-multi-instance.md) + [phase3/03-audit-l2.md](../phase3/03-audit-l2.md) + [phase3/13 §1](../phase3/13-implementation-plan.md) | 外部服务统一基线（AK/SK+断言）、批次 A/B 前置、L1 缓存、AK/SK 平台凭据、Casbin Watcher、判定日志/归档、主链排期 |
-| **专项散节** | [ADR-003](../adr/adr-003-activelist-integration-form.md)（activelist 零权限边界）、[phase1/05-role.md](../phase1/05-role.md)（角色 priority 与权限继承模型，§角色 priority 与权限继承模型）＋ [design/rbac-inheritance-and-cascade.md](../design/rbac-inheritance-and-cascade.md)（parent_id 继承与级联）、[phase1/02-auth.md](../phase1/02-auth.md)（认证详设）、[design/architecture.md §4](../design/architecture.md)（总体架构中的权限位） | 按需 |
+| **架构评审**（对照与触发表） | [phase2/11-authz-architecture-review.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/11-authz-architecture-review.md) | §1.2 业界对照、§2 L2/L3 顺序拍板、§3 不变量（默认拒绝/fail-closed/Q5）、§5 ReBAC 转向触发表（六条）、§9 OPA/ReBAC 迁移复核（2026-09-08） |
+| **模块详设**（怎么实现） | 本文 + [phase2/02-authz-resource.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/02-authz-resource.md) + [phase2/04-org-delegation.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/04-org-delegation.md) + [phase2/03-org-enhance.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/03-org-enhance.md) | L1/L2/L3 详设、ScopeResolver/TicketResource、组织委托轴、组织可见性开关 |
+| **执行与在册**（做到哪/欠什么） | [review/11-project-control.md](../review/11-project-control.md) §2/§6/§8 + [phase2/00 §9](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/00-implementation-plan.md) + [phase3/00-startup-checklist.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/00-startup-checklist.md) | 权限模型速查、健康状态（BK-19~22）、遗留分类、backlog 详情、启动检查单 |
+| **Phase 3 权限配套** | [phase3/16-external-integration.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/16-external-integration.md) §9 + [phase3/09-platform.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/09-platform.md) + [phase3/02-multi-instance.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/02-multi-instance.md) + [phase3/03-audit-l2.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/03-audit-l2.md) + [phase3/13 §1](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/13-implementation-plan.md) | 外部服务统一基线（AK/SK+断言）、批次 A/B 前置、L1 缓存、AK/SK 平台凭据、Casbin Watcher、判定日志/归档、主链排期 |
+| **专项散节** | [ADR-003](../adr/adr-003-activelist-integration-form.md)（activelist 零权限边界）、[phase1/05-role.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/05-role.md)（角色 priority 与权限继承模型，§角色 priority 与权限继承模型）＋ [design/rbac-inheritance-and-cascade.md](../design/rbac-inheritance-and-cascade.md)（parent_id 继承与级联）、[phase1/02-auth.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/02-auth.md)（认证详设）、[design/architecture.md §4](../design/architecture.md)（总体架构中的权限位） | 按需 |
 
 ### 0.2 按目的取用
 
 | 你要做什么 | 读这里（顺序） |
 |-----------|---------------|
-| 5 分钟了解权限现状 | [控制台 §2](../review/11-project-control.md#2-权限模型速查) → [工程公约](../standards.md) §7 |
+| 5 分钟了解权限现状 | [控制台 §2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/11-project-control.md#2-权限模型速查) → [工程公约](../standards.md) §7 |
 | 理解为什么这样设计 | [当前模型复评](../design/authorization-model-and-engine-choice.md) → design-decisions §25/§26历史与后继 → 11-authz §2/§3 |
-| 改权限相关代码 | 本文 → [资源授权](../phase2/02-authz-resource.md) → [健康状态](../review/11-project-control.md#6-当前健康状态遗留问题追踪)（先看在册债务） |
+| 改权限相关代码 | 本文 → [资源授权](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/02-authz-resource.md) → [健康状态](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/11-project-control.md#6-当前健康状态遗留问题追踪)（先看在册债务） |
 | 新服务接入（taskrunner/activelist 式） | 16 号 §9 基线 → ADR-003 → design-decisions §26.2（注册协议） |
 | 判断「要不要引入 X / 能力该不该做」 | [模型复评§4/§6](../design/authorization-model-and-engine-choice.md#4-成熟工具如何选) → 逐模块真实成本/对照验证；旧触发表与四墙仅作历史参考 |
 | 排查权限问题 | review/11 §2 速查 → §6 健康状态 → 11-authz §3 不变量（403/404/503 语义） |
@@ -176,8 +176,8 @@ func CasbinMiddleware(enforcer *casbin.SyncedEnforcer, fetcher RoleFetcher) gin.
 | POST | `/api/v1/auth/password/update` | 改密（含 `mcp` 场景唯一允许的业务写操作） |
 
 - **零角色**用户：白名单**不**生效，仍 **403 + 70003**（未分配角色不能进系统）。
-- **不写入** `menu_apis` / 菜单树；权限码列标 `—`（见 [07-menu](../phase1/07-menu.md)）。
-- 当前实现以 `internal/middleware/casbin.go` 的 `SelfService / CasbinAuth` 和 `internal/router/router.go` 的注册顺序为准；[Phase 1 伪代码](../phase1/09-middleware.md#casbin-中间件g-表消除)保留设计来源。
+- **不写入** `menu_apis` / 菜单树；权限码列标 `—`（见 [07-menu](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/07-menu.md)）。
+- 当前实现以 `internal/middleware/casbin.go` 的 `SelfService / CasbinAuth` 和 `internal/router/router.go` 的注册顺序为准；[Phase 1 伪代码](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/09-middleware.md#casbin-中间件g-表消除)保留设计来源。
 
 ### 2.3 admin 路由 bypass ≠ 业务无约束
 
@@ -208,7 +208,7 @@ func CasbinMiddleware(enforcer *casbin.SyncedEnforcer, fetcher RoleFetcher) gin.
 | 删改系统资源 | `Role/Menu/Org Service` | `is_system=true` 时 admin 拒绝 | 403 |
 | 列表/详情「看不见」 | `UserRepo.List` / `RoleRepo.List` / `GetByID` | 非 superadmin：**过滤** superadmin 角色及绑定用户 | 列表不含 / 详情 **404** |
 
-**priority 计算**（与 [04-user §多角色](../phase1/04-user.md#多角色与有效-priority) 一致）：
+**priority 计算**（与 [04-user §多角色](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/04-user.md#多角色与有效-priority) 一致）：
 
 ```go
 // 管理防提权使用直接角色的最小 priority；越小越强，不用组织派生角色升级管理权。
@@ -226,7 +226,7 @@ func CanManageUser(actorP, targetP int) bool {
 | admin | superadmin 用户 | ✅ 放行 | ❌ 列表不可见；直调 id → **404**；若强行写则 `10 < 1` → 403 |
 | superadmin | admin 用户 | ✅ | ✅ `1 < 10` |
 
-> SSOT 对照：[05-role §superadmin 与 admin](../phase1/05-role.md#superadmin-与-admin-的区别)、[04-user §角色分级与系统保护](../phase1/04-user.md#角色分级与系统保护业务校验非-casbin)、[resource-model §场景 2](../proposal/resource-model.md)。
+> SSOT 对照：[05-role §superadmin 与 admin](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/05-role.md#superadmin-与-admin-的区别)、[04-user §角色分级与系统保护](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/04-user.md#角色分级与系统保护业务校验非-casbin)、[resource-model §场景 2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/resource-model.md)。
 
 ### 2.4 Phase 2b+：BFS 三源合并 + 可选缓存
 
@@ -258,7 +258,7 @@ ok, err := s.registry.Authorize(ctx, "ticket", resource.AuthorizeRequest{
 
 列表过滤：`registry.GetFilter(ctx, "ticket", uid, "read")` → SQL WHERE。
 
-详见 [proposal/resource-model.md](../proposal/resource-model.md)。
+详见 [proposal/resource-model.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/resource-model.md)。
 
 ### 3.1 平台内置策略库（声明式接入，M-E 前置；design-decisions §25.3）——✅ 已实现（2026-09-04，`internal/pkg/resource/builtin.go`：`Builtin(code, OrgMember(table)|OwnerOnly(table)|RoleGated())`；单条/端点判定经 `Context` 行属性 + 注入 `Membership` 闭包；schema fail-fast = `RequireSchema`；单测 + 真 PG 集成测试正负向齐）
 
@@ -309,7 +309,7 @@ reg.Register(resource.Builtin("task", resource.OrgMember("tasks")))  // 接线�
 
 - Casbin 中间件（路由级 RBAC）
 - g 表消除模型 + matcher superadmin/admin bypass
-- `RoleFetcher` 查 `user_roles`（直接角色）；**多角色 OR 鉴权、业务分级用 priority（min）**，见 [phase1/03-authz §用户多角色](../phase1/03-authz.md#用户多角色phase-1)
+- `RoleFetcher` 查 `user_roles`（直接角色）；**多角色 OR 鉴权、业务分级用 priority（min）**，见 [phase1/03-authz §用户多角色](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/03-authz.md#用户多角色phase-1)
 - ResourceRegistry **空接口**
 - Adapter：`noho-digital/casbin-pgx-adapter`（Casbin v3）
 - **不做**组织范围数据过滤

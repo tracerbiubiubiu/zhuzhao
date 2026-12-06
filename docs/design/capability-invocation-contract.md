@@ -166,7 +166,7 @@ MCP把选定能力映射为tools/resources等协议表面，继续调用共同�
 
 ## 8. 渐进范围和下一步详设门
 
-**2026-11-15范围校准**：下段是长期整包波次，不能覆盖[首版本地核心](../phase6/first-usable-release-plan.md)已前移的链B/C选定子出口。正式核心仍须工单→TR→AL写→持久事实→只读TR后继及HTTP消息真实闭环；完整CE03/04、复杂订阅与共享预算仍按原P7整包。首版只选实际范围，不能以整包在P7为由漏链，也不能为该闭环提前搬入全部插件/AI/HA治理。核查现状与其它关键接缝见[核心交互专项](../review/reports/core-interaction-architecture-review-2026-11-15.md)。
+**2026-11-15范围校准**：下段是长期整包波次，不能覆盖[首版本地核心](../phase6/first-usable-release-plan.md)已前移的链B/C选定子出口。正式核心仍须工单→TR→AL写→持久事实→只读TR后继及HTTP消息真实闭环；完整CE03/04、复杂订阅与共享预算仍按原P7整包。首版只选实际范围，不能以整包在P7为由漏链，也不能为该闭环提前搬入全部插件/AI/HA治理。核查现状与其它关键接缝见[核心交互专项](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/core-interaction-architecture-review-2026-11-15.md)。
 
 P6.0先交能力家族库存和标识/消息/完成语义；P6.1交最小逻辑门面及C03/C04/R01/X01接缝；P6.3用D12交链A。P7逐能力扩I01/I02，补链B/C、共同准入和循环防护，再由A03发布选定MCP适配。P8/P9逐步扩专业执行、Agent和复杂持久协同，按证据决定拆分，不把简单AL变化触发拖到P9。
 

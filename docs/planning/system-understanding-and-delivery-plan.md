@@ -6,9 +6,9 @@
 
 ## 1. 已完成基线与本次边界
 
-本计划承接2026-11-17主仓main固定基线 `d71ea64d84186b325d7b02393f54d35f087221e2`。此前存量审计修复已经完成准确候选验证并合入main，三仓承接及验证边界见[合入记录](../review/reports/audit-baseline-main-merge-2026-11-17.md)。临时实施/评审工作树已按[§5](../review/reports/audit-baseline-main-merge-2026-11-17.md#5-临时工作树独立收尾)保全、复验和清理，五仓全部剩余冗余分支及内容承接已按[§6](../review/reports/audit-baseline-main-merge-2026-11-17.md#6-五仓工作区与全部剩余分支复核)复核收尾；不把旧在途描述重新派成待修复、待合入或待清理任务。
+本计划承接2026-11-17主仓main固定基线 `d71ea64d84186b325d7b02393f54d35f087221e2`。此前存量审计修复已经完成准确候选验证并合入main，三仓承接及验证边界见[合入记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-main-merge-2026-11-17.md)。临时实施/评审工作树已按[§5](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-main-merge-2026-11-17.md#5-临时工作树独立收尾)保全、复验和清理，五仓全部剩余冗余分支及内容承接已按[§6](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-main-merge-2026-11-17.md#6-五仓工作区与全部剩余分支复核)复核收尾；不把旧在途描述重新派成待修复、待合入或待清理任务。
 
-该SHA保留为计划原始承接点，不充当最新实现。后继pass8补修及功能main/收尾承接见[补修记录§5](../review/reports/audit-pass8-followup-2026-11-17.md#5-功能main承接与收尾证据)；下一份基线卡从该后继继续核当前状态，历史证据保留原候选、日期和边界。
+该SHA保留为计划原始承接点，不充当最新实现。后继pass8补修及功能main/收尾承接见[补修记录§5](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-pass8-followup-2026-11-17.md#5-功能main承接与收尾证据)；下一份基线卡从该后继继续核当前状态，历史证据保留原候选、日期和边界。
 
 上述是固定时点结论。下一次实际开工仍fresh核对远端、本地HEAD/工作树、依赖和运行快照、候选范围及适用检查；本地保留的运行快照不自动等于最新main，main已合入也不表示生产部署或真实业务启用。发现新漂移时按当前事实处理，不重复执行已完成批次，也不把旧收据换名当作新候选验证。
 
@@ -20,7 +20,7 @@
 
 只补足首批工作能够被理解、评审和承接所需内容。资料由协作者依据仓库提炼，所有者参与判断和练习；不要求所有者逐文件重读全部源码。以下完成标准是本计划的交接标准，不新增一套自动化技术门禁。
 
-先做一份可完整走读的最小样例：短基线卡、一页能力地图、同一旅程的成功/拒绝纵切（沿一次用户操作，追清请求入口、授权判断、数据写入及副作用）及首批启动讲解。首选`audit_archive`：具备所需任务权限和有效独立维护资格的主体成功，仅有任务权限而无维护资格的主体收到403。沿用[pass8补修记录](../review/reports/audit-pass8-followup-2026-11-17.md)中的正向链和拒绝证据，整理时核对应源码；未重新执行时明确标为历史实跑，不冒称当前候选演示。样例本身不授权再开维护任务或切换运行环境。
+先做一份可完整走读的最小样例：短基线卡、一页能力地图、同一旅程的成功/拒绝纵切（沿一次用户操作，追清请求入口、授权判断、数据写入及副作用）及首批启动讲解。首选`audit_archive`：具备所需任务权限和有效独立维护资格的主体成功，仅有任务权限而无维护资格的主体收到403。沿用[pass8补修记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-pass8-followup-2026-11-17.md)中的正向链和拒绝证据，整理时核对应源码；未重新执行时明确标为历史实跑，不冒称当前候选演示。样例本身不授权再开维护任务或切换运行环境。
 
 ### 2.1 基线卡
 
@@ -46,7 +46,7 @@
 ### 2.4 首批启动讲解
 
 - **目标**：在首次实际获准Phase6小批开工前，共同理解本批为什么做、改哪里、怎样证明结果。
-- **输出**：复用以上材料和既有[三节短审阅卡](../phase6/implementation-handoff.md#单维护者短审阅卡)，讲清本批输入/输出、模型、不变量、主要取舍、失败路径、预期验证及后继边界；记录剩余理解疑问及处理人。
+- **输出**：复用以上材料和既有[三节短审阅卡](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/implementation-handoff.md#单维护者短审阅卡)，讲清本批输入/输出、模型、不变量、主要取舍、失败路径、预期验证及后继边界；记录剩余理解疑问及处理人。
 - **完成标准**：所有者能用自己的话说明本批模型、一个取舍和一个拒绝反例，并知道从哪里核验。无法确认的理解状态保持待确认；影响本批正确授权或评审的疑问先澄清，其它域的知识缺口按模块滚动补齐。
 - **参与者**：实现协作者讲解，所有者复述及追问，独立评审者检查解释与技术证据是否一致。
 

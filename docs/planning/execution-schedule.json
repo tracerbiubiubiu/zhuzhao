@@ -4,15 +4,15 @@
   "calendar": null,
   "estimate_source": ["docs/planning/planning-backlog.json", "docs/planning/execution-schedule-model.json", "docs/planning/planning-scope-estimates.json", "docs/planning/uaa-implementation-estimate.json", "docs/planning/uaa-real-integration-conditions.json", "docs/planning/local-core-release-estimate.json", "docs/planning/first-usable-release-target.json", "docs/planning/owner-decision-agenda.json"],
   "source_input_sha256": {
-    "docs/planning/planning-backlog.json": "32ab93f5ec066ec4e28f5ce8e5457714684a1bc9e048f7c7215c7eb9ade9a72a",
-    "docs/planning/execution-schedule-model.json": "7828c29c012f53e4559f0c862b8fad3d898416c53c855247574364fd8f650a1c",
+    "docs/planning/planning-backlog.json": "650ee5d34f463cf6eea93da3ca33e92bc2b7f7561cf650aaa4bee041c8f15123",
+    "docs/planning/execution-schedule-model.json": "005f21c14b81d5e5352118cea130b3f9aeeab96d67e642847789b71331385913",
     "docs/planning/planning-scope-estimates.json": "005ae9f1c128fe9992661af5a61990c618d1b1923deab6b7b13e3f7504aa4981",
     "docs/planning/uaa-implementation-estimate.json": "ba0221b562533c8b34d19cc8c90c325f76da4e0be72bb12a51859413a60e015c",
     "docs/planning/uaa-real-integration-conditions.json": "8391462c9c7654c806b9a5149478df694578d80e138f4cab038f01da3d922800",
     "docs/planning/local-core-release-estimate.json": "7609ccaebf095cbd03aaacd6d5807699f0fa8004f790ac631a67bdaa645ef02c",
     "docs/planning/first-usable-release-target.json": "d7fc5be32ac979a4d8094ec60521914cc4e257647b7d7ddabc7274dbab0a9297",
     "docs/planning/owner-decision-agenda.json": "dc78313c5be63cb18dd496790e3e49bfc6f2733ad7528516490de130c9c25583",
-    "scripts/calculate-planning-schedule.py": "526ccb86f99f9ba52dd69af34c0f37936fab82b1237f2e5fcd6869c724dafe88"
+    "scripts/calculate-planning-schedule.py": "736ba9b0db5e4b31261689ff94b980a071a8002add2cc30d9d52f641703d840e"
   },
   "resource_assumptions": {
     "owner_resource_answer": "owner_confirmed",
@@ -5401,12 +5401,12 @@
     }
   },
   "current_source_link_checks": {
-    "docs/phase6/module-design-handoff.md": {
+    "docs/architecture/system-overview.md": {
       "source_ref": "docs/planning/local-core-release-estimate.json",
       "summary_sha256": "5c516a3f75e7d271bcd3b1e65a5bdeb4a3160e9bc8e5122bd63cc4f878c89d94",
       "check": "matches_source_only_summary"
     },
-    "docs/phase6/task-activelist-message-detail.md": {
+    "docs/modules/b3-integration.md": {
       "source_ref": "docs/planning/local-core-release-estimate.json",
       "summary_sha256": "5c516a3f75e7d271bcd3b1e65a5bdeb4a3160e9bc8e5122bd63cc4f878c89d94",
       "check": "matches_source_only_summary"

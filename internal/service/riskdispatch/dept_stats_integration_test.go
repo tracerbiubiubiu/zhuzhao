@@ -1,7 +1,7 @@
 //go:build integration
 
 // B2 第 7 项「个人派单与部门统计」读取/聚合接缝的独立 PG 单测。
-// 口径 SSOT: docs/planning/phase6-b2-kickoff-plan.md 第 7 项 + §1 个人派单与部门统计。
+// 口径见 docs/modules/risk.md 的个人派单与部门统计。
 //
 // 权限纪律：可见性正反例一律走生产工单资源 GetFilter（pgxScopeResolver 真实 SQL），
 // 不使用放行 authorizer 桩；放行桩仅用于错误传播与空谓词 fail-closed 的负例。

@@ -1,6 +1,6 @@
 # Phase6 工单与前端模块详细设计
 
-日期：2026-11-14。状态：**实现前设计候选，未开发、未完成产品验收**。本页补 D01–D05/D11/D16、U01–U07 及 LS01–LS04 的实施相关合同；范围、工日和状态仍归[总账](../planning/planning-backlog.json)、[净估](../planning/local-core-release-estimate.json)和[模块交接](module-design-handoff.md)，不另加一期或自动开始施工。
+日期：2026-11-14。状态：**实现前设计候选，未开发、未完成产品验收**。本页补 D01–D05/D11/D16、U01–U07 及 LS01–LS04 的实施相关合同；范围、工日和状态仍归[总账](../planning/planning-backlog.json)、[净估](../planning/local-core-release-estimate.json)和[模块交接](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/module-design-handoff.md)，不另加一期或自动开始施工。
 
 共同身份、operation/receipt、版本和错误沿[生命周期合同](../design/business-lifecycle-contracts.md)与[共同调用合同](../design/capability-invocation-contract.md)。本页把其工单部分展开成数据、事务和用例；与 00/06/08/09 的旧候选冲突时采用本页及现行共同合同，旧原文保留追溯。实际 HTTP/数值错误码、逻辑表物理命名在对应代码批核目录后登记；以下未新增可调用路由或迁移，也不预占编号。
 
@@ -20,13 +20,13 @@
 
 ### 1.1 常用流程能力与 B2 边界
 
-“已实现”以现行主仓代码为准。“B2 必需”指人工漏洞整改首条旅程的设计与验收范围。后置能力按现有工作包和触发窗口取舍。各项产品验收随实际候选记录。[B2 交付排期](../planning/intranet-uaa-release-schedule.md#1-接下来怎么做) · [两条风险验收卡](../planning/phase6-b2-acceptance-cards.md)
+“已实现”以现行主仓代码为准。“B2 必需”指人工漏洞整改首条旅程的设计与验收范围。后置能力按现有工作包和触发窗口取舍。各项产品验收随实际候选记录。[B2 交付排期](../planning/intranet-uaa-release-schedule.md#1-接下来怎么做) · [两条风险验收卡](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-b2-acceptance-cards.md)
 
 - **改变工单状态时检查什么。** 现有 `internal/service/ticket/transition_service.go` 的 `Transition` 在保存状态前检查工单和动作权限，也可查询可办动作并校验字段。`internal/service/ticket/transition.go` 的 `checkCondition` 核某个操作者是否满足动作要求的 `roles`，空数组表示没有额外角色限制。B2 计划让工单按创建时关联的规则办理。已有工单升级补记版本或获准改用另一版规则后，以关联的版本为准。每次办理仍要检查当前身份、类型范围、参与资格和复核职责。例如预览后风险负责人换人，原负责人再提交复核应被拒，即使动作没有额外角色限制。自动按条件选下一步（D16）后续只按优先级选一条。多个分支并行后汇合或按条件选择多条分支仍在引擎范围之外。 [规则版本示例](#33-发布迁版与配置晋级) · [引擎边界](00-flow-engine-v2.md#6-边界不做)
-- **会签、或签与依次审批。** 同一环节全部同意是会签，任一人同意即可通过是或签，逐位发待办是依次审批。现行转换的准入判据对应单个操作者。B2 使用当前风险负责人的逐风险复核。延期双主管列为 Q10/E03 的后置轻审批候选。S3b 有多人待办、会签批次与回退蓝本，或签、临时加减签、审批代理及灵活通过门槛按真实场景裁决。[飞书审批手册](https://www.feishu.cn/hc/zh-CN/articles/360033971554-飞书审批管理员手册) · [S3b 蓝本](../phase5/03-s3-flow-semantics.md#4-s3b审批流引擎等首个真实审批场景)
+- **会签、或签与依次审批。** 同一环节全部同意是会签，任一人同意即可通过是或签，逐位发待办是依次审批。现行转换的准入判据对应单个操作者。B2 使用当前风险负责人的逐风险复核。延期双主管列为 Q10/E03 的后置轻审批候选。S3b 有多人待办、会签批次与回退蓝本，或签、临时加减签、审批代理及灵活通过门槛按真实场景裁决。[飞书审批手册](https://www.feishu.cn/hc/zh-CN/articles/360033971554-飞书审批管理员手册) · [S3b 蓝本](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/03-s3-flow-semantics.md#4-s3b审批流引擎等首个真实审批场景)
 - **驳回、补交及重提。** 已有配置状态边和转换评论。B2 必需逐项通过或打回，打回记录理由且保留原证据，只重提待补项。同票其余已生效结论继续保留。迟到的处理结果若携带的票、风险、关联或结论版本号已落后于当前值（即基于旧状态做出的判断），按对应入口拒绝或冲突。关票前，每条仍有效关联须有已授权的生效结论，合法移出须留因和历史。若启用风险接受变体，仍由当前 owner 申请、非申请人的获权主锚管理者确认，待确认项不能充作生效结论。普通关闭、风险关闭、转换及已启用的自动入口共用复核门，暂未接入的入口按实际范围受控关闭。通用审批的退回、回收旧待办与重新生成审批轮次归 S3b 的实际场景裁决。[风险复核合同](risk-module-detail.md#52-逐风险结论与review-gate)
 - **分派、接单、转办、抄送和撤回。** 已实现普通分派、抄送及建单自动分派规则。B2 需要具名唯一主责、人工接单、最小类型可见性，按实际启用路径验参与来源和复核资格。完整转办、发起人撤回未受理且未分派的工单及更完整的协作入口后置，随 D02/D03 实际交付范围。合格池轮询、按类型认领和工作日历由 E03 逐项定。抄送和转办权限按各自职责判定。[转办与撤回对账](06-ticket-completeness.md#26件当前对账2026-11-14) · [E03](early-disposition-cards.md#2-e03分派日历轻审批与认证增强)
-- **超时、催办与执行后动作。** 现行代码已有超时扫描、事件和通知/抄送/转派/任务注册动作。B2 需要人工接单、接单与业务截止分开计、首次接单超时的最小站内提醒，以及所选风险事件的必要持久意图和失败可查。手动催办、完整通知配置、跨仓自动链、实际外部送达按对应窗口。已提交事实与通知或后续动作回执分别核对。[现有动作](../phase5/03-s3-flow-semantics.md) · [B2 验收卡](../planning/phase6-b2-acceptance-cards.md#卡二-b2-两条合成风险共票并逐项复测)
+- **超时、催办与执行后动作。** 现行代码已有超时扫描、事件和通知/抄送/转派/任务注册动作。B2 需要人工接单、接单与业务截止分开计、首次接单超时的最小站内提醒，以及所选风险事件的必要持久意图和失败可查。手动催办、完整通知配置、跨仓自动链、实际外部送达按对应窗口。已提交事实与通知或后续动作回执分别核对。[现有动作](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/03-s3-flow-semantics.md) · [B2 验收卡](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-b2-acceptance-cards.md#卡二-b2-两条合成风险共票并逐项复测)
 - **发布、证据与历史。** 现在有工单类型配置版本、字段校验和状态历史，但办理时读取的是当前类型配置。B2 要保存每版发布规则，并让工单关联创建时的版本（D01）。在独立测试环境验证升级前的工单，能核实原规则才补记版本。办理下一步时按项提交有效证据（D02），同时保存业务结果、历史和需要继续处理的任务。两张用不同规则的工单都按当下权限办。跨环境部署配置（D05）、完整画布和活动流，以及删除状态后的批量迁版（D18）各按原计划。 [发布与迁版](#33-发布迁版与配置晋级)
 
 ### 1.2 双主管延期的 E03 轻审批候选
@@ -45,7 +45,7 @@
 - **多个真实流程需要共用审批规则。** 假设具名的业务变更和安全例外流程都需要可配置审批人、审批顺序、共同待办和统一撤回及历史，可以比较共用任务层的收益。需要拿到流程实例和实际职责后才据此启动评估。风险接受第一档继续采用既定的 owner 申请与获权主锚管理者确认。
 - **单个真实流程也可能需要通用任务层。** 当场景要求按输入动态生成审批人或轮次、配置通过门槛、临时加减签、代理或跨节点退回等规则，且每人的待办和决议需要独立留存、重算或取消，就值得评估 S3b。固定两侧对同一申请确认可沿 E03 业务域先验。
 
-立项时用一条具名旅程冻结参与资格、待办/签署身份、审批汇总、拒绝/退回/撤回、异常重试、版本迁移和审计。比较现有 FSM 加领域审批、接专业流程和建设 S3b 的成本与验收证据，由所有者批准选型、范围和排期后再启动实现。若选 S3b，领取、签署、撤回和退回复用 L1、请求解析、L2、L3 的服务端守卫顺序。多人审批同一个节点可与单状态工单组合。并行办理分支与汇合若成实际需求，单独核执行模型、分支取消和恢复，再裁定是否使用专业编排。[S3b 触发与蓝本](../phase5/03-s3-flow-semantics.md#4-s3b审批流引擎等首个真实审批场景) · [Camunda 多实例任务](https://docs.camunda.io/docs/components/modeler/bpmn/multi-instance/)
+立项时用一条具名旅程冻结参与资格、待办/签署身份、审批汇总、拒绝/退回/撤回、异常重试、版本迁移和审计。比较现有 FSM 加领域审批、接专业流程和建设 S3b 的成本与验收证据，由所有者批准选型、范围和排期后再启动实现。若选 S3b，领取、签署、撤回和退回复用 L1、请求解析、L2、L3 的服务端守卫顺序。多人审批同一个节点可与单状态工单组合。并行办理分支与汇合若成实际需求，单独核执行模型、分支取消和恢复，再裁定是否使用专业编排。[S3b 触发与蓝本](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/03-s3-flow-semantics.md#4-s3b审批流引擎等首个真实审批场景) · [Camunda 多实例任务](https://docs.camunda.io/docs/components/modeler/bpmn/multi-instance/)
 
 验证与验收者（DeepSeek）和防御性安全与权限审查者（Codex）对同一初稿作了独立只读复核（摘录 SHA-256 `b5a6b3a77b4ce33a94c10cb1e23ca748c80cbb6ec90e41928272cadd1d8081ae`）。定稿前修订纳入既有守卫复用、逐项关票条件、双签失效与改期生效边界，以及真实场景评估和开工授权的时点。评审只覆盖设计与源码证据。
 
@@ -72,13 +72,13 @@
 
 后续显式迁版沿 §3.3。D01 最小迁版限同名且无删状态，逐票核字段、动作、资格及修订号。删状态映射留 D18。迁版保留原历史、已生效结论、证据、节点时间及当前期限，后置动作零重放。仍绑定旧版的未生效结果按目标定义及当前资格重新核验，冲突则明示拒绝或重审。
 
-B2 首批验 D01–D04 的实际启用部分，用两条合成风险验证办理，并在隔离环境验证升级前已有的工单。审批任务、显式迁版、配置器、自动路由和并行编排按各自工作包裁决。[B2 两版隔离回归](../planning/phase6-b2-acceptance-cards.md#卡二-b2-两条合成风险共票并逐项复测)
+B2 首批验 D01–D04 的实际启用部分，用两条合成风险验证办理，并在隔离环境验证升级前已有的工单。审批任务、显式迁版、配置器、自动路由和并行编排按各自工作包裁决。[B2 两版隔离回归](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-b2-acceptance-cards.md#卡二-b2-两条合成风险共票并逐项复测)
 
 验证与验收者（DeepSeek）和防御性安全与权限审查者（Codex）独立核读了本节同一初稿（摘录 SHA-256 `4dad42640f843a9406654e109e885583a597150eb3c4a6bdd562f40c2d157895`）。修订区分了能力方向与交付排期，补齐提交时复验、统一复核门、旧票降级与在途结果处置。复核范围为所提供的设计摘录。
 
 ## 2. 准确输入输出与权限
 
-第 17 项第一批的存量类型保持 `inherit`。新建类型可在 `POST /api/v1/ticket-types` 声明 `read_policy` 和 `read_role_codes`，缺省为 `participants_only`。限制范围的类型由全局管理员管理持久抄送。行级策略由列表、详情、导出及 `GET /api/v1/tickets/stats` 共用。统计另验 `ticket:stats`，按 `status`、`priority` 或 `type_code` 返回计数、在办数、超期数和比率。零在办样本返回空比率。 [冻结口径](../planning/phase6-step17-ticket-implementation-plan.md#开工冻结)
+第 17 项第一批的存量类型保持 `inherit`。新建类型可在 `POST /api/v1/ticket-types` 声明 `read_policy` 和 `read_role_codes`，缺省为 `participants_only`。限制范围的类型由全局管理员管理持久抄送。行级策略由列表、详情、导出及 `GET /api/v1/tickets/stats` 共用。统计另验 `ticket:stats`，按 `status`、`priority` 或 `type_code` 返回计数、在办数、超期数和比率。零在办样本返回空比率。 [冻结口径](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-step17-ticket-implementation-plan.md#开工冻结)
 
 ### 2.1 类型、实例与版本
 
@@ -186,15 +186,15 @@ PG 行锁/死锁处理沿[PostgreSQL 18 官方锁说明](https://www.postgresql.
 
 迁移 `000084_ticket_definitions` 为可发布的既有类型保存切换基线，使升级后仍可以建新单；早于切换的工单保留空版本引用。可信旧单映射由 `bind-ticket-definitions` 逐工单核对所选已发布规则、工单原始事实和依据摘要。补绑只添加规则引用与回执，保留业务修订、状态、时间、期限和历史；缺依据或缺可用规则的旧票可按原有查看权限阅读。
 
-当前切片的 `GET /tickets/:id/actions` 提供按实例绑定规则可用的动作和字段。版本化转换用 `Idempotency-Key`、预期修订、定义版本和本次证据补丁提交。提交事务写证据、附件绑定、状态与时间、SLA、既有状态事件和原结果回执。按单通用按钮能力、字段级事件差异、驻留区间及跨域可靠后继由相应后续工作包交付。 [隔离验证记录](../review/reports/phase6-b2-stage5-acceptance-2026-11-22.md)
+当前切片的 `GET /tickets/:id/actions` 提供按实例绑定规则可用的动作和字段。版本化转换用 `Idempotency-Key`、预期修订、定义版本和本次证据补丁提交。提交事务写证据、附件绑定、状态与时间、SLA、既有状态事件和原结果回执。按单通用按钮能力、字段级事件差异、驻留区间及跨域可靠后继由相应后续工作包交付。 [隔离验证记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-b2-stage5-acceptance-2026-11-22.md)
 
 deploy 在类型行锁内校验 plan、父草稿revision、current指针与引用语义revision；复制整份图/字段快照，写新定义/指针/成功历史同事务。相同当前内容无变化返回 changed=false；重复操作号返回原receipt。保存草稿不发布，管理 UI 必须区分“已保存草稿”和“已发布”；旧配置写客户端须升级或受控拒写，不偷偷自动 deploy。
 
 工单默认继续使用创建时关联的已发布规则。若找不到对应规则，允许有权限的用户查看可确认的信息，界面应提示“只能查看，原流程规则缺失”。此时关闭办理动作，修改请求返回 503（`definition_resolution='degraded'`）。已绑定工单改用另一版规则仍在受控迁版设计范围。首批拟支持两版有同名状态且没有删除状态的情况。每张先预览，再核当前记录是否仍与预览一致后执行。保留进入当前状态的时间和原期限，已经发生的动作不再执行。单张遇到冲突可单独处理。即使状态同名，也要核字段和资格是否兼容。删除状态后的完整映射由 Phase 7 的 D18 承接。 [设计参考](https://docs.camunda.io/docs/components/concepts/process-instance-migration/)
 
-例如发布 B 版时新增必填项“复测环境”，已经用 A 版创建的 T-201 继续按 A 办，发布 B 后按 B 创建的 T-305 才要填这一项。工单在 `definition_ref.definition_version` 保存规则版本，每次保存都在同一事务内重新检查当前操作权限。升级前已有的 T-100 要根据可信旧配置补上版本。无法核实的历史结论标明来源未知。 [试用与两项隔离测试](../planning/phase6-b2-kickoff-plan.md#旧票范围与定向验收)
+例如发布 B 版时新增必填项“复测环境”，已经用 A 版创建的 T-201 继续按 A 办，发布 B 后按 B 创建的 T-305 才要填这一项。工单在 `definition_ref.definition_version` 保存规则版本，每次保存都在同一事务内重新检查当前操作权限。升级前已有的 T-100 要根据可信旧配置补上版本。无法核实的历史结论标明来源未知。 [试用与两项隔离测试](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-b2-kickoff-plan.md#旧票范围与定向验收)
 
-D05 继续[配置晋级提案](../proposal/config-promotion.md)：包仅含已发布类型/完整字段和选定模板、稳定外部引用；不带用户ID、真实URL、密码或任意脚本。plan 绑定包hash/目标/审批/目标基线，apply 整包短事务校验引用与审批并发布，等价重放不增版；模板独立配置语义不塞进实例定义。审计写失败的事务政策按该用例既有合同执行；SetRoles/AssignMenus两IAM操作的本地成功审计失败回滚已由F017另行确认、待C接线，不扩大其适用范围。补偿是发布前后受控计划，不等于灾备恢复。
+D05 继续[配置晋级提案](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/config-promotion.md)：包仅含已发布类型/完整字段和选定模板、稳定外部引用；不带用户ID、真实URL、密码或任意脚本。plan 绑定包hash/目标/审批/目标基线，apply 整包短事务校验引用与审批并发布，等价重放不增版；模板独立配置语义不塞进实例定义。审计写失败的事务政策按该用例既有合同执行；SetRoles/AssignMenus两IAM操作的本地成功审计失败回滚已由F017另行确认、待C接线，不扩大其适用范围。补偿是发布前后受控计划，不等于灾备恢复。
 
 ## 4. 工单常见业务与异常出口
 
@@ -206,7 +206,7 @@ D05 继续[配置晋级提案](../proposal/config-promotion.md)：包仅含已�
 
 **第 17 项第一批命令。** `POST /api/v1/tickets/transfer` 接收 `id`、`to_user_id`、`expected_revision` 和可选 `comment`。`POST /api/v1/tickets/withdraw` 接收 `id`、`expected_revision` 和可选 `comment`。两条命令使用 `Idempotency-Key`，返回原 `id`、`assigned_to`、`revision` 和 `status`。`GET /api/v1/tickets/:id/actions` 提供当前修订、转办/撤回资格及按绑定规则要求的必填说明。`GET /api/v1/tickets/people` 的 `purpose=transfer` 与提交共用目标当前直属组织资格、详情及转换入口授权。新写入口各自绑定按钮。转办改变主责，保留节点、定义、时间、SLA 和原提醒事实。重放复核当前入口和可见范围，再读回原提交结果。转办后失去最后一条读取来源时，原处理人的重放随当前范围返回 404。
 
-撤回须由发起人本人在已绑定规则允许的 `open` 状态下执行。新建记录的撤回资格在首次分派或离开 `open` 后永久失效。存量工单缺少可信资格时只按现有动作办理。发布图中的 `cancelled` 是发起人专用撤回终态，使用唯一的 `open` 入边并且没有出边。旧图仍可读取，`cancelled` 转换须满足受控撤回合同。风险在办单按风险领域职责办理。 [首批冻结与验收](../planning/phase6-step17-ticket-implementation-plan.md#开工冻结)
+撤回须由发起人本人在已绑定规则允许的 `open` 状态下执行。新建记录的撤回资格在首次分派或离开 `open` 后永久失效。存量工单缺少可信资格时只按现有动作办理。发布图中的 `cancelled` 是发起人专用撤回终态，使用唯一的 `open` 入边并且没有出边。旧图仍可读取，`cancelled` 转换须满足受控撤回合同。风险在办单按风险领域职责办理。 [首批冻结与验收](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-step17-ticket-implementation-plan.md#开工冻结)
 
 **第 18 项普通工单分派入口。** `GET /api/v1/tickets/:id/actions` 在 `capabilities` 中分别提供可选布尔值 `assign`（分派或改派）和 `unassign`（清空已有处理人）。每个值仅适用于本次登录身份、响应的 `ticket_id` 和 `revision`。显式 `true` 允许进入相应操作，显式 `false` 表示当前没有该资格。旧响应、降级定义或查验失败可缺省相应字段，客户端应暂停该入口，待刷新后重新判断。
 
@@ -289,9 +289,9 @@ diff函数接收锁内旧真值与规范化/G2/服务端公式/领域更新后�
 
 **工单界面已排重设计。** P6.1 的 U02/U07 先交视觉与组件样板、浏览器验收底座。P6.3 的 U03 承接日常工单列表、详情及发起/编辑的草稿和附件体验。U04 承接类型、字段和流程配置工作区。首条人工整改旅程先验实际使用的薄 UI，完整工作区在 U03/U04 验收。
 
-两轮[Web 易用性复验](../review/reports/phase6-web-ux-audit-2026-11-20.md)把 U01/U03 的入口与返回具体化为保留待办深链查询、恢复手工筛选与安全返回，给 U02/U07 补上键盘入口、背景焦点、Esc 逐层退出、窄屏分页和主题色对照。U06 的消息及头像裁剪沿原事项补实测场景。结论对应审计基线的现有界面，实施与验收仍按现有包跟踪。
+两轮[Web 易用性复验](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-web-ux-audit-2026-11-20.md)把 U01/U03 的入口与返回具体化为保留待办深链查询、恢复手工筛选与安全返回，给 U02/U07 补上键盘入口、背景焦点、Esc 逐层退出、窄屏分页和主题色对照。U06 的消息及头像裁剪沿原事项补实测场景。结论对应审计基线的现有界面，实施与验收仍按现有包跟踪。
 
-U06系统管理用户页的当前安全修复须前移随C04交，不等待全站外观：角色/组织弹窗加载失败或pending不许整体保存；甲/乙迟到响应绑定目标和请求世代，组织失败不能沿用甲的选择。当前真实SFC函数已复现该问题，[第二轮复验](../review/reports/permission-boundary-recheck-2026-11-15.md)区分script替身证据与待补真实浏览器回归。加入`UserRoleEditor_LoadFailureNoReplacement/UserOrgEditor_LateResponseBoundToTarget`，不是只给按钮加loading。
+U06系统管理用户页的当前安全修复须前移随C04交，不等待全站外观：角色/组织弹窗加载失败或pending不许整体保存；甲/乙迟到响应绑定目标和请求世代，组织失败不能沿用甲的选择。当前真实SFC函数已复现该问题，[第二轮复验](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/permission-boundary-recheck-2026-11-15.md)区分script替身证据与待补真实浏览器回归。加入`UserRoleEditor_LoadFailureNoReplacement/UserOrgEditor_LateResponseBoundToTarget`，不是只给按钮加loading。
 
 个人首页候选 `GET /api/v1/workbench/summary` 仅在权限内返回domain小块 `{state:ok/unavailable,as_of,stale,counts,filter}`；无资格domain省略，服务端不查询，前端也不补发越权列表。已有消息/PAT自服务独立可用。工单主数=当前处理或具名领域复核的非终态票去重，原因分别展示；甲提交给乙复核但assigned_to仍甲时，乙计复核，甲不计当前处理，不改assigned_to凑数。类型运营视图须独立职责＋组织范围，卡片点击携同口径filter；`can_transition`或admin可操作范围不能代替“由我负责”。
 
@@ -301,7 +301,7 @@ U06系统管理用户页的当前安全修复须前移随C04交，不等待全�
 
 ## 7. TDD 用例目录与验收出口
 
-2026-11-15[权限专项](../review/reports/authorization-design-implementation-review-2026-11-15.md)将已有D03“全读出口一致”落到存量`ticket_relations`：A仍可见而B撤CC后不可见时，`ListRelations(A)`须按对端当前read资格过滤后再生成结果及任何后继分页/计数，不能回B的ID、关系创建人/时间或可识别占位；双向关系同样处理。当前main只验A，已隔离复现元数据泄露，尚未修。C04/D03正式启用前补`Relations_PeerRevokedNoMetadata`，同时验仍合法对端不误过滤；CreateRelation已有双端update检查继续保留。组织status=0后scope/本组与祖先委托撤权归底座FND-14同一修复，不重复造权限规则；BK-20历史档案例外单列。
+2026-11-15[权限专项](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/authorization-design-implementation-review-2026-11-15.md)将已有D03“全读出口一致”落到存量`ticket_relations`：A仍可见而B撤CC后不可见时，`ListRelations(A)`须按对端当前read资格过滤后再生成结果及任何后继分页/计数，不能回B的ID、关系创建人/时间或可识别占位；双向关系同样处理。当前main只验A，已隔离复现元数据泄露，尚未修。C04/D03正式启用前补`Relations_PeerRevokedNoMetadata`，同时验仍合法对端不误过滤；CreateRelation已有双端update检查继续保留。组织status=0后scope/本组与祖先委托撤权归底座FND-14同一修复，不重复造权限规则；BK-20历史档案例外单列。
 
 下列名字是应新增或改造的行为测试候选，不表示已有这些测试。先按当前获准的实现批次写全正向、负向、边界和权限失败用例，再实现到通过；并发缺陷用闩或通道固定竞争点，至少稳定复现失败 8 次，不靠随机 sleep。只对当前实际使用的范围开工，不一次写全远期失败测试。
 

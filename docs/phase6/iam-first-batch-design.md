@@ -1,8 +1,8 @@
 # 权限底座第一包：范围与A批接口、验收设计
 
-设计日期：2026-11-15；修前基线main `610c1d76`。2026-11-17所有者随后授权前置修复，A/B、CF-06及当前IAM写入所需共同事务/投影失败拒绝子出口已在本地候选实现并通过完整适用门禁和独审；准确范围见[修复报告](../review/reports/audit-baseline-repair-2026-11-17.md)。完整C的revision pair、两命令强审计产品及C05会话恢复仍待交付，三功能修复已通过PR合入main，main承接见[三仓合入记录](../review/reports/audit-baseline-main-merge-2026-11-17.md)，真实部署未执行。正文设计预期、修前证据和估算保留原时点，本页设计本身不追加操作许可；本轮推送/合入另由所有者明确授权，部署仍未授权执行。后续按本页、[底座详设](foundation-iam-module-detail.md)及实际使用的源码符号，继续实现尚未交付的部分。
+设计日期：2026-11-15；修前基线main `610c1d76`。2026-11-17所有者随后授权前置修复，A/B、CF-06及当前IAM写入所需共同事务/投影失败拒绝子出口已在本地候选实现并通过完整适用门禁和独审；准确范围见[修复报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-repair-2026-11-17.md)。完整C的revision pair、两命令强审计产品及C05会话恢复仍待交付，三功能修复已通过PR合入main，main承接见[三仓合入记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-main-merge-2026-11-17.md)，真实部署未执行。正文设计预期、修前证据和估算保留原时点，本页设计本身不追加操作许可；本轮推送/合入另由所有者明确授权，部署仍未授权执行。后续按本页、[底座详设](foundation-iam-module-detail.md)及实际使用的源码符号，继续实现尚未交付的部分。
 
-> **2026-11-17合同阶段（历史）**：所有者当时已确认[存量修复前移边界](../planning/audit-repair-plan-2026-11-17.md)及下方§3.7目标账号接管保护方向；当时核验主仓`822346fea620d934d084d27c77cf421dca6a3327`，未改产品。该句只记录前段合同阶段，后续实现、验证及main承接以上方现势和修复报告为准，不表示当前仍未实现。两项原政策继续有效；pass8后继的恢复说明/授权矩阵等补修已实现并完成r1主仓七门禁、u2 UI六门禁和专属真实运行验证；本地适用quality及源/runtime/docs独审均通过；主仓[PR #15](https://github.com/tracerbiubiubiu/zhuzhao/pull/15)（main `21c1e2806f39e15e2c4f39a54f27958597813acf`）与UI [PR #9](https://github.com/tracerbiubiubiu/zhuzhao-ui/pull/9)（main `af457b8ceea380cf7123ca8d384485f42cd75b72`）已合入且树等已验证head，branch/PR四个CI成功；两个准确merge head的main CI均已success（主仓44114420530、UI44114486495），未部署。归档与最终分支清理按材料封存及独立操作收据，完整IAM-C/C05仍后继。新执行的261顶层单元/635顶层含集成、253验收、82对零漂移及20.9%与合同阶段和baseline历史数值分开，见[复审补修记录](../review/reports/audit-pass8-followup-2026-11-17.md)。
+> **2026-11-17合同阶段（历史）**：所有者当时已确认[存量修复前移边界](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/audit-repair-plan-2026-11-17.md)及下方§3.7目标账号接管保护方向；当时核验主仓`822346fea620d934d084d27c77cf421dca6a3327`，未改产品。该句只记录前段合同阶段，后续实现、验证及main承接以上方现势和修复报告为准，不表示当前仍未实现。两项原政策继续有效；pass8后继的恢复说明/授权矩阵等补修已实现并完成r1主仓七门禁、u2 UI六门禁和专属真实运行验证；本地适用quality及源/runtime/docs独审均通过；主仓[PR #15](https://github.com/tracerbiubiubiu/zhuzhao/pull/15)（main `21c1e2806f39e15e2c4f39a54f27958597813acf`）与UI [PR #9](https://github.com/tracerbiubiubiu/zhuzhao-ui/pull/9)（main `af457b8ceea380cf7123ca8d384485f42cd75b72`）已合入且树等已验证head，branch/PR四个CI成功；两个准确merge head的main CI均已success（主仓44114420530、UI44114486495），未部署。归档与最终分支清理按材料封存及独立操作收据，完整IAM-C/C05仍后继。新执行的261顶层单元/635顶层含集成、253验收、82对零漂移及20.9%与合同阶段和baseline历史数值分开，见[复审补修记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-pass8-followup-2026-11-17.md)。
 
 ## 1. 本轮已确认的两项政策
 
@@ -36,7 +36,7 @@
 | **B 有效组织来源与任职保存** | AUTH-01/03、RECHECK-03、已定HIER-D01；`RoleRepo`两种有效查询、scope/组织委托、`OrgRepo.SetUserOrgsTx` | 父/本组停用跨菜单/API/scope/委托一致，独立来源保留；同org集合保存不重置admin/group/期限，停父角色不再贡献菜单 | 不做完整HR/UAA；组织集合差量保留既有primary缺省/null语义和owner双轨清理；Move/停用竞态由C共同写侧闭合 |
 | **C 当前授权、提交及强审计最小闭环** | C04工单Create/Update/Transition及其repo邻域；相关IAM/组织/参与写方；两审计命令；FND-02/03/04/06/11/12/17 | fresh/DBTX不信守卫前context；撤权先提交旧决定零效果；L1 revision+enforcer配对原子安装，单实例失败/恢复可验；两改权审计写失败零提交、collector失败只补送 | 不能只给三个工单方法加读锁而漏对应改权写方；不扩全仓DBTX、独立PDP或完整HA。完整双副本、HR、UAA及其它领域按原包窗口 |
 
-A接口/验收已细化；B的来源与差量算法见[底座§3.8](foundation-iam-module-detail.md#38-b有效组织来源与成员集合的准确接线)，C的写方、pair、两操作审计与旧wire方案见[§3.9](foundation-iam-module-detail.md#39-c共同屏障策略pair与两命令审计的准确纵切)，任务窄修复见[任务§8.3](task-activelist-message-detail.md#83-存量任务窄修复准确接线与参数归因)。11月17日的前置修复已按原设计先完成A；A/B及目标保护和所需当前写入子出口已交，完整C仍按限定范围后续交付，不要求一次开发整个IAM。C05账号停用/会话收敛的本地必需出口仍按原包交付，不能因窄出口完成就声称完整会话恢复链已验，亦不将它免费吞进C子估。已定政策不重问，具体SQL、fresh端口、锁序实现、错误兼容与测试夹具由维护者在既有合同内处理。
+A接口/验收已细化；B的来源与差量算法见[底座§3.8](foundation-iam-module-detail.md#38-b有效组织来源与成员集合的准确接线)，C的写方、pair、两操作审计与旧wire方案见[§3.9](foundation-iam-module-detail.md#39-c共同屏障策略pair与两命令审计的准确纵切)，任务窄修复见[任务§8.3](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/task-activelist-message-detail.md#83-存量任务窄修复准确接线与参数归因)。11月17日的前置修复已按原设计先完成A；A/B及目标保护和所需当前写入子出口已交，完整C仍按限定范围后续交付，不要求一次开发整个IAM。C05账号停用/会话收敛的本地必需出口仍按原包交付，不能因窄出口完成就声称完整会话恢复链已验，亦不将它免费吞进C子估。已定政策不重问，具体SQL、fresh端口、锁序实现、错误兼容与测试夹具由维护者在既有合同内处理。
 
 **现有任务入口的安全修复另列**：AUTH-02维护action资格/保留期、AUTH-06可信created_by归因归原任务/消息包，OBS只消费其可信actor，在开放业务任务前修；不等CE03/MCP。主仓Submit/CreateJob/UpdateJob/Trigger/Retry/最终执行逐项清单与TR归因合同另作窄批，不偷偷塞进IAM数据查询，也不把TR现有“body优先”测试当成可信归因证明。
 
@@ -116,7 +116,7 @@ A预期允许路径仅主仓上述user/org service及其必要窄repo/handler/DT
 <a id="37-目标账号接管保护cf-06本轮已确认待实现"></a>
 ### 3.7 目标账号接管保护（CF-06，本地候选已验证）
 
-2026-11-17所有者“按你建议来”确认：弱档用户管理者不能通过重置等敏感写接管一个仅由组织获得强权限的目标账号。来源归[后继F023](../planning/planning-followups.json#F023-audit-repair-scope-and-target-protection)。这是在旧管理目标合同上增加保护，不声称旧文档已明确规定此新增规则；后续授权的实现已在本地候选验证通过，main承接见[三仓合入记录](../review/reports/audit-baseline-main-merge-2026-11-17.md)，真实部署未执行，产品证据及完整C/C05边界仍见原修复报告。
+2026-11-17所有者“按你建议来”确认：弱档用户管理者不能通过重置等敏感写接管一个仅由组织获得强权限的目标账号。来源归[后继F023](../planning/planning-followups.json#F023-audit-repair-scope-and-target-protection)。这是在旧管理目标合同上增加保护，不声称旧文档已明确规定此新增规则；后续授权的实现已在本地候选验证通过，main承接见[三仓合入记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-main-merge-2026-11-17.md)，真实部署未执行，产品证据及完整C/C05边界仍见原修复报告。
 
 **资格与保护分开**：actor仍须原L1动作权限和启用直接角色的IAM资格；组织派生业务角色不赋予actor新增IAM管理权。保留原目标direct档位、系统角色、最后超管、字段/可授角色及self分支约束，再以target当前有效来源中的最强角色档位增加拒绝条件；数值越小档位越强，非self沿原严格更强规则及superadmin直通例外判定。附加target保护不取消原superadmin合法管理资格，系统/最后超管守卫仍独立成立。target继承来源沿已有单调约束计算，不单独声称“继承突破direct档位”。不能将`UserRepo.GetRoles`全局替换成effective查询而改变列表、actor资格或其它消费者。
 
@@ -164,4 +164,4 @@ A的当前WBS为：授予边界/合同1–1.5日；直接绑定与停用往返1�
 
 原S1的5–8日含UAA-C合同2–3日，本地护栏仅3–5日，**不足以继续代表这里已明确的全部IAM范围**。旧68–104保留历史；源映射、公共IAM形状/C05单次写合同和净分配已更新，旧秘密编码向量仅作后置参考，C/S2的共享额度仍属工程判断，不是实测节省。首批实际速度继续校准B/C/C05，不按原日期倒推通过。
 
-原11月15日只关闭政策待答、A/B/C未开发的状态已由页头11月17日本地候选取代；A/B及CF-06、任务窄修和所需当前IAM写入子出口已有产品证据，完整C/C05仍开放。上表为原候选毛估，下一次净剩余核算按实际已交出口扣重，不把工日改成实测投入或日历承诺。没有新父包或引擎迁移；功能分支已推送，main承接另据[三仓合入记录](../review/reports/audit-baseline-main-merge-2026-11-17.md)，部署未执行。
+原11月15日只关闭政策待答、A/B/C未开发的状态已由页头11月17日本地候选取代；A/B及CF-06、任务窄修和所需当前IAM写入子出口已有产品证据，完整C/C05仍开放。上表为原候选毛估，下一次净剩余核算按实际已交出口扣重，不把工日改成实测投入或日历承诺。没有新父包或引擎迁移；功能分支已推送，main承接另据[三仓合入记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-main-merge-2026-11-17.md)，部署未执行。

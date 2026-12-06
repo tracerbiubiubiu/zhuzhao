@@ -292,7 +292,7 @@
 
 **新框架设计（Phase 1 已定）**：
 
-- 登录限流：**Lua LoginLocker**（`INCR` + 首次 `EXPIRE` 原子），15min/5 次 → 429，见 [phase1/02-auth.md §登录限流](../phase1/02-auth.md)
+- 登录限流：**Lua LoginLocker**（`INCR` + 首次 `EXPIRE` 原子），15min/5 次 → 429，见 [phase1/02-auth.md §登录限流](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/02-auth.md)
 - fail-close：Redis 故障 503
 - 防用户枚举：用户不存在与密码错误同文案（401 + 20001）
 - 密码：Phase 1 仅 bcrypt cost=12；复杂度 Phase 2
@@ -571,11 +571,11 @@ PostgreSQL 原生 ACID 事务不需要 SessionAdapter/mutex/txnMarkerKey。标�
 
 #### #9 组织架构：ltree（树形），虚拟组统一建表
 
-大多数企业组织是树形（一个部门一个上级），ltree 足够。虚拟组与实体组织 **统一** 在 `organizations` 表，用 `org_type=4` + `source=local` 区分，仍作为 ltree 子节点挂载在实体下（见 [hr-directory-sync.md](../proposal/hr-directory-sync.md)）。
+大多数企业组织是树形（一个部门一个上级），ltree 足够。虚拟组与实体组织 **统一** 在 `organizations` 表，用 `org_type=4` + `source=local` 区分，仍作为 ltree 子节点挂载在实体下（见 [hr-directory-sync.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md)）。
 
 如果未来确需多父级，改用闭包表（closure table）。
 
-**决策：ltree 树形组织 + 同表虚拟组（org_type=4）。暂不支持多父级。HR 同步见 [hr-directory-sync.md](../proposal/hr-directory-sync.md)。**
+**决策：ltree 树形组织 + 同表虚拟组（org_type=4）。暂不支持多父级。HR 同步见 [hr-directory-sync.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md)。**
 
 ### A 组对架构文档的影响
 

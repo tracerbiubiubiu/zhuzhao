@@ -43,8 +43,8 @@ GOVERNANCE = {'AGENTS.md', 'docs/standards.md', 'docs/planning/planning-document
 CORE_PLANNING_PAGES = {'docs/roadmap.md', 'docs/review/11-project-control.md',
                        'docs/planning/planning-backlog.md', 'docs/planning/execution-schedule.md',
                        'docs/review/planning-backlog.md', 'docs/review/execution-schedule.md',
-                       'docs/phase6/module-design-handoff.md',
-                       'docs/phase6/task-activelist-message-detail.md',
+                       'docs/architecture/system-overview.md',
+                       'docs/modules/b3-integration.md',
                        'docs/design/extension-compatibility.md',
                        'docs/design/authorization-model-and-engine-choice.md',
                        'docs/design/rbac-inheritance-and-cascade.md'}
@@ -61,6 +61,12 @@ def _path_policy(path, consumed, kind='core'):
         return 'ordinary', [], 'invalid or nonportable path'
     if PurePosixPath(path).name == 'AGENTS.md':
         return 'ordinary', [], 'scoped collaboration policy authority'
+    if kind == 'core' and path in {
+        'docs/review/reports/design-gap-closure-evidence-2026-11-13.json',
+        'scripts/check-planning-closure.py', 'scripts/test-planning-closure.py',
+        'scripts/test-planning-schedule.py',
+    }:
+        return 'ordinary', ['planning'], 'planning proof or verifier requires behavioral checks'
     if path in consumed or path in GOVERNANCE or path.startswith('docs/api/'):
         return 'ordinary', [], 'runtime input or policy authority'
     if kind == 'core' and path in CORE_PLANNING_PAGES:
@@ -278,6 +284,12 @@ def build_plan(repo, base, head, kind, worktree=False):
                 worktree=bool(worktree))
     plan['input_digest'] = _digest(repo, plan)
     return plan
+
+
+def local_core_plan(repo):
+    """Standalone Core checks use the same candidate window as make quality-plan."""
+    return build_plan(repo, os.environ.get('QUALITY_BASE', 'origin/main'), 'HEAD', 'core',
+                      worktree=True)
 
 
 def verify_plan_snapshot(plan, repo):

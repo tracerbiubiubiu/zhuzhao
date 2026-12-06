@@ -1,18 +1,20 @@
 # Phase6 模块详细设计入口与覆盖核对
 
-> **近期先读**。[人工漏洞整改开工计划（B2）](../planning/phase6-b2-kickoff-plan.md#风险登记到全链验收)先接第 6–9 项。[两张验收卡](../planning/phase6-b2-acceptance-cards.md)分别检查缓存没更新时的账号停用，以及同一漏洞在同一责任人名下的两台资产如何共用一张工单并逐台复测。其余工作和原定前端的顺序见[主排期](../planning/intranet-uaa-release-schedule.md#剩余开发顺序与验收)。改权和审计见[权限实施子批 C](iam-first-batch-design.md#2-三个iam子批先完成a的开工准备)。
+本页保留阶段设计及其原排期。查基线的已实现能力、冻结组合与待验边界，见[现势控制台](../review/11-project-control.md)与[系统架构](../architecture/system-overview.md)。
 
-F022 后继分别说明公开 IAM 返回什么状态、C05 私有视图保存什么状态，并补充 AL push 的机器可检查参考。人工写入、连接选择、风险冲突、CC 来源及受控恢复也各自明确到负责的工作包。原公共样例保持，新增参考及验证边界见[合同收口](../review/reports/module-contract-alignment-2026-11-16.md)。候选合同不等于产品交付，也不要求开工前再做一轮全仓审计。
+> **近期先读**。[人工漏洞整改开工计划（B2）](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-b2-kickoff-plan.md#风险登记到全链验收)先接第 6–9 项。[两张验收卡](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-b2-acceptance-cards.md)分别检查缓存没更新时的账号停用，以及同一漏洞在同一责任人名下的两台资产如何共用一张工单并逐台复测。其余工作和原定前端的顺序见[主排期](../planning/intranet-uaa-release-schedule.md#剩余开发顺序与验收)。改权和审计见[权限实施子批 C](iam-first-batch-design.md#2-三个iam子批先完成a的开工准备)。
+
+F022 后继分别说明公开 IAM 返回什么状态、C05 私有视图保存什么状态，并补充 AL push 的机器可检查参考。人工写入、连接选择、风险冲突、CC 来源及受控恢复也各自明确到负责的工作包。原公共样例保持，新增参考及验证边界见[合同收口](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/module-contract-alignment-2026-11-16.md)。候选合同不等于产品交付，也不要求开工前再做一轮全仓审计。
 
 日期：2026-11-14；2026-11-16复核修订。用途：所有者快速审阅、实施者按模块取最小上下文。状态：**本期模块详细设计候选；新增业务、完整 IAM 实施子批 C 及工作包 C05 的会话恢复仍待交付，未部署，准确公司接口尚待内网核验**。已交维护和已合入的前置修复按各自报告核证，不由整包候选状态抹去。范围以[Phase6总纲](README.md)、[首版阶梯](first-usable-release-plan.md)和[工作总账](../planning/planning-backlog.json)为准；本页不是另一份排期/批准单。44个P6父包（含跨阶段CE02本期部分）只是父包分母，另外逐核LS01–LS04、OBS01/02、具名子出口和E02/E03/E04/E06的本期决策门；不能以“44包都有链接”代表所有补充范围已收齐。G07A/B为已交维护，不重复派发。
 
-本次实际发现、取舍和验证见[遗漏与复杂度复核](../review/reports/phase6-design-recheck-2026-11-15.md)，没有因为再次审查增加一整套平台或新的期限承诺。
+本次实际发现、取舍和验证见[遗漏与复杂度复核](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-design-recheck-2026-11-15.md)，没有因为再次审查增加一整套平台或新的期限承诺。
 
 > **2026-11-15 F019政策确认**：受控人工维护/临时覆盖单独授权、所有新增CC含自加统一管理且保留合法旧关系、认证基础先行而增强按需后置，三项均已有明确答复，[本批议程](../planning/owner-decision-agenda.json)政策待答归零。准确来源见[后继F019](../planning/planning-followups.json#F019-module-detail-owner-decisions)。具体主体/实参及增强逐项选择仍按原窗口；不启动业务开发，生成代码/迁移号/真实公司参数仍由实施批交付。
 
-已推进的后继包含B/C与任务窄修复、C05有限安全代际/单次写及回执核查/claims及6–10日毛估（秘密编码后置）、143个公共参考形状，以及[工程/C01/C02准确接线](../design/engineering-execution-design.md)。工单已补旧wire/四切片，风险已有合成来源/权限/可信派单；扩展单装配/显式scope/UAA双模式及设备/AI有界profile已配20个公开模块/消息形状向量，另重跑UAA57行为/16变异。新增[互通接线](interconnect-source-wiring.md)、[八组页面卡](frontend-page-family-detail.md)、[四张早期取舍卡](early-disposition-cards.md)和[日志/审计投影](../design/unified-observability-audit.md#51-三个真实敏感出口的允许投影)。11组的来源/未实施边界归机器表；全版IAM/AL读取已完成净额整合，最终全范围交叉核对见[收口记录](../review/reports/module-detail-refinement-closeout-2026-11-15.md)，不能把shape/模型绿当产品完成。
+已推进的后继包含B/C与任务窄修复、C05有限安全代际/单次写及回执核查/claims及6–10日毛估（秘密编码后置）、143个公共参考形状，以及[工程/C01/C02准确接线](../design/engineering-execution-design.md)。工单已补旧wire/四切片，风险已有合成来源/权限/可信派单；扩展单装配/显式scope/UAA双模式及设备/AI有界profile已配20个公开模块/消息形状向量，另重跑UAA57行为/16变异。新增[互通接线](interconnect-source-wiring.md)、[八组页面卡](frontend-page-family-detail.md)、[四张早期取舍卡](early-disposition-cards.md)和[日志/审计投影](../design/unified-observability-audit.md#51-三个真实敏感出口的允许投影)。11组的来源/未实施边界归机器表；全版IAM/AL读取已完成净额整合，最终全范围交叉核对见[收口记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/module-detail-refinement-closeout-2026-11-15.md)，不能把shape/模型绿当产品完成。
 
-2026-11-20 后继复核见[开工前详细设计审计](../review/reports/phase6-detailed-design-audit-2026-11-20.md)。下文保留原 11-14/16 设计冻结和验收候选。实际进度及外部验收后再进入内网的安排见[当前交付排期](../planning/intranet-uaa-release-schedule.md)。
+2026-11-20 后继复核见[开工前详细设计审计](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-detailed-design-audit-2026-11-20.md)。下文保留原 11-14/16 设计冻结和验收候选。实际进度及外部验收后再进入内网的安排见[当前交付排期](../planning/intranet-uaa-release-schedule.md)。
 
 ## 1. 按需要只读一包
 
@@ -23,9 +25,9 @@ F022 后继分别说明公开 IAM 返回什么状态、C05 私有视图保存什
 | 可信底座、IAM、目录 | [底座与权限](foundation-iam-module-detail.md) | G01–G04/G06、C01/C02/C04/C05、D06；UAA-C 保留稳定 ID、资源和来源接缝；核心稳定后优先仅 SSO，完整 P/R 按条件立项 |
 | 工单与前端 | [工单与UI](ticket-module-detail.md) | D01–D05/D11/D16、U01–U07、LS01–LS04、D07预填；26件逐项承接与已修区分 |
 | 风险与生命周期 | [风险模块](risk-module-detail.md) | D07–D10/D13–D15、E10；本地人工闭环先交，统计/SOC协作/条件导入分期 |
-| TR、AL、消息 | [任务与互通](task-activelist-message-detail.md) | C03/R01/D12、CE01/CE02本期、D11/D15消息侧；CE03/04已价的首版有限子范围 |
+| TR、AL、消息 | [任务与互通](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/task-activelist-message-detail.md) | C03/R01/D12、CE01/CE02本期、D11/D15消息侧；CE03/04已价的首版有限子范围 |
 | 私有适配、设备、AI | [扩展与AI](extension-ai-module-detail.md) | X01-C/B、X02-Q/F、X03、A01/A02；无公司adapter仍独立运行，设备/AI不挡核心 |
-| 已交工具链/组件维护 | [新版主线复验](../review/reports/main-verification-2026-11-14.md)、[组件数据契约](../design/component-upgrade-data-contract.md) | G07A/B现有成果复用；首次正式部署仍验实际制品、安全边界和恢复 |
+| 已交工具链/组件维护 | [新版主线复验](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/main-verification-2026-11-14.md)、[组件数据契约](../design/component-upgrade-data-contract.md) | G07A/B现有成果复用；首次正式部署仍验实际制品、安全边界和恢复 |
 | 父包外的日志审计补充 | [底座§6.1](foundation-iam-module-detail.md#61-obs补充出口与首版本地保护)、[统一合同](../design/unified-observability-audit.md) | OBS01/02准确候选与本地S3最低保护分开；完整外送/大导出/多worker后继，不把22–33日全量塞首版 |
 
 每份说明列出当前程序能做什么、计划增加什么、请求和返回字段、数据怎样保存、谁能操作，以及正常、拒绝、并发和故障如何测试。完成业务所需的页面与恢复步骤随对应功能交付。实施时再确认数据库升级文件、接口文档、真实外部服务和实际测试结果。

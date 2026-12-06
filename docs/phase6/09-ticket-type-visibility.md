@@ -61,7 +61,7 @@ D03使用[生命周期 §5.3](../design/business-lifecycle-contracts.md#53-参�
 
 > **阅读状态（2026-11-08）**：本文的✅/“已拍”表示设计确认，不表示风险域或流程v2已经实现。本轮只校准文档；执行仍须Phase5检查/审计/修复收口，经后续授权合main并核验整合基线，再从main切Phase6。入口与分工见[阶段总纲](README.md)，执行顺序与量级总账见[05号](05-launch-batch.md)。
 
-> **文档定位**：段级设计稿（2026-11-03 建档）——承接 [phase3/10 §10](../phase3/10-ticket-business.md) 类型级可见性策略蓝本（2026-09-20 翻案重启点登记）与 [phase5/10 §3.1](../phase5/10-s10-ticket-collaboration.md) 对表项（「两批谁先启动谁对表」——本批即后启动方，建档即触发销账义务，随登记批执行）。**状态 = 方向已定（2026-11-09 所有者确认入 phase6 完成，执行排期后定）；代拍项 P1–P5 维持搁置至 phase6 入口一并拍**：完整实施计划已过仓库级事实校验（§11 校验基线），拍板点 P1–P5 建议已记；**拍板前不动代码与迁移**。**拍板时机（2026-11-03 所有者令）**：代拍项搁置至真正进入 phase6（切 `phase6` 分支后、开工前）一并拍——在此之前本稿仅作记录载体，不阻任何在途批。
+> **文档定位**：段级设计稿（2026-11-03 建档）——承接 [phase3/10 §10](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/10-ticket-business.md) 类型级可见性策略蓝本（2026-09-20 翻案重启点登记）与 [phase5/10 §3.1](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/10-s10-ticket-collaboration.md) 对表项（「两批谁先启动谁对表」——本批即后启动方，建档即触发销账义务，随登记批执行）。**状态 = 方向已定（2026-11-09 所有者确认入 phase6 完成，执行排期后定）；代拍项 P1–P5 维持搁置至 phase6 入口一并拍**：完整实施计划已过仓库级事实校验（§11 校验基线），拍板点 P1–P5 建议已记；**拍板前不动代码与迁移**。**拍板时机（2026-11-03 所有者令）**：代拍项搁置至真正进入 phase6（切 `phase6` 分支后、开工前）一并拍——在此之前本稿仅作记录载体，不阻任何在途批。
 > **量级**：W1 主仓 5.5 天 + W2 ui 仓 1.5 天 + W3 测试门禁 1.5 天 ≈ **8.5 天两仓**（原提案 ≈5 天；增量 = 谓词分组重写 / role 三源判定 / 抄送面隔离 / @ 提及移出）。
 > **本稿与原提案五差异**（2026-11-03 修订版定稿）：①迁移默认值 participant-only、**同脚本回填存量 inherit**（阻断项 A 修法）；②role 判定改「role code + `GetEffectiveRoleCodes` 三源」；③件 4 剔除 @ 提及（入不做清单）；④L2 谓词改「策略分组」而非 JOIN（`buildTicketWhere` 无 JOIN 位）；⑤量级 5 → 8.5 天。
 
@@ -145,10 +145,10 @@ D03使用[生命周期 §5.3](../design/business-lifecycle-contracts.md#53-参�
 
 ## 9. 文档登记清单（拍板后执行；纯 docs 批）
 
-1. [phase3/10 §10](../phase3/10-ticket-business.md) 状态行 → 「随 phase6 09 号实施」
+1. [phase3/10 §10](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/10-ticket-business.md) 状态行 → 「随 phase6 09 号实施」
 2. 本文件状态行「草案待拍」→ 执行态（含 P1–P5 拍板记录回填 §7）
-3. [phase3/12 §3.6](../phase3/12-frontend.md) 状态行回写（类型可见性策略配置页）
-4. [phase5/10](../phase5/10-s10-ticket-collaboration.md) §3.1 对表项销账 + 拍板点表 2 行 + §6 对表行（ticket_cc + role 语义演化，废弃 `ticket_participants` 名）
+3. [phase3/12 §3.6](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/12-frontend.md) 状态行回写（类型可见性策略配置页）
+4. [phase5/10](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/10-s10-ticket-collaboration.md) §3.1 对表项销账 + 拍板点表 2 行 + §6 对表行（ticket_cc + role 语义演化，废弃 `ticket_participants` 名）
 5. [README §2](README.md) **段级索引 +09 行 + 头注「段级稿 00–08 号」→ 00–09 + §7 变更记录行**（08 号「改 A 漏 B」外审同源教训——原登记清单漏此步，2026-11-03 补）——✅ 2026-11-04 指针微批先行（草案态标注）；拍板后仅需行内「草案待拍」语改执行态
 6. [07 号](07-backlog-and-triggers.md) 加**索引行**（指针指向本号；07 号章程「不承载内容」）——✅ 2026-11-04 指针微批先行（§3.2 触发行）
 7. 实施后回填 [11 §4](../review/11-project-control.md) 迁移地图 **+实际占用的新迁移行（原候选000082）** + §6 能力矩阵——其中勘误三项 stale + §3 规模行 ✅ 2026-11-04 指针微批先行（000081 补行 + 下一编号→000082 + 81 对/162 文件）

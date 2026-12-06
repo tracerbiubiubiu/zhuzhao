@@ -2,7 +2,7 @@
 
 > 状态：当前实现说明。实际用例由 `internal/service/rbac_service.go` 的 `RBACService` 承接；原稿中的 `RoleService` 不是当前服务类型。
 
-> 2026-11-17状态：本批有效来源、CF-06目标保护及当前写命令fresh子出口已通过完整适用门禁和组合复验，见[正式修复报告](../review/reports/audit-baseline-repair-2026-11-17.md)；完整IAM-C/C05及HA仍未交付。
+> 2026-11-17状态：本批有效来源、CF-06目标保护及当前写命令fresh子出口已通过完整适用门禁和组合复验，见[正式修复报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-repair-2026-11-17.md)；完整IAM-C/C05及HA仍未交付。
 
 ## 1. 模块定位
 
@@ -42,7 +42,7 @@ priority 数字越小越强。创建或变更父链时校验环、父状态和 `
 
 ### 4.3 多实例边界
 
-当前没有已接线的 Casbin Redis Watcher。一个实例的 LoadPolicy 不会自动同步另一个实例的内存；多副本上线前应按 [多实例方案](../phase3/02-multi-instance.md) 设计和验收，不能直接把旧 Pub/Sub 草图当作现有保证。
+当前没有已接线的 Casbin Redis Watcher。一个实例的 LoadPolicy 不会自动同步另一个实例的内存；多副本上线前应按 [多实例方案](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/02-multi-instance.md) 设计和验收，不能直接把旧 Pub/Sub 草图当作现有保证。
 
 ### 4.4 删除角色
 
@@ -54,7 +54,7 @@ priority 数字越小越强。创建或变更父链时校验环、父状态和 `
 
 2026-11-17 IAM-B候选让`RoleRepo.GetEffectiveRoleCodes/ListRoleIDsByUserID`共用`EffectiveRoleCTE`：组织来源须本组与祖先均有效，任职未过期；角色链只沿启用、未删父节点继续，中间父停用即截断该路径，独立直接绑定的更高祖先仍可贡献。
 
-`RoleRepo.GetEffectiveRolesForTargetProtection`沿同一CTE返回角色实体与priority，刻意不以users.status清空来源，供目标账号保护只增加拒绝；该查询接线及CF-06敏感写行为已通过本批专项和组合验收。它不替换操作者的直接IAM资格。实际接线、并发与组合验证范围见[正式修复报告](../review/reports/audit-baseline-repair-2026-11-17.md)。
+`RoleRepo.GetEffectiveRolesForTargetProtection`沿同一CTE返回角色实体与priority，刻意不以users.status清空来源，供目标账号保护只增加拒绝；该查询接线及CF-06敏感写行为已通过本批专项和组合验收。它不替换操作者的直接IAM资格。实际接线、并发与组合验证范围见[正式修复报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-repair-2026-11-17.md)。
 
 L1/菜单使用展开角色集；全局用户管理操作者资格使用直接角色。组织角色不自动升级操作者的直接IAM管理档位，这是有意的权限边界，不应在重构时统一成“到处都取 BFS 集合”。
 

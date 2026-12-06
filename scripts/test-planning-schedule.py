@@ -313,7 +313,7 @@ class RepositoryModelTests(unittest.TestCase):
             path.write_bytes((ROOT / name).read_bytes())
         model_path = root / 'docs/planning/execution-schedule-model.json'
         model = json.loads(model_path.read_text())
-        model['current_source_link_docs'] = ['docs/phase6/module-design-handoff.md']
+        model['current_source_link_docs'] = ['docs/architecture/system-overview.md']
         model_path.write_text(json.dumps(model))
         page = root / model['current_source_link_docs'][0]
         page.parent.mkdir(parents=True, exist_ok=True)
@@ -338,8 +338,8 @@ class RepositoryModelTests(unittest.TestCase):
             root = Path(temp); page, good = self.source_link_fixture(root)
             result = m.calculate(root)
             self.assertIn('current_source_link_checks', result)
-            self.assertEqual(set(result['current_source_link_checks']), {'docs/phase6/module-design-handoff.md'})
-            self.assertEqual(result['current_source_link_checks']['docs/phase6/module-design-handoff.md']['source_ref'],
+            self.assertEqual(set(result['current_source_link_checks']), {'docs/architecture/system-overview.md'})
+            self.assertEqual(result['current_source_link_checks']['docs/architecture/system-overview.md']['source_ref'],
                              'docs/planning/local-core-release-estimate.json')
 
     def test_source_only_page_cannot_rebind_its_authority_to_another_existing_json(self):
@@ -355,7 +355,7 @@ class RepositoryModelTests(unittest.TestCase):
 
     def test_current_source_link_registry_keeps_each_selected_non_authoritative_page(self):
         self.assertEqual(set(self.model['current_source_link_docs']), {
-            'docs/phase6/module-design-handoff.md', 'docs/phase6/task-activelist-message-detail.md',
+            'docs/architecture/system-overview.md', 'docs/modules/b3-integration.md',
             'docs/design/extension-compatibility.md', 'docs/design/authorization-model-and-engine-choice.md',
             'docs/design/rbac-inheritance-and-cascade.md'})
 

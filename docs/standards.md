@@ -1,7 +1,7 @@
 # 平台工程公约（zhuzhao 生态）
 
 > **适用范围**：zhuzhao / taskrunner / activelist / zhuzhao-utils / **zhuzhao-ui（前端——§3 API 契约的最大消费方）** / 后续所有内部项目。各项目仓库的工程文档引用本文件，**不必在各自文档中重复约定**。
-> **地位**：跨项目工程公约的 **SSOT**。§25（design-decisions）为权限架构决策 SSOT；[16 号 §9](./phase3/16-external-integration.md) 为服务实例化落地表（允许差异/对齐清单），与本文件冲突时**以本文件为准**并回改本表。
+> **地位**：跨项目工程公约的 **SSOT**。§25（design-decisions）为权限架构决策 SSOT；[16 号 §9](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/16-external-integration.md) 为服务实例化落地表（允许差异/对齐清单），与本文件冲突时**以本文件为准**并回改本表。
 > **修改纪律**：改公约 = 所有者拍板 + 本文件更新 + 受影响仓库文档同步（各仓变更记录留痕）。
 > 建档：2026-09-04，由 16 号 §9 基线升格扩编而来。
 
@@ -40,7 +40,7 @@
 
 ## 3. API 设计约定
 
-1. **方法仅 GET / POST**——平台自有 API 继续保留现有方法、路由和权限绑定约定，不引入 PUT / DELETE / PATCH；资源与动作语义由路径、权限码（`resource:verb`）和版本化合同共同描述。**2026-11-13范围校准**：消费方包含前端、内部扩展、任务、其他系统及后续MCP适配器，原“前端唯一消费方、无外部API自描述诉求”的理由不再适用；所有产品能力均应有受权、可发现的对外合同，并通过统一调用接缝进入同一领域用例，详见[能力调用合同](design/capability-invocation-contract.md)。保留GET/POST是既有生态兼容和迁移成本的选择，不限制OpenAPI/schema、机器调用或幂等动作；是否可重试、是否产生副作用由用例合同声明，不能只从POST推断。方法面调整仍须对网关、menu_apis、SDK/前端封装及存量端点统一评审。**辖域界定（2026-10-15 所有者拍板，继续有效）**：本条辖**平台自有 API 面**——第三方组件/协议规定的动作方法不属辖域（我方出站调用第三方时其协议要求的方法，如 S3/MinIO 预签名直传 PUT、HEAD 探测；第三方回调我方时其协议固定的方法，如扫描器/SIEM webhook、OAuth backchannel），按协议实现，**不算违约、无需豁免**。护栏三条：①**隔离**——出站经 adapter/client（utils aksk.Transport 先例）、入站挂专用路由组（`/internal`、`/compat` 先例），协议方法不得进入业务 API 命名空间，域内代码继续讲 GET/POST 语义（防腐层）；②**登记**——每个第三方协议面随段设计稿口径注或落 §3-5 豁免清单，防例外常态化；③**禁反向援引**——不得以第三方协议方法为由变更平台自有端点的方法设计。首批应用例 = [phase5 S5（05 号 §3/§4）](phase5/05-s5-object-storage-richmedia.md)；**业务自有 API 新端点一律按本约定，不适用任何新例**。
+1. **方法仅 GET / POST**——平台自有 API 继续保留现有方法、路由和权限绑定约定，不引入 PUT / DELETE / PATCH；资源与动作语义由路径、权限码（`resource:verb`）和版本化合同共同描述。**2026-11-13范围校准**：消费方包含前端、内部扩展、任务、其他系统及后续MCP适配器，原“前端唯一消费方、无外部API自描述诉求”的理由不再适用；所有产品能力均应有受权、可发现的对外合同，并通过统一调用接缝进入同一领域用例，详见[能力调用合同](design/capability-invocation-contract.md)。保留GET/POST是既有生态兼容和迁移成本的选择，不限制OpenAPI/schema、机器调用或幂等动作；是否可重试、是否产生副作用由用例合同声明，不能只从POST推断。方法面调整仍须对网关、menu_apis、SDK/前端封装及存量端点统一评审。**辖域界定（2026-10-15 所有者拍板，继续有效）**：本条辖**平台自有 API 面**——第三方组件/协议规定的动作方法不属辖域（我方出站调用第三方时其协议要求的方法，如 S3/MinIO 预签名直传 PUT、HEAD 探测；第三方回调我方时其协议固定的方法，如扫描器/SIEM webhook、OAuth backchannel），按协议实现，**不算违约、无需豁免**。护栏三条：①**隔离**——出站经 adapter/client（utils aksk.Transport 先例）、入站挂专用路由组（`/internal`、`/compat` 先例），协议方法不得进入业务 API 命名空间，域内代码继续讲 GET/POST 语义（防腐层）；②**登记**——每个第三方协议面随段设计稿口径注或落 §3-5 豁免清单，防例外常态化；③**禁反向援引**——不得以第三方协议方法为由变更平台自有端点的方法设计。首批应用例 = [phase5 S5（05 号 §3/§4）](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/05-s5-object-storage-richmedia.md)；**业务自有 API 新端点一律按本约定，不适用任何新例**。
 2. **POST URL 不携带业务信息**——资源标识/动作参数全部在请求体（GET 的 path/query 参数不受限）；
 3. 响应结构统一 utils `errcode` + `response`：信封 `{code, message, data, request_id}`——**code 为业务码（0=成功），不放 HTTP 状态码**；分页固定 `PageData{list, total, page, page_size}`；业务失败直接映射 HTTP 状态码，是否可重试依错误/效果合同判断，不能一概按“4xx不重试、5xx可重试”：429可按限额/退避恢复，写入超时/5xx若效果未知，已接操作凭证的用例须用原`operation_id`查询/对账；尚无凭证的历史写入保留`request_id`并按用例核查，不能暗示没有副作用或直接整笔重试。状态码不证明可以安全重复写；**信封顶层不重复添加HTTP状态字段**（data内领域state/status按用例合同保留，不能因此删除receipt状态）；**创建类端点统一 200（不使用 201/204）**；handler/middleware 不直接 `c.JSON`（探针 `/healthz` `/readyz` 类豁免）；**信封字段增删改 = 破坏性变更**，须评审并同步全部消费方（前端拦截器 + 测试断言）；
 4. 错误处理走 errcode 映射，**禁止 raw 500 泄漏内部细节**；错误消息优先引用 errcode 常量，避免内联裸文案（无法与 docs/api/errcode.md 对账）；
@@ -50,7 +50,7 @@
 8. **时间统一 RFC3339**（传输）+ TIMESTAMPTZ（存储）——容器 TZ 统一（§4）；
 9. **新增错误码必须登记 docs/api/errcode.md**，编号沿用既有分段，不私造新段；**跨服务（taskrunner/activelist 等）自有错误码使用跨服务段 100000–109999**（activelist=100000–100999、taskrunner=101000–101999 预留；通用语义错误复用 10000 段现有码）——经网关/代理对外暴露前完成映射，6 位码与 zhuzhao 域内 5 位码数值可区分。**段位现状（2026-09-15 四仓审计对账）**：activelist 段已启用；taskrunner 段**预留未启用**（错误量级小，走 typed error + 通用段，见第 10 条，启用属触发驱动）；
 10. **错误定义三形态与选择标准**（2026-09-15 审计定版）——按业务码量级三选一：① 码较多（≥5 个）：errcode 集中定义（zhuzhao 模式：`ErrXxx = util.New(码, "中文文案")` + docs/api/errcode.md 登记）；② 需结构化 detail 上下文：apperr 结构体模式（activelist 模式：`Error{HTTP, Code string, Msg, Detail}`，detail 按键序折叠进 message——信封四字段约束下的既定解法；将 detail 升为信封字段仍须走破坏性变更评审）；③ 错误极少（<5 个）：typed error + `errors.As` 映射 + 复用 10000 通用段（taskrunner 模式）。**统一的是选择标准与纪律，不强制统一实现**；
-11. **错误码引用纪律**：响应/映射处码值一律引用 errcode 常量（如 `errcode.ErrInvalidParams.Code`），**禁止内联码值字面量**（与 docs/api/errcode.md 对账的前提，第 4 条文案纪律同理）；**服务端验签中间件不得各仓自研**——一律 `utils aksk.GinMiddleware` + `response.AKSKFail()`（2026-09-16 服务间验签统一批：统一信封 + 分档中文文案，归因键 caller/operator 由中间件统一写入，失败现场落 `Verifier.Logger`；aksk 包自带的零依赖默认响应 `{code,message,detail}` 仅限生态外独立使用，**detail 豁免就此撤销**）；**归因键消费方一律引用常量 `aksk.ContextKeyCaller/ContextKeyOperator`（v0.4.1），禁裸字符串**——键名漂移必须编译期可见（2026-09-16 三仓常量化批）；**存量协议兼容层豁免（2026-10-13）**：utils `aksk/compat` 为本条登记在册的唯一例外（承接存量 `x-auth-*` 调用方，独立重实现而非自研中间件复辟）——只挂专用路由组、不与 `aksk.GinMiddleware` 混挂，存量调用方迁移完成后整包删除（[02-auth §存量迁移翻案追记](./phase1/02-auth.md)）；
+11. **错误码引用纪律**：响应/映射处码值一律引用 errcode 常量（如 `errcode.ErrInvalidParams.Code`），**禁止内联码值字面量**（与 docs/api/errcode.md 对账的前提，第 4 条文案纪律同理）；**服务端验签中间件不得各仓自研**——一律 `utils aksk.GinMiddleware` + `response.AKSKFail()`（2026-09-16 服务间验签统一批：统一信封 + 分档中文文案，归因键 caller/operator 由中间件统一写入，失败现场落 `Verifier.Logger`；aksk 包自带的零依赖默认响应 `{code,message,detail}` 仅限生态外独立使用，**detail 豁免就此撤销**）；**归因键消费方一律引用常量 `aksk.ContextKeyCaller/ContextKeyOperator`（v0.4.1），禁裸字符串**——键名漂移必须编译期可见（2026-09-16 三仓常量化批）；**存量协议兼容层豁免（2026-10-13）**：utils `aksk/compat` 为本条登记在册的唯一例外（承接存量 `x-auth-*` 调用方，独立重实现而非自研中间件复辟）——只挂专用路由组、不与 `aksk.GinMiddleware` 混挂，存量调用方迁移完成后整包删除（[02-auth §存量迁移翻案追记](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/02-auth.md)）；
 12. **字段格式补充（2026-10-01 四仓联合验证批）**：① **date-only 业务字段传输 `YYYY-MM-DD`**（如工单自定义字段 date——后端 `time.Parse("2006-01-02")` 硬校验），不适用第 8 条 RFC3339；发送侧须按字面格式产出（前端曾以 datetime 控件直发 ISO 时间恒 400，实测教训入册）；② **ID 数组元素与标量同规**——发送侧一律字符串（第 7 条）；`jsonutil.Int64Slice` 双形态兼容仅为**收方宽容**，不构成发送 number 的许可（存量 `.map(Number)` 属违反本公约的欠账）。
 13. **500/内部错误必须留痕（2026-10-12 首例驱动：首页统计卡 `GET /tickets` 瞬时 500 事后无迹可查）**——① 未分类错误（非业务码）由 zhuzhao `writeServiceError` 中枢统一落 ERROR（`request_id/path/err` 明细，service error without http mapping 同规格）；② 服务源头**禁止吞错不落直接返回 ErrInternal**（存量零容忍：notification list 为首例补修；新增即审计项）；③ panic 不占本条——既有 Recovery 中间件口径（slog 堆栈 + PanicSink 指纹聚合落库 + 指标计数）；④ 前端/反代错误体归口各端点（blob 错误体解析属前端请求层职责，zhuzhao-ui 请求层已实现）。
 14. **JSON 序列化形态公约（2026-10-14 三仓契约审计批立约；审计明细随 zhuzhao deliverables）**——① **同概念唯一 wire 形态**：同一业务概念在列表/详情/请求/响应各面编码必须一致（反面在册：taskrunner params 转义字符串 vs JobView 原生对象双形态——升级为 ui 协同决策项收敛）；② **「无值」按语义分组单表达**：关系指针类（`parent_id` 等文档拍板形态）出 `null`，回填/enrich 类（`*_name/*_no/last_*`）值类型 + `omitempty`（空即字段消失）——同组字段禁混两形态（反面在册：Ticket 回填四字段、Role.ParentID 偏离方已修）；③ **bool 恒出、数组恒不 null**：`false` 不得被 omitempty 吞（反面：Field.Sensitive 已修），空数组出 `[]`（`jsonutil.Int64Slice` nil 亦编 `[]`）；④ **零值有语义的数值禁 omitempty**（attempts/count/duration 类，反面：死信载荷 Attempts 已修）；⑤ **写响应回显规范化后的持久值**（Create/PATCH 响应与后续 GET 必一致，反面：relation_type 已修）；⑥ **PATCH 显式设计 null 语义**——指针/RawMessage 字段对显式 `null` 必须拒绝或明示忽略，禁直通落库（反面：taskrunner params 已修为 400）；⑦ 出站 int64 ID 恒 `,string`/`Int64Slice`（含分页游标/回显数组，反面：after_id、role_ids 已修）。**新增跨 HTTP 字段先对表本条**。
@@ -81,7 +81,7 @@
 
 ## 5. 公共包（zhuzhao-utils）
 
-- 清单：crypto / errcode / jsonutil / jwt / logger / postgres / redis / response / validate / aksk / aksk/compat（**11 包**）；**版本以各消费者go.mod为准**（2026-11-08核对：主仓/activelist pin v0.4.4-0.20261106080630-cd759a040245，taskrunner仍v0.4.2；历史v0.4.2发布内容如下，不代表五仓同步升级）——v0.2.0 含 aksk、v0.3.0 含 RefreshClaims.Pwe、v0.4.0 验签统一批（AKSKFail/归因收编/Verifier.Logger）、v0.4.1 归因键常量 + AKSKFail 文案修正、**v0.4.2**：aksk/compat 存量协议兼容层（签名+验签+gin 中间件+出站 Transport，独立重实现、零新依赖、与内部 aksk 零耦合，见 [02-auth §存量迁移翻案追记](./phase1/02-auth.md)）+ jsonutil.Int64Slice 补 MarshalJSON（发送侧 ID 数组一律字符串）+ jwt ParseRefreshToken 过期错误 ErrTokenExpired 哨兵 + postgres 移除 MaxIdleConns 口径误映射；各仓 pin 去 replace（临时 replace 仅限联调窗口）；
+- 清单：crypto / errcode / jsonutil / jwt / logger / postgres / redis / response / validate / aksk / aksk/compat（**11 包**）；**版本以各消费者go.mod为准**（2026-11-08核对：主仓/activelist pin v0.4.4-0.20261106080630-cd759a040245，taskrunner仍v0.4.2；历史v0.4.2发布内容如下，不代表五仓同步升级）——v0.2.0 含 aksk、v0.3.0 含 RefreshClaims.Pwe、v0.4.0 验签统一批（AKSKFail/归因收编/Verifier.Logger）、v0.4.1 归因键常量 + AKSKFail 文案修正、**v0.4.2**：aksk/compat 存量协议兼容层（签名+验签+gin 中间件+出站 Transport，独立重实现、零新依赖、与内部 aksk 零耦合，见 [02-auth §存量迁移翻案追记](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/02-auth.md)）+ jsonutil.Int64Slice 补 MarshalJSON（发送侧 ID 数组一律字符串）+ jwt ParseRefreshToken 过期错误 ErrTokenExpired 哨兵 + postgres 移除 MaxIdleConns 口径误映射；各仓 pin 去 replace（临时 replace 仅限联调窗口）；
 - **抽取边界：只抽无数据依赖的纯工具**——绑定 zhuzhao 库 schema 的构件（如策略谓词）不进 utils（design-decisions §25.3）；
 - 版本策略：语义化版本，发版后各仓 pin（去 replace）；临时 replace 仅限联调窗口；
 - **新增第三方依赖必须说明理由与替代方案**（go.mod 铁律）；公共能力优先沉淀进 zhuzhao-utils 而非各仓自引。
@@ -173,7 +173,7 @@
 - **红的含义**：先确认测试因目标业务行为缺失/错误而失败；缺依赖、语法/编译、数据库不可用或夹具错误不算有效红例。缺陷修复先复现旧错误，再修复到绿；新扫描/运行时守卫按适用规则做变异验牙，§9及§12-10的并发回归/至少8次稳定红纪律保留。
 - **红绿证据与提交**：红→绿发生在隔离工作树，保留输入、候选、命令/退出码和关键断言；不要求先提交失败测试。每笔提交仍遵本节及§12全门禁绿、文档回填和三节说明，禁止把红测试单独合入main或用skip掩盖。
 - **预期独立于实现**：测试预期来自已确认业务合同；未经明确业务理由，不得删断言、加skip、降低阈值或改预期来迁就实现。合理需求变化可以调整测试，但须说明前后业务语义，并将测试/fixture、CI、阈值、豁免及协作规则变更在评审说明中单列。生成类型或schema一致不代替真实效果验证。
-- **小批与审查**：一个可独立验收的行为为一批，包含关联测试和必要接线；无关重构/升级分开。实现与新上下文审查分别消费需求/合同、实际diff及原始证据，审查者不能只复述作者摘要。每次复验绑定准确源码/运行组合；多agent同意不作为安全保证。三节说明可用一页短卡呈现，字段和样例归[实施交接](phase6/implementation-handoff.md#单维护者短审阅卡)，不新增平行长报告。
+- **小批与审查**：一个可独立验收的行为为一批，包含关联测试和必要接线；无关重构/升级分开。实现与新上下文审查分别消费需求/合同、实际diff及原始证据，审查者不能只复述作者摘要。每次复验绑定准确源码/运行组合；多agent同意不作为安全保证。三节说明可用一页短卡呈现，字段和样例归[实施交接](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/implementation-handoff.md#单维护者短审阅卡)，不新增平行长报告。
 - **测试分层及启用边界**：大量合成mock、contract与real分列，关键真实授权/数据/服务链仍须实证。分档门禁不改变代码变更测试先行原则；现行`document/reference/ordinary`规则以[ENG-D01b](design/engineering-execution-design.md#eng-d01b分档门禁合同)及`quality-gate.py`为准，五仓同步。说明文档执行本候选轻量检查，隔离参考另跑定向验证；业务/运行输入/测试/CI/豁免及协作规则仍走完整适用门禁，混合取最高档且保留参考检查，未知从严。本机制首次引入走原完整门禁，不追溯免测；AI建议、文档检查及旧SHA绿色均不替代适用的新候选验收。
 - **原话与完成声明**：新增要求、纠正及确认先回填来源索引，简短同意绑定明确前文；交付分别报告审计/设计成熟度、范围计价、实现、运行与部署。每轮收口先从原始输入和实际产物独立回查，再运行`make planning-check`检查来源截止与遗漏/重复映射、未完动作、检查身份及来源/估算摘要绑定、缺证据/NOT_RUN、未计价增量与mock/real矛盾。该检查只拦结构性虚假收口，不能自动判断原话是否被正确拆解或证据内容是否充分；真实语义仍须新上下文审阅。检查通过不得替代本节及§12的适用门禁，亦不证明远端required checks保护已配置。
 
@@ -271,7 +271,7 @@
 
 ## 14. 进程内事件面公约（DomainEvent——全生态）
 
-> **立法与范围校准**：2026-10-28确立的进程内事件机制继续保留，机制细节见[phase5/06号](phase5/06-s6-message-notification.md)。2026-11-13明确其仅适用于允许丢失、无需重放的进程内Hook；不能将“含跨进程一律遵本节”的旧表述解释为跨仓自动化也可at-most-once。不可丢业务后继遵[跨仓执行合同R01](design/cross-repo-execution-contract.md#r01-最小-durable-intent-先于自动化消费者)，调用入口及标识遵[能力调用合同](design/capability-invocation-contract.md)。这是设计边界调整，R01尚未实现。
+> **立法与范围校准**：2026-10-28确立的进程内事件机制继续保留，机制细节见[phase5/06号](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/06-s6-message-notification.md)。2026-11-13明确其仅适用于允许丢失、无需重放的进程内Hook；不能将“含跨进程一律遵本节”的旧表述解释为跨仓自动化也可at-most-once。不可丢业务后继遵[跨仓执行合同R01](design/cross-repo-execution-contract.md#r01-最小-durable-intent-先于自动化消费者)，调用入口及标识遵[能力调用合同](design/capability-invocation-contract.md)。这是设计边界调整，R01尚未实现。
 
 1. **低一致性进程内Hook**：`HookRegistry`仍在确认业务事务**commit之后**派发。commit成功到emit/消费完成之间崩溃可能漏发或未完成；现状是**at-most-once、无可靠重放**，不承诺“业务提交后通知必达”。现有`ticket_events`审计记录也不等于outbox。
 2. **订阅与通知规则分层**：代码级`HookRegistry.Subscribe(bizType, name, handler)`承载本地消费，配置级message_rules承载外发通知路由，禁止把业务编排塞进通知规则。命令是要求受权能力执行，事件是已发生事实，通知是面向人的呈现/送达；不能收到任意事件payload就执行其中的动作或脚本。
@@ -290,7 +290,7 @@
 | 生产 | 工单生命周期（Create/Update/Assign/Close/Transition/cc；标签与内部备注不发布DomainEvent） | `internal/service/ticket/service.go` 的 `emitEvent`（审计修复分支为 `emitTicketEvent`） |
 | 生产 | timeout 扫描 / cron 失败 / 动作失败 / 存储用量越限 | 各 cron/ops emit 点 |
 
-> 2026-11-06实现核验：公开回复原来只有ticket_events审计留痕，消息中心接线缺口由独立审计修复 `92adc20` 补发ticket.commented，未合main；编辑收件人锚同批补齐。详[B06报告F11](review/reports/zhuzhao-ecosystem-audit-b06-flow-reminders-2026-11-06.md)。此分支状态不扩大标签/内部备注语义，也不改变C-20可靠性边界。
+> 2026-11-06实现核验：公开回复原来只有ticket_events审计留痕，消息中心接线缺口由独立审计修复 `92adc20` 补发ticket.commented，未合main；编辑收件人锚同批补齐。详[B06报告F11](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/zhuzhao-ecosystem-audit-b06-flow-reminders-2026-11-06.md)。此分支状态不扩大标签/内部备注语义，也不改变C-20可靠性边界。
 
 ## 变更记录
 
@@ -304,7 +304,7 @@
 
 2026-11-08文档整理：§12-3按所有者选择改为五仓各自docs/、统一分类与命名；正式报告归review/reports，本地参考与过程材料保持Git/Docker忽略。原deliverables落点为历史口径，迁移映射与验证随本批收口记录。
 
-2026-11-08：§12-9落RR-GIT-01五仓同源消息/窗口门禁、固定启用基线、worktree安装与未承接main兼容；明确既有≤50按摘要计数；新增merge无主题例外。主仓保留Swagger及WARN分层，修生成失败误绿。状态与测试见[复验报告](review/reports/zhuzhao-report-followup-2026-11-08.md)，不沿历史违例改史。
+2026-11-08：§12-9落RR-GIT-01五仓同源消息/窗口门禁、固定启用基线、worktree安装与未承接main兼容；明确既有≤50按摘要计数；新增merge无主题例外。主仓保留Swagger及WARN分层，修生成失败误绿。状态与测试见[复验报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/zhuzhao-report-followup-2026-11-08.md)，不沿历史违例改史。
 
 | 日期 | 变更 |
 |---|---|

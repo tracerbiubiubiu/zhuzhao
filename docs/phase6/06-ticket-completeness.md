@@ -4,7 +4,7 @@
 
 > **2026-11-11现行排期**：本稿保留详细设计和历史裁决；范围、依赖、估算与条件项以[新路线](../roadmap.md)、[去重总账](../planning/planning-backlog.md)和[平台边界](../design/platform-evolution.md)为准。旧“合main待办/整包前置/触发未到不排期/所有代拍等切phase6”不再是当前执行顺序；未定语义在对应工作包开工前确认，不能据此认为代码已实现。
 
-> **当前状态（2026-11-11）**。Phase 5 阶段交付与工作区收尾已确认，剩余问题和待验记录已移交 Phase 6。后续进行全项目重新设计规划，本文原有范围、接口、实现方案、波次和工期保留为复核输入，历史批准与估算继续追溯。交付、资源清理实际终态和最终收据见 [Phase 5 验收记录 §8](../phase5/12-scenarios-and-tests.md) 与 [运行手册](../ops/runbook.md)，后续登记见 [07 号](07-backlog-and-triggers.md)。
+> **当前状态（2026-11-11）**。Phase 5 阶段交付与工作区收尾已确认，剩余问题和待验记录已移交 Phase 6。后续进行全项目重新设计规划，本文原有范围、接口、实现方案、波次和工期保留为复核输入，历史批准与估算继续追溯。交付、资源清理实际终态和最终收据见 [Phase 5 验收记录 §8](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/12-scenarios-and-tests.md) 与 [运行手册](../ops/runbook.md)，后续登记见 [07 号](07-backlog-and-triggers.md)。
 
 > **阅读状态（2026-11-11 校准）**。本文的✅和“已拍”保留对应时点的设计确认记录，实现状态按代码与验证证据核对。Phase 5 阶段交付与工作区收尾已确认，后续实施范围及顺序以全项目重规划为准。入口见[阶段总纲](README.md)，原启动顺序与估算保留在[05 号](05-launch-batch.md)。
 
@@ -12,11 +12,11 @@
 > **立项由来**（2026-10-27 所有者「按建议先改文档」）：三方对比判定 zhuzhao 工单在**权限/表单/通知/并发工程**四项领先两参考系，差距集中在 12 件低成本完善件（单件 0.5–2 天）——本批把工单从「基座可用」补到「比较完善」；结构性差距（会签/或签/认领等**任务行语义族**）归 S3b 触发驱动不入本批（两参考系同样缺加签/委托/假期代理，非门槛项）。
 > B 档十一件原估 **10.5–12.5 人天**，已计入 B2 前后端交叠。B3 开工时按件 7 的完整验收范围复估。件 19–25 的旧 **9–11 天**保留为历史估算，当前新增承接范围与未决方案须在立项时重新估算。
 
-> **Phase5 余项承接（2026-11-11，所有者最新安排）**。件 26 恢复 Phase6 归属，与 [Phase5 验收记录 C1–C3](../phase5/12-scenarios-and-tests.md) 及其余待办一起进入全项目重规划。原先建议的合并前硬排期由最新安排覆盖，发现事实与回归候选保留。件 17、件 18 和 B4 增强的接口、实现与波次也在重规划时确认。
+> **Phase5 余项承接（2026-11-11，所有者最新安排）**。件 26 恢复 Phase6 归属，与 [Phase5 验收记录 C1–C3](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/12-scenarios-and-tests.md) 及其余待办一起进入全项目重规划。原先建议的合并前硬排期由最新安排覆盖，发现事实与回归候选保留。件 17、件 18 和 B4 增强的接口、实现与波次也在重规划时确认。
 
 ## 26件当前对账（2026-11-14）
 
-本表沿用原 `P6-ITEM1…26`，在原设计上补录验收时操作什么、应看到什么。B2 第 4–5 项已隔离验证规则版本、可信旧单补绑和证据提交，先核销件 1 的已验部分。件 6 的最小状态历史和件 8 涉及的换人后权限复验已有证据，完整活动流和转办仍按原包验收。B2 第 6–9 项继续交风险登记、个人派单、逐台复测和完整浏览器旅程。 [已取证切片](../review/reports/phase6-b2-stage5-acceptance-2026-11-22.md) · [剩余开发顺序与验收](../planning/intranet-uaa-release-schedule.md#剩余开发顺序与验收)
+本表沿用原 `P6-ITEM1…26`，在原设计上补录验收时操作什么、应看到什么。B2 第 4–5 项已隔离验证规则版本、可信旧单补绑和证据提交，先核销件 1 的已验部分。件 6 的最小状态历史和件 8 涉及的换人后权限复验已有证据，完整活动流和转办仍按原包验收。B2 第 6–9 项继续交风险登记、个人派单、逐台复测和完整浏览器旅程。 [已取证切片](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-b2-stage5-acceptance-2026-11-22.md) · [剩余开发顺序与验收](../planning/intranet-uaa-release-schedule.md#剩余开发顺序与验收)
 
 先交首条人工整改所用页面和动作，再按依赖完成本期已确认的其余能力。先核公式、字段、权限和事件记录，再验完整列表、发起与编辑、双栏详情，以及表单与流程配置。配置包、通知接缝、自动路由和统计按各自工作包验收。入网前，用隔离栈的实际产品和合成数据验完已确认项，涉及公司内网的依赖统一走 mock。件 12、13、15 完整档及表单增强的条件选项按原窗口确认。首次进入后再核真实依赖。 [前端页面与浏览器验收](frontend-page-family-detail.md#12-原定前端要求怎么验)
 
@@ -60,7 +60,7 @@
 - **L3 处理人无字段编辑权**：`canOperate` 的 update=创建人(+委托)、transition=创建人∨处理人（`internal/service/ticket/resource.go` canOperate:227）——处理人填不了「整改措施」。
 - **详情页无流程图**：`zhuzhao-ui/src/views/ticket/detail/index.vue`（750 行）仅状态 tag+转换按钮，无 FlowGraph 引用；已走路径数据~~现成~~（ticket_events status_changed 序列——**⚠ 前置缺口（2026-11-01 审计 P1-3）：/transition 主路径不写 ticket_events**，序列仅含 close/assign 写点；件 1 交付时补齐统一事件行）。
 - **列表无「抄送我的」维度**：TicketListQuery 仅 AssigneeID/CreatedBy；cc 读特例支已存在（`ccVisibilitySQL`）。
-- **手动催办已登记未排期**：[phase5/10 号](../phase5/10-s10-ticket-collaboration.md) 2026-10-26 触发登记（emit→S6 零新通知代码、60s 节流窗径既定）。
+- **手动催办已登记未排期**：[phase5/10 号](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/10-s10-ticket-collaboration.md) 2026-10-26 触发登记（emit→S6 零新通知代码、60s 节流窗径既定）。
 - **无关注/watcher**：ticket_cc.role 预留 cc/participant 值无消费（000062）。
 - **字段类型 11 种无 user/dept**（`type_admin.go` validFieldTypes「只增不改」）；前端 UserPicker 组件已有。
 - **ticket_events 无 payload 列**：键级 diff 只进 DomainEvent 载荷不落库（`service.go` Create 约 :638 注）——字段改动不可追溯。
@@ -92,7 +92,7 @@
 ### 3.4 件 4 手动催办（~1 天，登记升格）
 
 - `POST /tickets/urge`（body: ticket_id——standards §3 POST URL 不携业务信息）→ emit `ticket.urged`（实施时以validEventActions实际集合为基线增加键，不沿用历史数量）→ S6 规则种子（收件人=assignee）；**60s 同单同人节流复用** notifyThrottle 键径；授权=创建人∨抄送人∨admin（处理人不催自己）。
-- [phase5/10 号](../phase5/10-s10-ticket-collaboration.md) 登记的「手动=即时单发、自动=水位多轮」互补形态兑现；R3 场景风险 owner 催整改单为必然操作。
+- [phase5/10 号](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/10-s10-ticket-collaboration.md) 登记的「手动=即时单发、自动=水位多轮」互补形态兑现；R3 场景风险 owner 催整改单为必然操作。
 
 ### 3.5 件 5 user/dept 字段类型（~1–2 天）
 
@@ -109,8 +109,8 @@
 
 - 原首版方案随 B3，依赖 [B0-3 定义快照](00-flow-engine-v2.md#flow-definition-snapshots)。一次性 CLI 导出指定工单类型的已发布流程和完整字段 schema，连同所选工单模板一起晋级。分派规则从原设想移至后续扩展。字典等依赖按稳定键在目标侧只读校验。
 - 目标端 plan 展示变更与冲突。Apply 绑定审批过的计划并在写事务内复验目标和引用基线，复用 deploy 发布有变化的定义，等价定义重放不产生版本。模板独立更新，整包配置和成功审计同事务提交。后续管理入口须按 `ticket:type:manage` 和目录授权规范评审。
-- 生产首次晋级前通过隔离往返、在途版本验证、负例、补偿演练和四档验收。包与操作契约见[跨环境配置晋级提案](../proposal/config-promotion.md)。按上述范围在 B3 开工时复估，原约 2 天为旧方案估算。
-- **F11 往返前置**：Phase5 走查发现非选项字段 GET 返回 `field_options=[]`，原样回写会被 replace 拒绝。件 7 接入前须校准读写契约并验证空数组、缺省、合法选项与存量配置往返。当前问题和修复状态统一在 [12 号 F11 / §8](../phase5/12-scenarios-and-tests.md) 维护。
+- 生产首次晋级前通过隔离往返、在途版本验证、负例、补偿演练和四档验收。包与操作契约见[跨环境配置晋级提案](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/config-promotion.md)。按上述范围在 B3 开工时复估，原约 2 天为旧方案估算。
+- **F11 往返前置**：Phase5 走查发现非选项字段 GET 返回 `field_options=[]`，原样回写会被 replace 拒绝。件 7 接入前须校准读写契约并验证空数组、缺省、合法选项与存量配置往返。当前问题和修复状态统一在 [12 号 F11 / §8](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/12-scenarios-and-tests.md) 维护。
 
 ### 3.8 件 8 处理人转办（~1 天）
 
@@ -157,7 +157,7 @@
 
 | # | 补强 | 落点 |
 |---|------|------|
-| ① | **B-8 范围补「任务结果→自动转换」**：事件订阅形态 TransitionAction（[phase5/03 号](../phase5/03-s3-flow-semantics.md) P2-4 双形态②）消费 `run.succeeded`/`run.failed` 执行配置转换（成功→X、失败→Y），或 B0-4 词表加 `last_run.status`——否则「工单触发任务」闭环只到事件不到状态（eflow PassProcessTaskJob 对照） | 债台账 B-8 行（✅ 已回写） |
+| ① | **B-8 范围补「任务结果→自动转换」**：事件订阅形态 TransitionAction（[phase5/03 号](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/03-s3-flow-semantics.md) P2-4 双形态②）消费 `run.succeeded`/`run.failed` 执行配置转换（成功→X、失败→Y），或 B0-4 词表加 `last_run.status`——否则「工单触发任务」闭环只到事件不到状态（eflow PassProcessTaskJob 对照） | 债台账 B-8 行（✅ 已回写） |
 | ② | 件 10 payload 支持群机器人 incoming-webhook 形态 | §3.10（✅ 已回写） |
 | ③ | 03 号拍板 4 建议「补消费」：模板 `default_sla_minutes` 进 Create 预填链→按级别选模板即得按级别时限 | [03 号 §4](03-r3-ticket-linkage.md)（✅ 已回写） |
 | ④ | Assign/转办/user 字段三处补目标用户 active 校验 | §3.5/§3.8（✅ 已回写） |
@@ -210,7 +210,7 @@
 
 ### 3.24 件 23 工单详情页整页改版——双栏骨架+动作分层+活动流（前端 ~2–3 天；2026-11-04 所有者令落档，随立项拍波次）
 
-- **现状与根因**（2026-11-03 用户走查「不美观+按钮不知道做什么」）：8 张平级 el-card 竖排无层级（头部/描述/自定义字段/附件/抄送/标签/评论/关联——W4 骨架+S1/S5/S10 逐批挂区块的叠加物，817 行）；转换按钮渲染「→ 目标态名」无动词语义（ui 仓 `views/ticket/detail/index.vue:572`——用户无法知道点击即流转）；转换+编辑/分派/取消分派/关闭/删除七类按钮平铺一行无主次（删除 danger 混入处理动作——管理语义混入处理语义）；抄送/标签卡把 UserPicker/输入框塞 el-card header（`:635-637,659-663`，违卡片头收敛精神）；附件 `can-edit=true` 常开（`:626`，件 17「按钮可见但操作失败」同款陷阱面）；SLA 仅截止文本无剩余/超时态；无流程可视化与事件时间线（B0-2/件 6 未执行）。**根因=phase4 无整页设计口径**（[phase4/01](../phase4/01-frontend-design.md) §8-W4 仅功能块清单、详情不在三范例页）——非偏离设计而是从未有整页设计。
+- **现状与根因**（2026-11-03 用户走查「不美观+按钮不知道做什么」）：8 张平级 el-card 竖排无层级（头部/描述/自定义字段/附件/抄送/标签/评论/关联——W4 骨架+S1/S5/S10 逐批挂区块的叠加物，817 行）；转换按钮渲染「→ 目标态名」无动词语义（ui 仓 `views/ticket/detail/index.vue:572`——用户无法知道点击即流转）；转换+编辑/分派/取消分派/关闭/删除七类按钮平铺一行无主次（删除 danger 混入处理动作——管理语义混入处理语义）；抄送/标签卡把 UserPicker/输入框塞 el-card header（`:635-637,659-663`，违卡片头收敛精神）；附件 `can-edit=true` 常开（`:626`，件 17「按钮可见但操作失败」同款陷阱面）；SLA 仅截止文本无剩余/超时态；无流程可视化与事件时间线（B0-2/件 6 未执行）。**根因=phase4 无整页设计口径**（[phase4/01](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase4/01-frontend-design.md) §8-W4 仅功能块清单、详情不在三范例页）——非偏离设计而是从未有整页设计。
 - **方案（骨架稿——骨架方向/动词文案/tab 化全部挂搁置待拍，拍板点 6 ⑥⑦⑧）**：双栏+sticky 动作条——头部=标题+状态/优先级色点/SLA 相对时间（剩余/超时红标）+动作区：**首个可用转换=primary 主按钮、动词化文案**（label 优先取 transitions 配置语义名，canonical 状态静态动词映射表兜底：开始处理/提交验证/驳回/重开…）；分派/编辑/取消分派/关闭/删除收「更多操作」下拉、删除 danger 分隔——**管理动作与处理动作物理分离**；全动作区由**件 17 viewer_capabilities 驱动 fail-closed**。左主栏=描述→自定义字段（按 field_meta.group 分组折叠，与 B1-6 同源复用）→活动流 tab（评论/备注/状态变更/字段变更时间线合流——**件 6 数据面**）。右侧栏 320px 各卡内滚=人物卡（创建/处理人+分派入口内聚——「这单谁在办」语义内聚）/抄送卡/标签卡（两卡 header 控件收进卡体）/属性卡（类型/优先级/SLA/创建/更新——自头部 descriptions 迁来）/附件卡/关联卡（phase2/09 链式面板演进落点）/流程卡（B0-2 只读图内嵌当前态高亮，无图类型隐藏）。
 - **蓝本与对标**：Jira/Linear/ServiceNow 双栏+sticky 动作条通例；ficus StatusBar「办理时限」/DealRecord 时间线形态（头像+动作 tag+意见，`workflow-front/pc` ProcessDetail 族）同源参照；ficus 6-tab 形态**评估后弃**（zhuzhao 信息密度低于 OA，tab 化把「一眼看全」变「点开找」——挂待拍⑥可翻）。
 - **与既有件关系（零翻案——本件=骨架承载件，既有批准件全兼容）**：B0-2 供流程卡数据、件 6 供活动流数据、件 17 供动作驱动、件 1 供转换对话框字段采集、件 18 供回显修正、phase2/09 供关联卡演进；依赖件 17/件 6（同批或其后）。
@@ -232,7 +232,7 @@
 
 ### 3.27 件 26 公式引用校验与提交重算
 
-- **当前归属（2026-11-11，所有者最新安排）**。件 26 恢复 Phase6，公式引用与输入隔离问题保持开放。现有同类型 `formula → formula` 禁令及同名值位引用、请求或旧公式值进入求值的风险作为规划输入。先结合当前可达路径和重规划方案核对必要性，再确认修复与回归范围。发现记录见 [12 号 C1](../phase5/12-scenarios-and-tests.md)，下列保存、提交和回归描述作为候选，不冻结实现。
+- **当前归属（2026-11-11，所有者最新安排）**。件 26 恢复 Phase6，公式引用与输入隔离问题保持开放。现有同类型 `formula → formula` 禁令及同名值位引用、请求或旧公式值进入求值的风险作为规划输入。先结合当前可达路径和重规划方案核对必要性，再确认修复与回归范围。发现记录见 [12 号 C1](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/12-scenarios-and-tests.md)，下列保存、提交和回归描述作为候选，不冻结实现。
 - **保存校验**。修复 `internal/pkg/exprcalc/exprcalc.go` 的 `Identifiers`，按 AST 中实际出现的位置区分函数名和字段引用。同一个名字出现在值位置时仍须经过 `internal/service/ticket/type_admin.go` 的 `checkFieldReferences` 校验。
 - **提交重算**。`internal/service/ticket/service.go` 的 `Service.Create` 和更新 `custom_data` 的 `Service.Update` 共用 `internal/service/ticket/type_admin.go` 的 `Service.validateCustomData` 与 `applyFormulas`。按当前 schema 从公式求值环境中剔除所有公式字段键，包括本次请求传入的值和更新时合并的旧值。公式字段以本次服务端重算结果写入。
 - **保存路径回归**。经 `ReplaceTicketTypeFields` 保存时，普通链式引用和同名绕过均应拒绝并返回 400。复现配置用 `lookup_dict` 作为上游公式字段键，下游公式用 `false ? lookup_dict('kind', 'safe') : lookup_dict` 同时覆盖调用位置和值位置。保留合法的普通字段引用和 `lookup_dict` 函数调用正例。
@@ -284,7 +284,7 @@
 
 - **00 号 = 引擎运行面/编辑面重做**（快照/自动路由/设计器 v2）；**本批 = 语义与体验完善件**，除件 1 边级 meta 与件 9 依赖 B0-4 词表外零引擎改动。
 - **原准入对表（历史）**。[05 号](05-launch-batch.md) §4 原按范围、外部契约、独立价值和单件量级核对。旧四天上限与当时结论保留为规划输入，新范围、准入规则与批次在全项目重规划时确定。
-- 结构性差距归因（防蔓延）：三方对比确认「状态 vs 任务行」是唯一结构性差——本批所有件均在 FSM 语义内，禁止以「完善」为名引入任务行/审批语义（那是对 S3b 的绕行，违 [03 号 §3](../phase5/03-s3-flow-semantics.md) 绕行禁令）。
+- 结构性差距归因（防蔓延）：三方对比确认「状态 vs 任务行」是唯一结构性差——本批所有件均在 FSM 语义内，禁止以「完善」为名引入任务行/审批语义（那是对 S3b 的绕行，违 [03 号 §3](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/03-s3-flow-semantics.md) 绕行禁令）。
 
 ## 9. 文档衔接
 
@@ -294,8 +294,8 @@
 | [03 号](03-r3-ticket-linkage.md) | 件 1=前置第五件（§3.2）；件 5=责任人预填落点；件 10=状态回写出站候选 |
 | [04 号](04-r4-metrics-reports.md) | 件 11 与其拍板点 3 同一决策 |
 | [05 号](05-launch-batch.md) | §1.1 立项动作行 / §2 依赖 4 |
-| [phase5/03 号演进总表](../phase5/03-s3-flow-semantics.md) | 四触发行已入（转换字段采集/只读图/状态级字段权限/软删） |
-| [phase5/10 号](../phase5/10-s10-ticket-collaboration.md) | 件 4=手动催办登记的兑现 |
+| [phase5/03 号演进总表](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/03-s3-flow-semantics.md) | 四触发行已入（转换字段采集/只读图/状态级字段权限/软删） |
+| [phase5/10 号](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/10-s10-ticket-collaboration.md) | 件 4=手动催办登记的兑现 |
 
 ## 10. 验收口径（能力语言，走查式）
 

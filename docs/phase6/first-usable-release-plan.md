@@ -2,9 +2,9 @@
 
 初稿日期为 2026-11-14，11-16 补充 B0、试用绑定与稳定出口，11-22 更新首次内网准入。**先在内网外完成本期确认范围的全部交付与隔离验收，再在获准窗口进入目标内网。现场验证与试用通过后，B4 可用本地工号和密码正式启用。** 本地核心稳定后优先做公司仅 SSO、本地授权；完整权限纳管按条件另行立项。旧 1 月 11 日或 18 日试用、2 月 1 日前核心与完整 UAA 公共实现交付，以及约两个月的 UAA 窗口均为历史计划。
 
-B2 九项实施已取得第 1–3 项及第 4–5 项的隔离验证证据。第 4–5 项覆盖定义版本绑定、有据的存量工单补绑、规则缺失时的受权只读，以及证据与流转同次提交。后续第 6–9 项仍按开工计划交付。原估算按一名开发人员、每周五个有效工作日计算，共享工作只计一次。 [第 1–3 项隔离验收](../review/reports/phase6-b2-stage3-acceptance-2026-11-22.md) · [第 4–5 项隔离验证](../review/reports/phase6-b2-stage5-acceptance-2026-11-22.md) · [发布目标清单](../planning/first-usable-release-target.json) · [估算明细](../planning/local-core-release-estimate.json)
+B2 九项实施已取得第 1–3 项及第 4–5 项的隔离验证证据。第 4–5 项覆盖定义版本绑定、有据的存量工单补绑、规则缺失时的受权只读，以及证据与流转同次提交。后续第 6–9 项仍按开工计划交付。原估算按一名开发人员、每周五个有效工作日计算，共享工作只计一次。 [第 1–3 项隔离验收](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-b2-stage3-acceptance-2026-11-22.md) · [第 4–5 项隔离验证](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-b2-stage5-acceptance-2026-11-22.md) · [发布目标清单](../planning/first-usable-release-target.json) · [估算明细](../planning/local-core-release-estimate.json)
 
-2026-11-20 曾对照主线已交付的功能复算剩余工作。后续交付顺序与依赖以[当前交付排期](../planning/intranet-uaa-release-schedule.md)为准。下文保留当时用于比较的原始估算，首次内网准入无已承诺的日历日期。 [项目控制台 §6](../review/11-project-control.md#6-当前健康状态遗留问题追踪)
+2026-11-20 曾对照主线已交付的功能复算剩余工作。后续交付顺序与依赖以[当前交付排期](../planning/intranet-uaa-release-schedule.md)为准。下文保留当时用于比较的原始估算，首次内网准入无已承诺的日历日期。 [项目控制台 §6](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/11-project-control.md#6-当前健康状态遗留问题追踪)
 
 人工漏洞整改（B2）仍优先交付，在外部完成工程验收，作为本期整体放行证据的一部分。B1 参考应用与查询接口按本期确认范围交付。首次获准进内网后在目标环境做 B0 合成预演。真实试用前按 §4.1 确认人员、数据和环境，并出具高优先级权限问题（P1）的处置证据。 [到人工整改的工作顺序](../planning/intranet-uaa-release-schedule.md#做到-b2-的实施顺序)
 
@@ -22,7 +22,7 @@ B2 九项实施已取得第 1–3 项及第 4–5 项的隔离验证证据。第
 
 ## 2. 必交业务与支持范围
 
-**人工流程优先在外部隔离验收（B2）。** 同一漏洞影响同一责任人名下的两台资产。风险管理者派一张单，办理人逐台交证据，负责人逐台复测。责任人不同或漏洞不同则分别开单。首入内网后，经 Q12 批准的真实试用只办理按指定整改类型新建的工单。升级前已经存在的工单用隔离环境的合成样本验证。 [人工试用开工计划](../planning/phase6-b2-kickoff-plan.md#旧票范围与定向验收)
+**人工流程优先在外部隔离验收（B2）。** 同一漏洞影响同一责任人名下的两台资产。风险管理者派一张单，办理人逐台交证据，负责人逐台复测。责任人不同或漏洞不同则分别开单。首入内网后，经 Q12 批准的真实试用只办理按指定整改类型新建的工单。升级前已经存在的工单用隔离环境的合成样本验证。 [人工试用开工计划](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-b2-kickoff-plan.md#旧票范围与定向验收)
 
 **下面列的是本地正式版的代表业务。** 首次准入前的完整清单覆盖 Phase 6 已确认纳入本期的全部工作，包括原定前端页面和浏览器验收、业务功能与扩展改造、离线制品、恢复和演练；逐项以主排程和相应验收合同为准。代表业务从登录、风险录入或接收、定级与指定责任开始。工单办理时可发起获准任务，结果更新到指定清单；清单变化后再触发一项获准的任务，首条后继使用只读复核。办理人能在原工单看到消息和结果，风险负责人核验证据。验收要核对后继任务实际创建并执行。 [本期范围与排程](../planning/intranet-uaa-release-schedule.md#3-全部-phase-6-目标与先后)
 
@@ -40,7 +40,7 @@ B2 九项实施已取得第 1–3 项及第 4–5 项的隔离验证证据。第
 
 下列是原分项估算，按当时选定的本地核心范围计价。近期工作按[主排程](../planning/intranet-uaa-release-schedule.md)执行，确认后的首次内网准入范围、实际进度和获准窗口用于复算。
 
-当时的源码新增与复用见[四链重核](../review/reports/core-release-chain-recheck-2026-11-14.md)和[本地核心可行性](../review/reports/local-first-core-feasibility-2026-11-14.md)。以下按原[分项候选](../planning/local-core-release-estimate.json)去重。
+当时的源码新增与复用见[四链重核](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/core-release-chain-recheck-2026-11-14.md)和[本地核心可行性](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/local-first-core-feasibility-2026-11-14.md)。以下按原[分项候选](../planning/local-core-release-estimate.json)去重。
 
 - 共享组：UAA-C2–3、IAM净28–46、共用operation/可靠意图4–6、证据与日志3–5，合37–60工程日。
 - 风险→整改人工闭环：11–17日。
@@ -59,7 +59,7 @@ IAM/AL 逐源替价后的 2026-11-15 估算为 94.5–147.5 日，取整为 95�
 
 ## 4. 开放试用和正式运行前要检查什么
 
-2026-11-17所有者确认[存量修复前移](../planning/audit-repair-plan-2026-11-17.md)：先收口当前越权、授权来源丢失和必要可用性，再进入依赖该基线的新业务；设计细化可继续。目标账号接管保护新增合同见[第一包§3.7](iam-first-batch-design.md#37-目标账号接管保护cf-06本轮已确认待实现)。本次不要求全部IAM-A/B/C或审计P2/P3清零，实际启用所需子出口仍须先验；本页真实试用及正式门继续适用，未因方向确认而视为通过。
+2026-11-17所有者确认[存量修复前移](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/audit-repair-plan-2026-11-17.md)：先收口当前越权、授权来源丢失和必要可用性，再进入依赖该基线的新业务；设计细化可继续。目标账号接管保护新增合同见[第一包§3.7](iam-first-batch-design.md#37-目标账号接管保护cf-06本轮已确认待实现)。本次不要求全部IAM-A/B/C或审计P2/P3清零，实际启用所需子出口仍须先验；本页真实试用及正式门继续适用，未因方向确认而视为通过。
 
 [权限差距动作](../design/authorization-model-and-engine-choice.md#8-差距补齐动作与实施计划所有者要求落档)纳入下述适用出口：AUTH-GAP-01–04先保证来源撤权、当前入口、对象/集合一致及独立预期/有限诊断，复用S1/R2/TD03/TD05/MH02与原薄UI、Q1整合；AUTH-GAP-05正式前交所选单实例基线。AUTH-GAP-06仅多副本启用前补专项，单实例已有失败恢复不能省；AUTH-GAP-07在首次试用反馈及P6.3/P7复评，不阻塞本地正式。当前不追通用策略/图引擎，已归包不表示免费；本次净分配已替换旧笼统IAM额度，实际开工仍以首批速度校准，有净增先改账再实施。
 
@@ -111,6 +111,6 @@ UAA接管先做影子匹配和授权差异，批准映射/范围后切单一写�
 
 B4 正式启用后，后续获准的更新沿用版本与接口合同。内网按批准的固定制品更新，保留业务数据、在途任务、审计、私有配置和凭据。每批按实际变更演练迁移与回退，核旧消费者与三模块联动。 [更新安排](../planning/intranet-uaa-release-schedule.md#b4-后怎么更新内网)
 
-按主排程与模块交接推进本地权限、共用接口、风险和工单，再接任务、活动列表与消息。外部用合成样本和 mock 验收，现场的真实流程、字段、动作、订阅、消息合同、部署资源和执行人员在目标内网绑定。UAA 真实条件后续单列。F017 已确认两项 IAM 高风险写在本地审计失败时回滚，以及外送失败时补送，交付状态见项目控制台。 [模块交接](module-design-handoff.md) · [项目控制台 §6](../review/11-project-control.md#6-当前健康状态遗留问题追踪)
+按主排程与模块交接推进本地权限、共用接口、风险和工单，再接任务、活动列表与消息。外部用合成样本和 mock 验收，现场的真实流程、字段、动作、订阅、消息合同、部署资源和执行人员在目标内网绑定。UAA 真实条件后续单列。F017 已确认两项 IAM 高风险写在本地审计失败时回滚，以及外送失败时补送，交付状态见项目控制台。 [模块交接](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/module-design-handoff.md) · [项目控制台 §6](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/11-project-control.md#6-当前健康状态遗留问题追踪)
 
 上述绑定沿现有 Q12、Q09 和 MH01/MR1 执行。真实窗口未确定时，记录待确认条件、受影响的验收点和责任角色，由责任人在对应放行前处理。

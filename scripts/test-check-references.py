@@ -6,6 +6,7 @@ import json
 import os
 import runpy
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -73,6 +74,16 @@ class ReferenceRunnerTests(unittest.TestCase):
         self.assertEqual([call[0] for call in self.calls], [['make', 'planning-check']])
         self.assertEqual(Path(self.calls[0][1]['cwd']), self.repo)
         self.assertFalse(self.calls[0][1].get('shell', False))
+
+    def test_standalone_runs_planning_against_the_worktree(self):
+        env = dict(self.env, QUALITY_BASE=self.head)
+        env.pop('QUALITY_PLAN', None)
+        (self.repo / 'docs/planning/planning-backlog.json').write_text('{"updated":true}')
+        (self.repo / 'Makefile').write_text('planning-check:\n\t@false\n')
+        result = subprocess.run([sys.executable, CHECKER['__file__']], cwd=self.repo,
+                                env=env, text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('reference command failed: make planning-check', result.stdout)
 
     def test_stale_head_is_rejected_before_tool_execution(self):
         plan = self.plan(['planning'])

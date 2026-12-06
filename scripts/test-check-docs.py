@@ -57,6 +57,31 @@ class DocumentChecks(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(needle.lower(), (result.stdout + result.stderr).lower())
 
+    def test_pinned_core_history_is_checked_locally(self):
+        archive = f'https://github.com/tracerbiubiubiu/zhuzhao/blob/{self.base}/'
+        self.write('new.md', f'[archived heading]({archive}target.md#repeat-1)')
+        self.assert_ok(self.run_check(['new.md']))
+        for suffix in ('missing.md', 'target.md#wrong'):
+            with self.subTest(suffix=suffix):
+                self.write('new.md', f'[archived heading]({archive}{suffix})')
+                self.assert_bad(self.run_check(['new.md']), 'missing')
+
+    def test_deleting_last_file_checks_directory_links(self):
+        self.write('book/chapter.md', '# Chapter')
+        self.write('index.md', '[book](book/)')
+        self.base = self.commit()
+        (self.repo / 'book/chapter.md').unlink()
+        (self.repo / 'book').rmdir()
+        self.assert_bad(self.run_check([{'status': 'D', 'path': 'book/chapter.md'}]), 'inbound')
+
+    def test_standalone_checks_actual_worktree(self):
+        self.write('new.md', '[missing](missing.md)')
+        env = dict(self.env, QUALITY_BASE=self.base)
+        env.pop('QUALITY_PLAN', None)
+        result = subprocess.run([sys.executable, str(CHECKER)], cwd=self.repo, env=env,
+                                text=True, capture_output=True)
+        self.assert_bad(result, 'missing local target')
+
     def test_missing_plan_is_rejected(self):
         env = self.env.copy()
         env.pop('DOC_TEST_NO_PLAN', None)

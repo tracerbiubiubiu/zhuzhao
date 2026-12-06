@@ -1,5 +1,7 @@
 # 全项目路线图：承接、扩充与渐进演进
 
+本页保留阶段设计及其原排期。查基线的已实现能力、冻结组合与待验边界，见[现势控制台](review/11-project-control.md)与[系统架构](architecture/system-overview.md)。
+
 > 当前路线（2026-11-26）：公司允许先用本地账号正式运行。首版让工作人员从风险开工单、按三层权限办理，并在工单里查任务、清单更新和消息的结果。同批提供完成这些操作的页面和必要的故障恢复。本地版稳定后，优先由公司 UAA 提供单点登录，Zhuzhao 继续管理账号准入、角色、菜单和三层权限。完整纳管按条件另立项。部署预演（B0）用合成数据，真实试用需要单独确认。AI、复杂治理、仪表盘和规模扩展各有后续计划。各项实施及验证状态见项目控制台，实际窗口按获批安排。
 
 2026-11-20 开工前按[当前交付排期](planning/intranet-uaa-release-schedule.md)推进。先验证账号停用和提交时的权限检查，再让指定工单类型能发布规则、收集证据和切换状态，然后安排人工整改试用。完整引擎和其它风险功能按各自阶段交付。
@@ -16,7 +18,7 @@
 
 Phase1–4已交IAM、资源级工单、通用服务和UI基础；Phase5已验收整合main。核心仍在一个 Go 应用里，任务服务（Taskrunner）和动态清单（ActiveList）独立运行，utils 提供共用代码。表单、工单状态机、动作、任务、通知、存储和情报代理都沿用现有模块，按各自接口逐步改进。
 
-风险模块的五组能力（R1–R5）、AI/MCP、给工单保存固定版规则和新的扩展宿主仍待实施。现有的 `HookRegistry` 只在当前进程把事件传给处理函数。需要在重启后继续的投递，还得另存待办记录。准确main基线/运行证据见[审查报告](review/reports/pre-phase6-replanning-2026-11-11.md)与[后续验证](review/reports/pre-phase6-requirements-audit-2026-11-11.md#6-固定候选的完整运行验证回填)。合main不等于生产发布。
+风险模块的五组能力（R1–R5）、AI/MCP、给工单保存固定版规则和新的扩展宿主仍待实施。现有的 `HookRegistry` 只在当前进程把事件传给处理函数。需要在重启后继续的投递，还得另存待办记录。准确main基线/运行证据见[审查报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/pre-phase6-replanning-2026-11-11.md)与[后续验证](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/pre-phase6-requirements-audit-2026-11-11.md#6-固定候选的完整运行验证回填)。合main不等于生产发布。
 
 ## 2. 新Phase6：把现有底座变成可信业务闭环
 
@@ -85,7 +87,7 @@ E08推荐改的是默认自研DAG、全量迁回并退役SOAR的旧技术路线�
 
 以下保留整理前各时点的路线摘要，旧68–104、未合main、分档未启用等不作为现势结论。当前首版数字以上方受控摘要和净估源为准。
 
-> **2026-11-14 F014 当前路线的主线同步范围**：[关键模块与阶段复核](review/reports/plan-mainline-readiness-2026-11-14.md)未发现阻塞级遗漏或实质阶段冲突；待确认留逐模块详设。所有者明确批准五仓规划＋此前已验证升级一起经PR合main，实际集成及CI以各PR/准确提交记录为准。排期仅作可调整参考；未启动新业务开发、部署或共享栈切换。
+> **2026-11-14 F014 当前路线的主线同步范围**：[关键模块与阶段复核](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/plan-mainline-readiness-2026-11-14.md)未发现阻塞级遗漏或实质阶段冲突；待确认留逐模块详设。所有者明确批准五仓规划＋此前已验证升级一起经PR合main，实际集成及CI以各PR/准确提交记录为准。排期仅作可调整参考；未启动新业务开发、部署或共享栈切换。
 
 > **首版后继修订（质量优先）**：公司允许本地账号先正式运行；风险/工单/TR/AL/消息和完整本地三层权限先交，完整UAA P/R在核心稳定后交，UAA-C接缝先留。1月试用为争取窗口，原2月1日硬目标及1月11/18候选不再约束。见[首版阶梯](phase6/first-usable-release-plan.md)、[净估候选68–104工程日](planning/local-core-release-estimate.json)及[变化对照](planning/core-release-change-comparison.md)。长期76包参考不等于首版排程；AI等后继，未启动业务开发。
 

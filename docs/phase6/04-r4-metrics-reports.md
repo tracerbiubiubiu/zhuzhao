@@ -67,9 +67,9 @@
 | 项 | 关系 |
 |----|------|
 | [R1](01-r1-ingest-ledger.md) | 聚合端点（看板唯一数据面）/ 台账口径同源 |
-| [phase5 P4-4](../phase4/) | excelize 导出模式复用；L2 可见性管线 |
+| [phase5 P4-4](https://github.com/tracerbiubiubiu/zhuzhao/tree/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase4) | excelize 导出模式复用；L2 可见性管线 |
 | [R3](03-r3-ticket-linkage.md) | 共享事件面（版式报告的事件驱动形态挂同一钩子面） |
-| [愿景稿 06 号](../proposal/secops-platform/06-feature-backlog.md) | 工单运营统计场景来源 |
+| [愿景稿 06 号](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/secops-platform/06-feature-backlog.md) | 工单运营统计场景来源 |
 
 ## 7. 验收口径（能力语言）
 

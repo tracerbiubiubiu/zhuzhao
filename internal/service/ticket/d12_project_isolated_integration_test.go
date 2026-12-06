@@ -3,7 +3,7 @@
 package ticket
 
 // IW1/BK-13 D12 + 委托轴回归：project_isolated 强隔离下的可见性与操作。
-// SSOT: docs/phase2/09-ticket.md §5.2.1、检查单 B1（2026-08-31 拍板）。
+// 工单对象范围与项目隔离见 docs/modules/ticket.md。
 // 委托轴核心断言：强隔离下锚点消失，org admin/owner / ancestor owner 仍须
 // 可见可操作（否则 L3 委托被 L2 404 拦截，D7–D9 失效）。
 

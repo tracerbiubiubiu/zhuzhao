@@ -39,7 +39,7 @@
 | 本地独立与UAA接管分开 | 满足本地先正式、内网私有adapter后接 | UAA受管写主、稳定主体、来源/撤权和新鲜度不能省；E01-UAA-C/P/R。外部角色同名不能自动映射全局admin |
 | 默认拒绝及有界管理 | 已有Resource空过滤哨兵等机制 | `priority`只是本地管理档位，不是完整可授权/职责隔离证明；业务管理员的可授能力/对象范围须明确，不因组织owner自动获得系统管理权 |
 
-这些差距主要是**授权事实和规则在不同出口的一致性**，并非证明RBAC或三层分工错误。已确认缺陷继续以[现状审计](../review/reports/authorization-design-implementation-review-2026-11-15.md)、[后继复验](../review/reports/permission-boundary-recheck-2026-11-15.md)为准，本轮不增加一份同名缺陷账，也不以换工具关闭它们。
+这些差距主要是**授权事实和规则在不同出口的一致性**，并非证明RBAC或三层分工错误。已确认缺陷继续以[现状审计](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/authorization-design-implementation-review-2026-11-15.md)、[后继复验](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/permission-boundary-recheck-2026-11-15.md)为准，本轮不增加一份同名缺陷账，也不以换工具关闭它们。
 
 ## 4. 成熟工具如何选
 
@@ -91,7 +91,7 @@
 
 所有者本轮授权将建议纳入设计和计划，**没有授权开发或更换引擎**。下列是既有包的有界动作索引，不是新增7个父包；机器权威在[总账的authorization_gap_closure](../planning/planning-backlog.json)、实施证据状态在[成熟度](../planning/planning-design-status.json)。
 
-表内先查补齐动作，再查负责它的工作包和估算行。比如来源与撤权补齐（AUTH-GAP-01）覆盖[组织停用后派生授权未停止（缺陷 AUTH-01）](../review/reports/authorization-design-implementation-review-2026-11-15.md#auth-01--p1--停用组织后派生授权未停止)及其他已登记场景。共同授权守卫（C04）、类型可见性（D03）等是[总账工作包](../planning/planning-backlog.md)。S1、R2、TD03、TD05、MH02、Q1 是[首版估算行](../planning/local-core-release-estimate.json)，表内按父包复用和扣重。 [编号索引](../planning/README.md#常见编号怎么读)
+表内先查补齐动作，再查负责它的工作包和估算行。比如来源与撤权补齐（AUTH-GAP-01）覆盖[组织停用后派生授权未停止（缺陷 AUTH-01）](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/authorization-design-implementation-review-2026-11-15.md#auth-01--p1--停用组织后派生授权未停止)及其他已登记场景。共同授权守卫（C04）、类型可见性（D03）等是[总账工作包](../planning/planning-backlog.md)。S1、R2、TD03、TD05、MH02、Q1 是[首版估算行](../planning/local-core-release-estimate.json)，表内按父包复用和扣重。 [编号索引](../planning/README.md#常见编号怎么读)
 
 | 动作 | 补什么、怎样算补齐 | 主责与完成窗口 | 估算关系 |
 |---|---|---|---|
