@@ -2,6 +2,8 @@ package model
 
 import (
 	"encoding/json"
+	"errors"
+	"strconv"
 	"time"
 
 	"github.com/tracerbiubiubiu/zhuzhao-utils/jsonutil"
@@ -29,13 +31,35 @@ type CreateTicketRequest struct {
 	Attachments []string `json:"attachments,omitempty"`
 }
 
+// TicketRevision accepts legacy numeric revisions and the canonical decimal string.
+type TicketRevision int64
+
+func (r *TicketRevision) UnmarshalJSON(raw []byte) error {
+	value := string(raw)
+	if len(raw) > 0 && raw[0] == '"' {
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return err
+		}
+	}
+	n, err := strconv.ParseInt(value, 10, 64)
+	if err != nil || n <= 0 || strconv.FormatInt(n, 10) != value {
+		return errors.New("expected_revision must be a positive decimal integer")
+	}
+	*r = TicketRevision(n)
+	return nil
+}
+
+func (r TicketRevision) MarshalJSON() ([]byte, error) {
+	return json.Marshal(strconv.FormatInt(int64(r), 10))
+}
+
 // UpdateTicketRequest 更新工单（POST /tickets/update，id 放 body）
 type UpdateTicketRequest struct {
-	ExpectedRevision *int64  `json:"expected_revision,omitempty"`
-	ID               int64   `json:"id,string" binding:"required"`
-	Title            *string `json:"title,omitempty" binding:"omitempty,max=200"`
-	Description      *string `json:"description,omitempty"`
-	Priority         *int    `json:"priority,omitempty"`
+	ExpectedRevision *TicketRevision `json:"expected_revision,omitempty" swaggertype:"string"`
+	ID               int64           `json:"id,string" binding:"required"`
+	Title            *string         `json:"title,omitempty" binding:"omitempty,max=200"`
+	Description      *string         `json:"description,omitempty"`
+	Priority         *int            `json:"priority,omitempty"`
 	// B5-4 编辑增量绑定（05 号 A.3 a 案）：悬挂 confirmed 对象（attachment_create/
 	// richtext_create）键列表，随保存同事务落绑——与 CreateTicketRequest.Attachments
 	// 同语义（本人/confirmed/悬挂态/未绑定，超上限 400）；删附件走 attachments/delete 端点
@@ -59,18 +83,18 @@ type RenderRichtextResponse struct {
 
 // AssignTicketRequest 分派工单（POST /tickets/assign）
 type AssignTicketRequest struct {
-	ExpectedRevision *int64 `json:"expected_revision,omitempty"`
-	ID               int64  `json:"id,string" binding:"required"`
-	AssignedTo       *int64 `json:"assigned_to,string,omitempty"` // nil = 取消分派
+	ExpectedRevision *TicketRevision `json:"expected_revision,omitempty" swaggertype:"string"`
+	ID               int64           `json:"id,string" binding:"required"`
+	AssignedTo       *int64          `json:"assigned_to,string,omitempty"` // nil = 取消分派
 	// EscalationSupervisor 催办上级·人工指定（S10 B10-4——dd §31 基线档；nil=保持不动）
 	EscalationSupervisor *int64 `json:"escalation_supervisor_id,string,omitempty"`
 }
 
 // CloseTicketRequest 关闭工单（POST /tickets/close）
 type CloseTicketRequest struct {
-	ExpectedRevision *int64 `json:"expected_revision,omitempty"`
-	ID               int64  `json:"id,string" binding:"required"`
-	Comment          string `json:"comment,omitempty"` // 可选关闭说明
+	ExpectedRevision *TicketRevision `json:"expected_revision,omitempty" swaggertype:"string"`
+	ID               int64           `json:"id,string" binding:"required"`
+	Comment          string          `json:"comment,omitempty"` // 可选关闭说明
 }
 
 // DeleteTicketRequest 删除工单（POST /tickets/delete）

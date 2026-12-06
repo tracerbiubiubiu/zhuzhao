@@ -357,9 +357,10 @@ func TestCreate_RichtextRefBind(t *testing.T) {
 			key, tk.ID).Scan(&purpose, &n))
 		assert.Equal(t, 1, n, "关联行落绑")
 		assert.Equal(t, "ticket_richtext", purpose, "purpose 翻正式态")
-		// 投递面证明：落绑+翻 purpose 后 storage 下载面放行（service 层无 L2——
-		// 真实工单可见性判定在 handler 的 ticketAuthz 闭包，B5-3 口径）
-		dl, err := env.stg.Download(context.Background(), key, "", env.u2, nil)
+		// A bound richtext object always requires its ticket read authorizer.
+		_, err = env.stg.Download(t.Context(), key, "", env.u2, nil)
+		require.ErrorIs(t, err, errcode.ErrNoPermission)
+		dl, err := env.stg.Download(t.Context(), key, "", env.u2, func(id int64) error { require.Equal(t, tk.ID, id); return nil })
 		require.NoError(t, err)
 		if dl.Body != nil { // b53 桩 GetObject 返回 nil body——仅证放行面
 			_ = dl.Body.Close()

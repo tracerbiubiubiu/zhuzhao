@@ -137,6 +137,10 @@ func (s *NotificationService) NotifyDeadLetter(ctx context.Context, p *model.Dea
 		return errcode.ErrInternal
 	}
 	for _, id := range s.maintainers {
+		if s.insertNotice == nil {
+			log.Warn("dead-letter notify: inbox writer unavailable")
+			break
+		}
 		row := &model.NotificationRow{RecipientID: id, BizType: "ops", Title: "任务进入死信，请查看任务记录", Link: "/tasks"}
 		if err := s.insertNotice(ctx, row); err != nil {
 			log.Error("dead-letter notify: inbox insert failed", "recipient", id)

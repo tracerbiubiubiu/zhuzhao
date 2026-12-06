@@ -55,7 +55,9 @@ func (s *Service) RelationCandidates(ctx context.Context, sourceID, actor int64,
 				return err
 			}
 			filter.Args = append(filter.Args, sourceID)
-			filter.Where += fmt.Sprintf(" AND tickets.id <> $%d AND (tickets.created_by=$1 OR ", len(filter.Args)) + delegatedVisibilitySQL + ")"
+			filter.Where += fmt.Sprintf(` AND tickets.id <> $%d AND (tickets.created_by=$1 OR EXISTS (
+                SELECT 1 FROM ticket_types policy WHERE policy.code=tickets.type_code
+                AND policy.read_policy='inherit' AND %s))`, len(filter.Args), delegatedVisibilitySQL)
 		}
 		candidates, err = s.ticketRepo.SearchRelationCandidates(ctx, filter, keyword)
 		return err

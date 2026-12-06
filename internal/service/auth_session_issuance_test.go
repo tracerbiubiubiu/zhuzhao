@@ -70,6 +70,10 @@ func (db *c05WireDB) query(backend *pgproto3.Backend, query string) {
 	db.mu.Lock()
 	defer db.mu.Unlock()
 	switch {
+	case strings.Contains(query, "SELECT status, (deleted_at IS NOT NULL), session_epoch, session_projection_epoch"):
+		c05WireRows(backend, []uint32{23, 16, 20, 20}, []string{"1", "false", "7", "7"})
+	case strings.Contains(query, "FROM personal_access_tokens"):
+		c05WireRows(backend, []uint32{16}, []string{"false"})
 	case strings.Contains(query, "session_projection_epoch"):
 		snap := db.current
 		if db.snapshotReads < len(db.snapshots) {

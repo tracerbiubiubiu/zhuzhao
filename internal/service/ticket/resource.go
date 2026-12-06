@@ -14,7 +14,7 @@ import (
 
 // ticketRepo 资源层需要的工单仓储接口（解耦 resource 与具体 repo）
 type ticketRepo interface {
-	GetVisibleByID(ctx context.Context, id int64, filter resource.Filter) (*model.Ticket, error)
+	GetVisibleAuthorization(ctx context.Context, id int64, filter resource.Filter) (*model.Ticket, string, error)
 	MatchesLiveOrgPaths(ctx context.Context, orgID int64, paths []string) (bool, error)
 }
 
@@ -84,7 +84,7 @@ func (r *Resource) Authorize(ctx context.Context, req resource.AuthorizeRequest)
 	if err != nil {
 		return false, err
 	}
-	ticket, err := r.repo.GetVisibleByID(ctx, ticketID, ticketReadFilter(req.UserID, scope))
+	ticket, readPolicy, err := r.repo.GetVisibleAuthorization(ctx, ticketID, ticketReadFilter(req.UserID, scope))
 	if errors.Is(err, errcode.ErrTicketNotFound) {
 		return false, nil
 	}
@@ -93,7 +93,7 @@ func (r *Resource) Authorize(ctx context.Context, req resource.AuthorizeRequest)
 	}
 
 	// L3 canOperate（动作权，读写分离；2c 含组织委托）
-	allowed, err := r.canOperate(ctx, scope, req.UserID, req.Action, ticket)
+	allowed, err := r.canOperate(ctx, scope, req.UserID, req.Action, ticket, readPolicy)
 	if err != nil {
 		return false, err // 委托判定 DB 错误 → 500（Q3）
 	}
@@ -174,80 +174,47 @@ func pathInAnchors(orgPath string, anchors []string) bool {
 //	       transition_meta roles 面[可配 assignee/creator/org_admin/admin]）；
 //	assign = ticket_scope group/all 主管（2b-org 000012 后激活；此前仅 admin bypass）；
 //	delete = 仅 admin bypass。
-func (r *Resource) canOperate(ctx context.Context, scope *ResolvedScope, userID int64, action string, ticket *model.Ticket) (bool, error) {
-	isCreator := ticket.CreatedBy == userID
-	isAssignee := ticket.AssignedTo != nil && *ticket.AssignedTo == userID
-
-	// 2c 组织委托（04 §4.2）：工单所属 org 的 admin/owner 或 ancestor owner。
-	// 语义边界：委托管「本 org（含子树，ancestor owner）绑定的工单」——
-	// 凭 vg_a 的 admin 身份不能改 vg_b 工单（org 不匹配），D11/R10 不受影响。
-	delegated := false
-
-	needDelegation := false
+func (r *Resource) canOperate(ctx context.Context, scope *ResolvedScope, userID int64, action string, ticket *model.Ticket, readPolicy string) (bool, error) {
+	creator := ticket.CreatedBy == userID
+	assignee := ticket.AssignedTo != nil && *ticket.AssignedTo == userID
 	switch action {
 	case "read", "comment":
-		return true, nil // L2 可见性已通过
-	case "note":
-		// 2b：读写集合一致（BK-1）；2c 扩 org admin/owner（09 §5.4 回标）
-		if isCreator || isAssignee {
-			return true, nil
-		}
-		needDelegation = true
-	case "update":
-		// 2b 仅创建人（RK-11）；2c + org admin·owner / ancestor owner
-		if isCreator {
-			return true, nil
-		}
-		needDelegation = true
-	case "close":
-		if isAssignee || isCreator {
-			return true, nil
-		}
-		needDelegation = true
-	case "transition": // S3a B3-1——L3 属主面与 close 同；condition 细粒度叠加在上层
-		if isAssignee || isCreator {
-			return true, nil
-		}
-		needDelegation = true
+		return true, nil
 	case "withdraw":
-		return isCreator, nil
-	case "assign", "transfer":
-		if action == "transfer" && isAssignee {
+		return creator, nil
+	case "update":
+		if creator {
 			return true, nil
 		}
-		// 2b 主管（scope group/all 且工单在其子树）；2c + org admin·owner
+	case "note", "close", "transition":
+		if creator || assignee {
+			return true, nil
+		}
+	case "transfer":
+		if assignee {
+			return true, nil
+		}
+	case "assign", "delete":
+	default:
+		return false, nil
+	}
+	if readPolicy != "inherit" {
+		return false, nil
+	}
+	if action == "assign" || action == "transfer" {
 		if scope.AllScope {
 			return true, nil
 		}
 		matched, err := r.livePathMatch(ctx, ticket, scope.ScopePaths)
-		if err != nil {
-			return false, err
-		}
-		if matched {
-			return true, nil
-		}
-		needDelegation = true
-	case "delete":
-		// 2b 仅 admin bypass；2c + org admin·owner / ancestor owner
-		needDelegation = true
-	default:
-		return false, nil
-	}
-
-	if needDelegation {
-		var err error
-		delegated, err = r.delegation.IsOrgAdminOrOwner(ctx, userID, ticket.OrgID)
-		if err != nil {
-			return false, err
-		}
-		if !delegated {
-			delegated, err = r.delegation.IsAncestorOwner(ctx, userID, ticket.OrgID, ticket.OrgPath)
-			if err != nil {
-				return false, err
-			}
+		if matched || err != nil {
+			return matched, err
 		}
 	}
-	return delegated, nil
+	delegated, err := r.delegation.IsOrgAdminOrOwner(ctx, userID, ticket.OrgID)
+	if delegated || err != nil {
+		return delegated, err
+	}
+	return r.delegation.IsAncestorOwner(ctx, userID, ticket.OrgID, ticket.OrgPath)
 }
 
 func (r *Resource) livePathMatch(ctx context.Context, ticket *model.Ticket, paths []string) (bool, error) {

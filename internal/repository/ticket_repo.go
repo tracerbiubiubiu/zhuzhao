@@ -106,6 +106,28 @@ func (r *TicketRepo) GetVisibleByID(ctx context.Context, id int64, filter resour
 	return ticket, nil
 }
 
+// GetVisibleAuthorization reads only the current policy and L3 facts, from the
+// same snapshot as the L2 filter. Display data and names are unnecessary here.
+func (r *TicketRepo) GetVisibleAuthorization(ctx context.Context, id int64, filter resource.Filter) (*model.Ticket, string, error) {
+	if filter.Where == "" {
+		return nil, "", fmt.Errorf("ticket authorization: missing scope filter")
+	}
+	args := append(append([]any{}, filter.Args...), id)
+	query := fmt.Sprintf(`SELECT tickets.created_by,tickets.assigned_to,tickets.org_id,tickets.org_path::text, policy.read_policy
+        FROM tickets JOIN ticket_types policy ON policy.code=tickets.type_code
+        WHERE tickets.id=$%d AND (%s)`, len(args), filter.Where)
+	var t model.Ticket
+	var policy string
+	err := IAMDB(ctx, r.db).QueryRow(ctx, query, args...).Scan(&t.CreatedBy, &t.AssignedTo, &t.OrgID, &t.OrgPath, &policy)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, "", errcode.ErrTicketNotFound
+	}
+	if err != nil {
+		return nil, "", err
+	}
+	return &t, policy, nil
+}
+
 // GetByIDForUpdateTx 在评论写事务内锁定工单并取一致快照，锁持有至提交。
 // 不限制状态：公开评论沿用允许回复已关闭工单的合同。不从池中取第二个连接。
 func (r *TicketRepo) GetByIDForUpdateTx(ctx context.Context, exec rowExec, id int64) (*model.Ticket, error) {

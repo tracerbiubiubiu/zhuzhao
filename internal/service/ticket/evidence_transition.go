@@ -269,13 +269,11 @@ func (s *Service) validateEvidenceTransitionData(ctx context.Context, q reposito
 		if field == nil || field.FieldKey == "" || byKey[field.FieldKey] != nil {
 			return nil, errcode.ErrServiceUnavailable
 		}
-		var authority struct {
-			WriteAuthority string `json:"write_authority"`
-		}
-		if len(field.FieldMeta) > 0 && json.Unmarshal(field.FieldMeta, &authority) != nil {
+		authority, err := fieldWriteAuthority(field.FieldMeta)
+		if err != nil {
 			return nil, errcode.ErrServiceUnavailable
 		}
-		if authority.WriteAuthority != "" {
+		if authority != "" {
 			if formulaOf(field.FieldMeta) != "" {
 				return nil, errcode.ErrServiceUnavailable
 			}

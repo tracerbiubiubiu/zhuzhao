@@ -335,3 +335,26 @@ func TestRiskCreateFetchKeepsDispatcher(t *testing.T) {
 	require.Equal(t, int64(11), spy.actor)
 	require.JSONEq(t, `{"lookup":"synthetic-key","result":"synthetic-result"}`, string(out))
 }
+
+func TestPreparedCreateManagedFieldAuthority(t *testing.T) {
+	s := &Service{ticketRepo: repository.NewTicketRepo(nil)}
+	for _, domain := range []bool{false, true} {
+		p := syntheticPreparedCreate()
+		p.fields = []*model.TicketTypeField{{FieldKey: "owner_ref", FieldType: "input", FieldMeta: json.RawMessage(`{"write_authority":"domain"}`)}}
+		p.ticket.CustomData = json.RawMessage(`{"owner_ref":"bound"}`)
+		p.req.CustomData = p.ticket.CustomData
+		tx := &bridgeRecordingTx{t: t}
+		var link RiskDispatchLinkWriter
+		if domain {
+			link = func(context.Context, pgx.Tx, int64) error { return nil }
+		}
+		err := s.writePreparedCreateTx(t.Context(), tx, p, &p.ticket, link)
+		if domain {
+			require.NoError(t, err)
+			require.Contains(t, tx.steps, "ticket")
+		} else {
+			require.Error(t, err)
+			require.Empty(t, tx.steps)
+		}
+	}
+}
