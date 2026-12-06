@@ -4,7 +4,7 @@
 
 ## 1. 真实基础与边界
 
-第 11 项候选提供合成参考资产查询 `reference.asset.list@1`。它使用受审的固定入口和配置管理读取角色，业务权限同时要求真实用户的当前有效角色和直接组织。参考页按固定同源地址部署。仍适用本页有关用途、范围和时效的限制。候选装配、运行与已验范围见[第 11 项实施与验收](../planning/phase6-step11-reference-app-plan.md)。
+第 11 项候选提供合成参考资产查询 `reference.asset.list@1`。它使用受审的固定入口和配置管理读取角色，业务权限同时要求真实用户的当前有效角色和直接组织。参考页按固定同源地址部署。仍适用本页有关用途、范围和时效的限制。候选装配、运行与已验范围见[第 11 项实施与验收](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-step11-reference-app-plan.md)。
 
 `internal/pkg/datafetcher/datafetcher.go` 的 Registry/ApplyFetches 是进程内注册/单触发取数，不能由私有仓导入核心 internal 来当稳定 SDK。`internal/pkg/threatintel/` 已有 Provider/HTTP 桩形态，但不是通用目录/feed/扩展宿主。当前没有 X03 或模型执行产品代码；既有 Go service 方法和 HTTP 目录是可复用效果入口，须逐条接统一应用用例及三层授权。
 

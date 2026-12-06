@@ -36,4 +36,4 @@
 - 字段集替换先提交：删除重查时看到引用，返回 92304。
 - 删除先提交：字段集替换发现父类型已不存在，整个替换失败。
 
-现有 FK 保持级联删除条目。类型 version 代表自身版本。子项集合独立世代以及旧客户端切换按[续修交接](../review/reports/audit-remainder-2026-11-20.md#保留依赖与验收条件)。
+现有 FK 保持级联删除条目。类型 version 代表自身版本。子项集合独立世代以及旧客户端切换按[续修交接](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-remainder-2026-11-20.md#保留依赖与验收条件)。

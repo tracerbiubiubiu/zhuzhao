@@ -17,7 +17,7 @@
 
 ### 1. AI从远期独立阶段，改为沿业务逐步加入
 
-旧：智能面主要在原P11，P6–9以风险、接入、执行和编排为主。来源：[原分阶段愿景](../proposal/secops-platform/07-phased-plan.md)。
+旧：智能面主要在原P11，P6–9以风险、接入、执行和编排为主。来源：[原分阶段愿景](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/secops-platform/07-phased-plan.md)。
 
 新：P6.2/A01受权查询，P6.3/A02精确确认建单，P7/A03–A04交MCP和自然语言计划，P8/A05–A07交企业Agent接入、已有知识检索及有限领域Agent/skill。
 
@@ -65,7 +65,7 @@
 
 ### 7. 重型自研DAG和SOAR迁回提出替代路线，尚未批准取消
 
-旧：P9指定六节点自研DAG，原P10提出迁回与SOAR退役；D22提出共享画布/节点词表、两种执行语义。D23同时保留按数据选择全迁或长期双栈的检查点。来源：[原架构与决策](../proposal/secops-platform/README.md)。
+旧：P9指定六节点自研DAG，原P10提出迁回与SOAR退役；D22提出共享画布/节点词表、两种执行语义。D23同时保留按数据选择全迁或长期双栈的检查点。来源：[原架构与决策](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/secops-platform/README.md)。
 
 新建议：以共享能力、身份/授权、结果/运行关联统一入口；FSM、确定性专业工作流、Agent保留各自推进语义。动作、脚本、批准、等待、分支、并行汇合、恢复和审计的业务效果由R02/E08继续承接，先比较成熟专业供给与有限本地协调。
 
@@ -126,4 +126,4 @@ C不等待真实值或企业外部批准；这些在R激活前核验。完整独
 
 上述11-12取舍和原71包/UAA基线保留历史；当前76父包/16子出口/LS六项/13切片承接原71父包与原13出口，没有将保留的业务验收效果取消。相比上一版，CE01–05净增52–80、LS旧漏估34–56、六包基价替换净差16–24，共102–160日；公共总量394–656、含条件R407–678，维护另1–2。完整Phase/切片与准入依赖见[可复现排程](execution-schedule.md)，不是将旧上限沿用到新增范围。
 
-新增实质研究为全27路由/真实Vue样板、逐操作库存/三链精确合同、领域Agent三路径/可信skill/SOC职责及真实官方MCP SDK回环。独立反例进一步补知识引用失效、旧收据读取资格、MCP桥最小同意界面归属与统一PR条款。研究/模型不是产品实现或企业联调；[本轮报告](../review/reports/design-gap-closure-2026-11-13.md)逐项说明首次失败、运行门禁及保留窗口。
+新增实质研究为全27路由/真实Vue样板、逐操作库存/三链精确合同、领域Agent三路径/可信skill/SOC职责及真实官方MCP SDK回环。独立反例进一步补知识引用失效、旧收据读取资格、MCP桥最小同意界面归属与统一PR条款。研究/模型不是产品实现或企业联调；[本轮报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/design-gap-closure-2026-11-13.md)逐项说明首次失败、运行门禁及保留窗口。

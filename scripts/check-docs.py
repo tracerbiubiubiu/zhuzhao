@@ -12,6 +12,7 @@ import os
 from pathlib import Path, PurePosixPath
 import posixpath
 import re
+import runpy
 import subprocess
 import sys
 import unicodedata
@@ -107,6 +108,8 @@ class Snapshot:
         self.root, self.revision, self.worktree = root, revision, worktree
         self.cache = {}
         self.anchor_cache = {}
+        self.pinned = {}
+        self.existence = {}
 
     def safe_local(self, name):
         path = self.root / name
@@ -143,8 +146,10 @@ class Snapshot:
         valid_path(name)
         if self.worktree:
             return self.safe_local(name).exists()
-        return git(self.root, 'cat-file', '-e', self.revision + ':' + name,
-                   allow_missing=True) is not None
+        if name not in self.existence:
+            self.existence[name] = git(self.root, 'cat-file', '-e', self.revision + ':' + name,
+                                       allow_missing=True) is not None
+        return self.existence[name]
 
     def paths(self):
         if self.worktree:
@@ -273,7 +278,17 @@ def local_target(source, href):
 
 def check_link(snapshot, source, href):
     """Return target, failure or None, and an explicit verification limitation."""
-    target, fragment, scope = local_target(source, href)
+    pinned = re.fullmatch(r'https://github[.]com/tracerbiubiubiu/zhuzhao/(?:blob|tree)/([0-9a-f]{40})/(.+)', href)
+    if pinned:
+        revision, destination = pinned.groups()
+        if revision not in snapshot.pinned:
+            snapshot.pinned[revision] = Snapshot(snapshot.root, revision)
+        target, fragment, scope = local_target('', '/' + destination)
+        if scope != 'local':
+            raise CheckError('invalid pinned repository path')
+        snapshot = snapshot.pinned[revision]
+    else:
+        target, fragment, scope = local_target(source, href)
     if scope == 'external':
         return None, None, 'external links not fetched'
     if scope == 'cross-repository':
@@ -299,6 +314,10 @@ def check_documents(root, plan):
     paths = {change['path'] for change in plan['changes']}
     deleted = {change['path'] for change in plan['changes'] if change['status'].startswith('D')}
     affected = paths | {change['old_path'] for change in plan['changes'] if change.get('old_path')}
+    # A removed last child also breaks links to the directory itself.
+    parents = {str(parent) for path in affected for parent in PurePosixPath(path).parents
+               if str(parent) != '.'}
+    affected.update(path for path in parents if not current.exists(path))
     errors, limitations = [], set()
     checked_markdown = checked_json = inbound = 0
     if previous is None:
@@ -374,11 +393,16 @@ def check_documents(root, plan):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--plan-env', required=True)
+    parser.add_argument('--plan-env')
     args = parser.parse_args()
     try:
         root = Path(git(Path.cwd(), 'rev-parse', '--show-toplevel').decode().strip()).resolve()
-        return check_documents(root, load_plan(root, args.plan_env))
+        if args.plan_env is not None or 'QUALITY_PLAN' in os.environ:
+            plan = load_plan(root, args.plan_env or 'QUALITY_PLAN')
+        else:
+            gate = runpy.run_path(str(Path(__file__).with_name('quality-gate.py')))
+            plan = gate['local_core_plan'](root)
+        return check_documents(root, plan)
     except (CheckError, OSError) as exc:
         print('ERROR: document-check: ' + str(exc), file=sys.stderr)
         return 1

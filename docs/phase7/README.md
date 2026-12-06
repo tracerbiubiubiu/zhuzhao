@@ -50,4 +50,4 @@ P6.E的R4/R5可独立并行。对应P8场景开工前，只核该场景实际消
 
 ## 5. 固定决策窗口
 
-开工前定Action版本、Schema方言预算、委托签发与工具确认级别；本阶段出口完成专业供给与通用DAG/Office/应用运营等候选价值评审。无可证明缺口的专业功能明确转接入或退出。旧扩源/大而全目录/固定周数和未来AI延后安排由当前总账替代，历史依据保留于[愿景研究](../proposal/secops-platform/README.md)。
+开工前定Action版本、Schema方言预算、委托签发与工具确认级别；本阶段出口完成专业供给与通用DAG/Office/应用运营等候选价值评审。无可证明缺口的专业功能明确转接入或退出。旧扩源/大而全目录/固定周数和未来AI延后安排由当前总账替代，历史依据保留于[愿景研究](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/secops-platform/README.md)。

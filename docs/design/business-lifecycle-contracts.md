@@ -131,7 +131,7 @@ deploy plan 校验：图/字段完整性，状态和边引用，唯一字段 key
 
 `ValidatorContextV1` 明确内置词表：既有 `priority/title/status/type_code/custom_data` 保留原类型，增量加入 nullable string ID 的 `assigned_to/created_by/org_id` 及 `from_state/to_state/definition_version`。qualification 使用另一个可信 actor 上下文，不从 custom_data 同名键取值；未知系统字段保存期拒绝。撤回的 `assigned_to == null` 必须经该上下文可达，不能只把表达式写进 seed 却运行期拿不到值。词表增量和表达式/函数能力版本随定义 preflight 登记，VM 长度/复杂度限额与取消能力按真实实现说明。
 
-通用 update 仍不自动给处理人全面编辑权；处理人仅能在其有资格的转换中写本边 `collect_fields` 的非受管字段。原 `close`、`assign`、创建进入初态和未来 transfer/revoke 都复用统一入态核，禁止绕开合法状态边、终态元数据、SLA 与审计。保留[已发现 K2](../phase5/12-scenarios-and-tests.md)的语义：进入配置了 SLA 的状态即起算，分派入态也算；进入无 SLA/终态按配置清理，不能只在 transition 一路生效。
+通用 update 仍不自动给处理人全面编辑权；处理人仅能在其有资格的转换中写本边 `collect_fields` 的非受管字段。原 `close`、`assign`、创建进入初态和未来 transfer/revoke 都复用统一入态核，禁止绕开合法状态边、终态元数据、SLA 与审计。保留[已发现 K2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/12-scenarios-and-tests.md)的语义：进入配置了 SLA 的状态即起算，分派入态也算；进入无 SLA/终态按配置清理，不能只在 transition 一路生效。
 
 ### 4.2 `field:<user字段>` 不成为自授予通道
 
@@ -328,7 +328,7 @@ CMDB 返回 `asset_ref={provider,external_id}`、可选本地映射 ref、`owner
 
 ### 7.6 模拟部门批次与运行回执
 
-Phase 6 第 10 项第一切片使用本地命令 `directory-sync-mock`。执行者从仓库根目录运行 `go build -o /path/to/isolated/bin/directory-sync-mock ./cmd/directory-sync-mock`，显式设置 `D06_MOCK_DATABASE_URL` 指向独占的已迁移 PostgreSQL，再执行该二进制并从标准输入提交一份合成 JSON。命令使用专用表处理平面部门名称、来源修订和回执，业务组织、成员、权限及会话由现有入口管理。实施分工和验收范围见[切片计划](../planning/phase6-d06-mock-directory-batch-plan.md)。
+Phase 6 第 10 项第一切片使用本地命令 `directory-sync-mock`。执行者从仓库根目录运行 `go build -o /path/to/isolated/bin/directory-sync-mock ./cmd/directory-sync-mock`，显式设置 `D06_MOCK_DATABASE_URL` 指向独占的已迁移 PostgreSQL，再执行该二进制并从标准输入提交一份合成 JSON。命令使用专用表处理平面部门名称、来源修订和回执，业务组织、成员、权限及会话由现有入口管理。实施分工和验收范围见[切片计划](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-d06-mock-directory-batch-plan.md)。
 
 ```json
 {
@@ -376,7 +376,7 @@ Phase 6 第 10 项第一切片使用本地命令 `directory-sync-mock`。执行�
 - `users`、`organizations` 与原主任职都有 `mock-directory` 来源标识。仅接受启用的非系统用户，以及同租户、有效且非系统的实体部门。组织有效性复用当前 IAM 口径。目录仅替换受管的普通主任职，保留直接角色、其他任职及历史归属。人工成员入口不能替换或移除受管主任职。本地对原任职附加的组级角色、数据范围、时效、负责人事实或功能角色绑定会阻止调动。目标已有任职、负责人资格或待授功能角色时也会持回执待核查。
 - 现有 IAM 读入口按变更后的任职计算有效可见范围。风险待办统计以当前责任人主部门计入 B，派单历史仍按派单时的部门快照计入 A。
 - `transfer-receipt <scope_ref> <operation_id>` 独立查询已提交回执。回执包含运行 ID、作用域、操作号、提交的来源修订、结果和适用的问题码。同号同输入返回原回执。同号不同内容拒绝。缺少有效目标时以 `target_department_unresolved` 留下 `held` 回执，任职及成功来源修订均保持原值。修正输入由新操作号提交。业务写入、成功来源修订及回执共用一个 IAM 事务。
-- 提交返回 `0` 表示 `applied`，`3` 表示已持久化的 `held`。查询到任一已提交回执返回 `0`。输入、操作号冲突或查不到回执返回 `2`，数据库或输出未确认返回 `1`。迁移 `000098` 回退删除模拟绑定和回执表。需要还原隔离任职事实时恢复调动前的独占库快照。分工和用例见[切片计划](../planning/phase6-d06-mock-primary-transfer-plan.md)。
+- 提交返回 `0` 表示 `applied`，`3` 表示已持久化的 `held`。查询到任一已提交回执返回 `0`。输入、操作号冲突或查不到回执返回 `2`，数据库或输出未确认返回 `1`。迁移 `000098` 回退删除模拟绑定和回执表。需要还原隔离任职事实时恢复调动前的独占库快照。分工和用例见[切片计划](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-d06-mock-primary-transfer-plan.md)。
 
 ### 7.8 模拟直属主管解析
 
@@ -397,7 +397,7 @@ Phase 6 第 10 项第一切片使用本地命令 `directory-sync-mock`。执行�
 - 已登记且有效的主管返回 `resolved`。作用域内尚无主管绑定时返回 `unresolved` / `manager_not_registered`，保留外部引用。已存在但失效或世代、租户不符的绑定返回 `rejected` / `manager_link_invalid`。指向本人返回 `rejected` / `manager_self_reference`。员工自身绑定无效时返回 `rejected` / `employee_unresolved`。
 - 主管晚到后，用新的操作号重提交原引用。相同操作号与内容重放返回当时的结果和运行 ID，操作号相同但内容变更时拒绝。`manager-receipt <scope_ref> <operation_id>` 查询已提交回执。回执只包含合成标识、身份世代、操作号、运行 ID、状态与适用的问题码。
 - 复用 `000098` 的员工绑定及操作回执表。主管回执使用保留的内部 `manager/` 键，调动回执使用既有键。解析只写回执，保留员工绑定的来源修订和全部 IAM 业务事实。结果描述一条直接引用在运行时是否可解析。
-- 解析成功退出 `0`，已持久化的待解析或拒绝结果退出 `3`。查询到回执退出 `0`，输入或操作号冲突、回执不存在退出 `2`，数据库或输出故障退出 `1`。分工和用例见[切片计划](../planning/phase6-d06-mock-manager-plan.md)。
+- 解析成功退出 `0`，已持久化的待解析或拒绝结果退出 `3`。查询到回执退出 `0`，输入或操作号冲突、回执不存在退出 `2`，数据库或输出故障退出 `1`。分工和用例见[切片计划](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-d06-mock-manager-plan.md)。
 
 ### 7.9 显式合成停用与会话撤销
 
@@ -529,7 +529,7 @@ DefectDojo支持在发现页手动推送或按配置推送到Jira，也支持多
 
 ### 9.1 稳定事件封套与权威归属
 
-事件目标公共封套为 `source,event_id,event_type,schema_version,aggregate_ref,aggregate_revision,occurred_at,actor_ref,operator_ref,correlation_id,causation_id,payload,visibility_ref`。稳定事实身份为`EventRef=(source,event_id)`；source是登记的生产方/来源实例命名空间，接入端从受信通道核绑定，不接受任意body改源。可靠路径投递至少一次，消费者以该pair加自身规则/用途去重；旧进程内Hook仍at-most-once，不因本段变可靠。按aggregate revision防回退，不依赖跨对象全局顺序。payload增加可选字段不迫使旧订阅者升级；新终态/新结论是语义变更，需capability协商或新事件版本，未知enum不能默认成功。通知delivery另含rule_id/version，不能让不同规则同version或不同来源同event_id互相吞消息；见[任务/消息详设](../phase6/task-activelist-message-detail.md)。
+事件目标公共封套为 `source,event_id,event_type,schema_version,aggregate_ref,aggregate_revision,occurred_at,actor_ref,operator_ref,correlation_id,causation_id,payload,visibility_ref`。稳定事实身份为`EventRef=(source,event_id)`；source是登记的生产方/来源实例命名空间，接入端从受信通道核绑定，不接受任意body改源。可靠路径投递至少一次，消费者以该pair加自身规则/用途去重；旧进程内Hook仍at-most-once，不因本段变可靠。按aggregate revision防回退，不依赖跨对象全局顺序。payload增加可选字段不迫使旧订阅者升级；新终态/新结论是语义变更，需capability协商或新事件版本，未知enum不能默认成功。通知delivery另含rule_id/version，不能让不同规则同version或不同来源同event_id互相吞消息；见[任务/消息详设](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/task-activelist-message-detail.md)。
 
 | 事件族 / 公共消费面 | 写主 | 允许用途和限制 |
 |---|---|---|

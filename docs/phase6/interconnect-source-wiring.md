@@ -1,6 +1,6 @@
 # 首批互通：现有入口到共同用例的准确接线
 
-日期：2026-11-15。状态：设计候选，未实现共同内核、mock服务器或新端口。源码基线core `610c1d76`、TR `b0906b83`、AL `15e93682`。本页展开[任务/AL/消息详设](task-activelist-message-detail.md)，复用C03/R01及[共同Schema](../design/capability-interconnect-detail.schema.json)，不复制command/receipt、不引入broker、任意DAG或跨库事务。下方名称均为候选接口/待写测试，不是已注册产品能力。
+日期：2026-11-15。状态：设计候选，未实现共同内核、mock服务器或新端口。源码基线core `610c1d76`、TR `b0906b83`、AL `15e93682`。本页展开[任务/AL/消息详设](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/task-activelist-message-detail.md)，复用C03/R01及[共同Schema](../design/capability-interconnect-detail.schema.json)，不复制command/receipt、不引入broker、任意DAG或跨库事务。下方名称均为候选接口/待写测试，不是已注册产品能力。
 
 ## 1. 一次装配，共用内核
 

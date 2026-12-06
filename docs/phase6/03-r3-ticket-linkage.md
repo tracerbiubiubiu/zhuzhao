@@ -35,7 +35,7 @@
 ### 3.2 编辑时预填 auto_fill（前置四件 = Week 0）
 
 - 发起/编辑工单按已填字段**实时带出、支持人工二次修改**（区别 formula 强制计算：建议预填 vs SSOT 覆盖）；场景：风险事件主机 IP 自动带入工单 IP 字段 → 按 IP 查资产带出责任人同样预填可改（资产 = `DataFetcher` 白名单的首个企业外部源实例）。**通用原则（2026-10-28 所有者确认）：凡自动获取字段一律预填可改**（fetch 取数联动类原生语义；formula 强制计算是另一类、不适用本原则）——含 N:1 合并单的逐项预填；字段名映射（如 CMDB `owner` → 工单 `people`）由字段 fetch 元数据承载（01 号 §3.3③⁺），配置面交互式编辑器随本段评估。
-- **R3 前置待建四件**（Week 0 排位）：prefill 端点 / params 泛化 / external_http 通用适配器 / DataFetcher 超时·限流·审计——全链设计定稿 = [phase5/01 号 §3.3③⁺](../phase5/01-s1-form-designer.md)（params 多参绑定/一查多填/编辑时预填交互/三档错误 UX/链式限深）。
+- **R3 前置待建四件**（Week 0 排位）：prefill 端点 / params 泛化 / external_http 通用适配器 / DataFetcher 超时·限流·审计——全链设计定稿 = [phase5/01 号 §3.3③⁺](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/01-s1-form-designer.md)（params 多参绑定/一查多填/编辑时预填交互/三档错误 UX/链式限深）。
 - 配置面第一档走 schema JSON（API 维护），交互式编辑器随本段评估计入。
 - **前置第五件（2026-10-27 增补）**：转换时字段采集（[06 号](06-ticket-completeness.md) 件 1，~2–3 天）——§2 L3 缺口的解法，**先于本段复核态联调**；「R3 前置四件」命名与 Week 0 账面维持不动，此件随 06 号 B1 波先行（06 号未立项则并入本段量级）。
 
@@ -102,10 +102,10 @@
 |----|------|
 | [Week 0](05-launch-batch.md) | prefill 四件（R3 前置）；BK-21（风险单接 L2） |
 | [phase6/00 号](00-flow-engine-v2.md) | B-20/B-21 尾款随 B0-1 圈范围；自动路由=风险整改单流程能力强化；**condition 词表 `field:<user 字段>` 取人形态（复核权限绑 risk_owner，B0-4 契约随批）** |
-| [phase5/01 号](../phase5/01-s1-form-designer.md) | auto_fill 全链设计（§3.3③⁺）/ field_meta 承载 |
-| [phase5 S6](../phase5/06-s6-message-notification.md) | 共享事件面（3.4）/ 通知（3.6） |
-| [phase5 README §6](../phase5/README.md) | `AssetResolver`（D29 降级）/ `TodoEventPusher`（待办外推，随 UAA 批） |
-| [债台账 B 组](../phase5/s6-s5-debt-ledger.md) | B-20 同族合并设计；A-6 已随走查批销账 |
+| [phase5/01 号](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/01-s1-form-designer.md) | auto_fill 全链设计（§3.3③⁺）/ field_meta 承载 |
+| [phase5 S6](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/06-s6-message-notification.md) | 共享事件面（3.4）/ 通知（3.6） |
+| [phase5 README §6](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/README.md) | `AssetResolver`（D29 降级）/ `TodoEventPusher`（待办外推，随 UAA 批） |
+| [债台账 B 组](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) | B-20 同族合并设计；A-6 已随走查批销账 |
 | [phase6/06 号](06-ticket-completeness.md) | 件 1 转换时字段采集（前置第五件，§3.2）/ 件 5 user 字段类型（责任人预填落点）/ 件 10 webhook adapter（状态回写出站候选）/ 件 2 只读图（owner 跟踪整改单） |
 
 ## 7. 验收口径（能力语言）

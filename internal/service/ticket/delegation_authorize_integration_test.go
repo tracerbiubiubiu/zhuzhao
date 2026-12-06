@@ -3,7 +3,7 @@
 package ticket
 
 // 2c Step 9（M2c-2）集成测试：工单 Authorize 升级 D7–D9 + 委托不越容器边界。
-// SSOT: docs/phase2/04-org-delegation.md §4.2/§7。
+// 组织委托与工单可见范围见 docs/architecture/security-architecture.md。
 
 import (
 	"context"

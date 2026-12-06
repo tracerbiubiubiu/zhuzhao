@@ -3,7 +3,7 @@
 package ticket
 
 // IW3/BK-18 集成测试：类型/字段/模板管理闭环 + 创建时 schema 校验（G2）。
-// SSOT: docs/phase2/00 §9 BK-18、docs/phase3/12-frontend §2。
+// 类型配置与工单规则见 docs/modules/ticket.md。
 
 import (
 	"context"

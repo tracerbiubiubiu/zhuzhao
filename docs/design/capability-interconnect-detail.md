@@ -2,7 +2,7 @@
 
 > 日期：2026-11-13。承接[共同调用合同](capability-invocation-contract.md)、[当前模块边界](current-module-boundaries.md)与[逐操作库存](capability-operation-catalog.md)。本页冻结可实现、可估价的首批合同和反例；**没有实现共同runtime、AL效果收据/变更源或三链联调**。未来工作不是一次性总线改造：现有领域实现继续承担业务，HTTP、内部、任务、扩展及选定MCP只是调用入口。总排期与状态仍由[规划总账](../planning/planning-backlog.md)拥有。
 
-> **2026-11-14模块细化**：[任务/AL/消息详设](../phase6/task-activelist-message-detail.md)规定首版本地只开放一个监控类型的insert/update、单源push→持久inbox/ACK和独立只读AL后继，不把本页更宽的多消费者feed/Import/删除恢复源前置。已有`activelist.document.get@1`补入本页Schema：独立于工单、只读观察结果与写效果分支分开；这是原AD实际只读后继的必要合同补全，不增加通用query/list能力或产品实现声明。
+> **2026-11-14模块细化**：[任务/AL/消息详设](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/task-activelist-message-detail.md)规定首版本地只开放一个监控类型的insert/update、单源push→持久inbox/ACK和独立只读AL后继，不把本页更宽的多消费者feed/Import/删除恢复源前置。已有`activelist.document.get@1`补入本页Schema：独立于工单、只读观察结果与写效果分支分开；这是原AD实际只读后继的必要合同补全，不增加通用query/list能力或产品实现声明。
 
 ## 1. 本期明确什么，哪些能力仍按窗口进入
 
@@ -99,7 +99,7 @@ noop保存成功receipt，但不增加文档revision/变更cursor、不触发业
 
 ### 5.1.1 首版push的封闭传输与有限验证
 
-首版只实现[任务/AL§5.1](../phase6/task-activelist-message-detail.md#51-首版源写与push协议)的固定签名HTTP push，不以本页较宽分页feed作为前置。`PushDeliveryV1`和`PushAckV1`分别对应同一[候选Schema](capability-interconnect-detail.schema.json)的`pushDeliveryV1`和`pushAckV1`，根`oneOf`识别两者；不加任意回调URL或客户端授权字段。delivery只收schema_version、delivery_id、consumer_id及SourceFact；event复用原`event`形状并进一步限定created/updated，不放开deleted/restored/import。ACK只收schema_version、delivery_id、source、event_id、payload_sha256、stage_commit_ref和固定`durably_staged`，无“任务成功”字段；未知字段、缺提交引用、错误状态/版本/标识/hash均拒绝。
+首版只实现[任务/AL§5.1](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/task-activelist-message-detail.md#51-首版源写与push协议)的固定签名HTTP push，不以本页较宽分页feed作为前置。`PushDeliveryV1`和`PushAckV1`分别对应同一[候选Schema](capability-interconnect-detail.schema.json)的`pushDeliveryV1`和`pushAckV1`，根`oneOf`识别两者；不加任意回调URL或客户端授权字段。delivery只收schema_version、delivery_id、consumer_id及SourceFact；event复用原`event`形状并进一步限定created/updated，不放开deleted/restored/import。ACK只收schema_version、delivery_id、source、event_id、payload_sha256、stage_commit_ref和固定`durably_staged`，无“任务成功”字段；未知字段、缺提交引用、错误状态/版本/标识/hash均拒绝。
 
 `payload_sha256`固定为**整个SourceFact对象**按本页§2既有规范JSON规则编码后的UTF-8 SHA256：键排序、紧凑分隔、安全整数、不做Unicode归一化；包含source/id及事件metadata/data，不含delivery_id/consumer_id包装或签名头。源与core各自重算，不以请求自报hash证明一致；Node/Python参考向量另核Unicode/换行载荷及安全整数值编码：合法JSON 1.0/-0.0统一编码为1/0，bool保留true/false，非整数和超安全范围数拒绝。相同source/id/hash只回原持久`stage_commit_ref`，ACK仍回显本次delivery_id；同号异hash409隔离、无新inbox/后继身份。AL只在受信peer的ACK与本次delivery/source/event/hash及当前fence匹配时确认outbox，不把任意2xx或旧租约的迟到ACK当完成。
 

@@ -1,6 +1,6 @@
 # 请求中间件：一次请求会经过什么
 
-> 当前实现说明，2026-11-08 校准。装配权威是 `internal/router/router.go` 的 `New`；历史设计见 [Phase 1 中间件](../phase1/09-middleware.md)。本页解释请求边界，不提供第二套可复制的认证实现。
+> 当前实现说明，2026-11-08 校准。装配权威是 `internal/router/router.go` 的 `New`；历史设计见 [Phase 1 中间件](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/09-middleware.md)。本页解释请求边界，不提供第二套可复制的认证实现。
 
 ## 1. 全局链与路由组
 

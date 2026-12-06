@@ -6,7 +6,7 @@
 
 > 内部 IT/运维工单系统，作为框架的第一个业务模块，验证三层鉴权体系的资源级权限能力。
 >
-> **现况校准（2026-12-05，Phase 6 同步）**：本文已同步 Phase 6 第 17/18 项已合入主线（Core `4dd32616` / UI `85167fc0`）的配置晋级与管理态隔离读取能力；既有 Phase 5 基线段落保留对应历史证据锚点。§5/§8 明确标出的引擎 Port 与多级审批仍属历史设计，未据此宣称实现。阶段/债务 SSOT 分别为 [11 号](../review/11-project-control.md)、[Phase 5 台账](../phase5/s6-s5-debt-ledger.md)、[Phase 6 边界](../phase6/README.md)。
+> **现况校准（2026-12-05，Phase 6 同步）**：本文已同步 Phase 6 第 17/18 项已合入主线（Core `4dd32616` / UI `85167fc0`）的配置晋级与管理态隔离读取能力；既有 Phase 5 基线段落保留对应历史证据锚点。§5/§8 明确标出的引擎 Port 与多级审批仍属历史设计，未据此宣称实现。阶段/债务 SSOT 分别为 [11 号](../review/11-project-control.md)、[Phase 5 台账](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md)、[Phase 6 边界](../phase6/README.md)。
 >
 > 创建日期：2026-08-12
 
@@ -15,7 +15,7 @@
 
 ## 阅读入口与适用范围
 
-先读§2的L1/L2/L3与scope边界，再看§3.4当前能力、§4实际入口和§6事件可靠性；§3早期DDL、§5/§8引擎原型均已标为历史，不是现行迁移或可调用接口。近期L-5校准的固定源码链接保留原证据基线；新HEAD/运行环境须再看[项目控制台](../review/11-project-control.md)及[最新followup](../review/reports/zhuzhao-report-followup-2026-11-08.md)。
+先读§2的L1/L2/L3与scope边界，再看§3.4当前能力、§4实际入口和§6事件可靠性；§3早期DDL、§5/§8引擎原型均已标为历史，不是现行迁移或可调用接口。近期L-5校准的固定源码链接保留原证据基线；新HEAD/运行环境须再看[项目控制台](../review/11-project-control.md)及[最新followup](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/zhuzhao-report-followup-2026-11-08.md)。
 
 当前新增校准仅涉及状态图示与outbox计划：单status邻接表支持多出边和回路，不支持多token并行/人工审批任务行；outbox当前未实现，但已是Phase9引擎的核心前置，不再只记无归属触发项。
 
@@ -148,9 +148,9 @@ func (r *TicketRepo) List(ctx context.Context, filter TicketFilter) ([]Ticket, i
 | **L3 写** | **update 默认仅创建人**；close 为处理人/创建人；**工单所属虚拟组** admin/owner（2c）可管本组 |
 | **强隔离** | 实体设 `project_isolated` → L2 回退为仅直接 org + `ticket_scope`（旧行为） |
 
-实现 SSOT：[phase2/09-ticket.md §5.2](../phase2/09-ticket.md#52-phase-2b--scope-升级--部门内读写分离策略-b默认)、[03-org-enhance](../phase2/03-org-enhance.md#权限)。
+实现 SSOT：[phase2/09-ticket.md §5.2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/09-ticket.md#52-phase-2b--scope-升级--部门内读写分离策略-b默认)、[03-org-enhance](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/03-org-enhance.md#权限)。
 
-HTTP 更新和状态转换在事务内重新读取当前账号、有效角色、路由策略及资源级权限。工单命令共享授权锁，执行该锁的 IAM 写方持排他锁；授权先后以同一数据库的提交顺序裁定。业务事实与持久事件同事务，外部事件及后置动作在事务结束后执行。其它工单命令及后台动作按 [C04 工作包](../planning/audit-repair-followup-2026-11-20.md) 分批处理。
+HTTP 更新和状态转换在事务内重新读取当前账号、有效角色、路由策略及资源级权限。工单命令共享授权锁，执行该锁的 IAM 写方持排他锁；授权先后以同一数据库的提交顺序裁定。业务事实与持久事件同事务，外部事件及后置动作在事务结束后执行。其它工单命令及后台动作按 [C04 工作包](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/audit-repair-followup-2026-11-20.md) 分批处理。
 
 ---
 
@@ -260,7 +260,7 @@ CREATE INDEX idx_events_ticket ON ticket_events (ticket_id, created_at);
 
 更新和公开评论的通知载荷取本次事务确认的工单快照。更新响应在同一连接内按快照的用户 ID 回填展示姓名。建单规则首派只处理仍为 open 且未分配的工单，已经完成的人工作业按当前结果保留。
 
-> **阶段归属（2026-08-25 锁定）**：工单模板、工单关联**无事件依赖、纯 DB**，已从 Phase 3 前移至 **Phase 2a**（迁移 `000015` / `000016`）。SSOT DDL 见 [phase2/09-ticket §2](../phase2/09-ticket.md#工单模板2a-前移迁移-000015)；此处为模块完整形态补录，两者必须一致。
+> **阶段归属（2026-08-25 锁定）**：工单模板、工单关联**无事件依赖、纯 DB**，已从 Phase 3 前移至 **Phase 2a**（迁移 `000015` / `000016`）。SSOT DDL 见 [phase2/09-ticket §2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/09-ticket.md#工单模板2a-前移迁移-000015)；此处为模块完整形态补录，两者必须一致。
 >
 > **SLA 单位口径**：`ticket_types.default_sla_hours` 以**小时**计（类型级默认）；`ticket_templates.default_sla_minutes` 以**分钟**计（模板级预填）。两者在Phase2a仅存储；当前SLA0.5使用状态元数据`transition_meta[state].sla_due_hours`，不能把旧类型/模板默认值视为已接入完整SLA策略，完整响应/解决/工作日历仍是后续能力。
 
@@ -393,7 +393,7 @@ var ticketTransitions = map[string][]string{
 
 ### 4.3 ResourceRegistry 注册
 
-> **实现 SSOT**：[phase2/02-authz-resource.md §TicketResource](../phase2/02-authz-resource.md) + [phase2/09-ticket.md §5](../phase2/09-ticket.md)。`modules/ticket.md` 不再内联注册代码，以免与 SSOT 接口漂移。
+> **实现 SSOT**：[phase2/02-authz-resource.md §TicketResource](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/02-authz-resource.md) + [phase2/09-ticket.md §5](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/09-ticket.md)。`modules/ticket.md` 不再内联注册代码，以免与 SSOT 接口漂移。
 
 工单模块在 Phase 2a 通过实现 `Resource` 接口（`Authorize` / `GetFilter`）自注册到 `ResourceRegistry`，见上述 SSOT。
 
@@ -412,7 +412,7 @@ var ticketTransitions = map[string][]string{
 
 授权拒绝在查询候选前返回；不可见票404、可见但无动作403、合法无匹配200空数组、依赖失败5xx不得混同。当前动作权限不授予后续写成功保证，写请求仍执行自己的原资格及对象状态校验。前端用途/票/组织/类型变化、失活、卸载、关闭下拉均使旧搜索世代失效，迟到结果、错误及 finally 不能覆盖新查询；管理用途保持原 `/users` 授权，业务拒绝不得回退管理API。
 
-本节F3/CF-15本地实现已通过定向真PG/HTTP、UI错序测试及组合栈完整验收，见[正式修复报告](../review/reports/audit-baseline-repair-2026-11-17.md)；三功能修复已通过PR合入main，main承接见[三仓合入记录](../review/reports/audit-baseline-main-merge-2026-11-17.md)，未部署，不扩大为完整Phase6交付。
+本节F3/CF-15本地实现已通过定向真PG/HTTP、UI错序测试及组合栈完整验收，见[正式修复报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-repair-2026-11-17.md)；三功能修复已通过PR合入main，main承接见[三仓合入记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-main-merge-2026-11-17.md)，未部署，不扩大为完整Phase6交付。
 
 ## 5. 工单类型抽象与 Hook 机制
 
@@ -643,10 +643,10 @@ type StateController interface {
 | 2026-08-25暂停/2026-09-02封版 | 当时工单深化暂缓，旧SLA/审批/Asynq方案留设计 | 历史决策，不能继续描述为当前Phase3整体暂停 |
 | Phase3/4底座与生态 | 生产横切能力按实际切片推进；taskrunner/AL网关与前端控制台形成 | 不把历史Phase3愿望清单全部视为实现；当前组件边界见architecture.md |
 | 2026-10-09翻案→Phase5 | 自研工单主线恢复；S1字段/表单、S2状态图、S3a转换/分派/动作、S5富媒体、S6消息、S10协作/超时等落码 | 审批S3b、完整SLA、通用报表/结果映射等不因此完成；S7/S8等按阶段稿的概要/触发边界判断 |
-| 原Phase5审计修复（历史） | 当时在phase5分支收口，保留该时点含义 | 当前修复和main承接见[三仓合入记录](../review/reports/audit-baseline-main-merge-2026-11-17.md)及11号现势段；不将main合入等同生产部署 |
+| 原Phase5审计修复（历史） | 当时在phase5分支收口，保留该时点含义 | 当前修复和main承接见[三仓合入记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-main-merge-2026-11-17.md)及11号现势段；不将main合入等同生产部署 |
 | Phase6+ | 风险R1–R4、工单完善06号、挂账索引07号；更远阶段为路线规划 | **先Phase5收口→经授权合main→从main切Phase6**；不把已批准规划当作当前API/表/任务 |
 
-历史设计入口：[Phase2工单](../phase2/09-ticket.md)、[Phase3业务深化旧设计](../phase3/10-ticket-business.md)；现行实现/规划分别对齐[Phase5](../phase5/README.md)、[挂账台账](../phase5/s6-s5-debt-ledger.md)、[Phase6 README §5边界与07号索引](../phase6/README.md)。
+历史设计入口：[Phase2工单](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/09-ticket.md)、[Phase3业务深化旧设计](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/10-ticket-business.md)；现行实现/规划分别对齐[Phase5](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/README.md)、[挂账台账](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md)、[Phase6 README §5边界与07号索引](../phase6/README.md)。
 
 ## 8. 关键设计决策
 
@@ -690,7 +690,7 @@ easy-workflow（MIT 许可）作为自写 `BranchedStateEngine` 的设计参考�
 
 > **Phase2a已落地的借鉴**：`ticket_types.transitions` JSONB。`TicketHooks`、workflow运行/历史双表没有落地；ticket_events审计表不能冒充workflow历史表。当前领域事件另见§6。
 >
-> **历史审批蓝图（未实现，后续S3b另评估）**：混合网关三字段模型、会签+BatchCode、自由驳回（BFS替代CTE）、TaskAction自描述。见 [phase3/10-ticket-business.md §4](../phase3/10-ticket-business.md#4-多级审批流branchedstateengine)。
+> **历史审批蓝图（未实现，后续S3b另评估）**：混合网关三字段模型、会签+BatchCode、自由驳回（BFS替代CTE）、TaskAction自描述。见 [phase3/10-ticket-business.md §4](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/10-ticket-business.md#4-多级审批流branchedstateengine)。
 
 ### 8.3 从 ECMDB 借鉴什么
 
@@ -706,7 +706,7 @@ easy-workflow（MIT 许可）作为自写 `BranchedStateEngine` 的设计参考�
 
 历史稿称“线性”不精确：Phase2a也是单status状态图，默认配置含分支和回路，一个邻接map能表达；它缺的是并行token/会签任务行，不是任何分支都不支持。引入 Temporal 等工作流引擎属于过度设计。
 
-**2026-08历史升级路径（当前未实施）**（[phase3/10-ticket-business.md](../phase3/10-ticket-business.md)）：当时拟在变更类工单出现多级审批/会签场景时首选自研`BranchedStateEngine`，注册到`TicketEngine` Port。两个类型都尚未实现；后续S3b须重新核场景与实施边界，不能把该设想当Phase5现况。
+**2026-08历史升级路径（当前未实施）**（[phase3/10-ticket-business.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/10-ticket-business.md)）：当时拟在变更类工单出现多级审批/会签场景时首选自研`BranchedStateEngine`，注册到`TicketEngine` Port。两个类型都尚未实现；后续S3b须重新核场景与实施边界，不能把该设想当Phase5现况。
 
 评估过的外部方案：
 - Temporal（工业级，需独立 server）——过重，Phase 3 不引
@@ -740,7 +740,7 @@ easy-workflow（MIT 许可）作为自写 `BranchedStateEngine` 的设计参考�
 | 产出审批条件（ApprovalRequirement） | ✅ 用 | 只作**建议**，传给我们，L2/L3 裁决 |
 | **claim/complete 任务** | ❌ **禁用** | 必须改走我们的 `POST /api/v1/tickets/<动作>（ID放body）` 走三层鉴权 |
 | **用户体系** | ❌ **禁用** | 引擎不能持有用户身份，所有 actor 都是我们映射过去的本地 user_id |
-| **权限判断** | ❌ **禁用** | 引擎不知道 `org_path`/`ticket_visibility`/`ReadAnchorPaths`，这些概念见 [09-ticket §5.2](../phase2/09-ticket.md#52-phase-2b--scope-升级--部门内读写分离策略-b默认) |
+| **权限判断** | ❌ **禁用** | 引擎不知道 `org_path`/`ticket_visibility`/`ReadAnchorPaths`，这些概念见 [09-ticket §5.2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/09-ticket.md#52-phase-2b--scope-升级--部门内读写分离策略-b默认) |
 
 **集成边界**：引擎只是"状态机 + 审批条件建议器"。所有"用户能不能 claim/complete"的判断，必须在 `TicketService` 走 L1/L2/L3（见 §2.2）。引擎产出的 `Task` 只带 `ApprovalRequirement`（审批任职条件，如 `approver_role`/`org_scope`），**不产出具体用户 ID**；具体"当前用户能否认领"由 `ApprovalTaskLayer` 调 `StateController`（内部走 L2/L3 属主规则）做最终裁决（见 §5.6）。
 

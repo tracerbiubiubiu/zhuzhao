@@ -1,8 +1,10 @@
 # Phase6 — 风险闭环、可信底座与全站体验
 
-> **近期计划（2026-11-22）**。人工漏洞整改（B2）第 1–3 项和第 4–5 项已分别通过隔离联合验收，并已合入主线。[开工计划](../planning/phase6-b2-kickoff-plan.md#风险登记到全链验收)接续第 6–9 项，验登记、按漏洞和具名责任人派单、逐台复测和局部返工。[两张验收卡](../planning/phase6-b2-acceptance-cards.md)用于对应的隔离验收。真实业务试用在最终入网后另批。 [编号索引](../planning/README.md#常见编号怎么读)
+本页保留阶段设计及其原排期。查基线的已实现能力、冻结组合与待验边界，见[现势控制台](../review/11-project-control.md)与[系统架构](../architecture/system-overview.md)。
 
-> **查具体设计（2026-11-14）**。[模块覆盖与变化](module-detail-index.md)按五个模块列出有哪些请求和返回字段、如何保存数据、谁能操作、失败怎样恢复、用什么页面和测试验证。范围含 44 个 P6 工作包（两项维护已交）、LS01–LS04 及为本地首版提前安排的工作。真实服务对应的字段、数据库升级步骤、接口文档及实测结果仍须在实施时逐项确认。 [开工交接说明](module-design-handoff.md)
+> **近期计划（2026-11-22）**。人工漏洞整改（B2）第 1–3 项和第 4–5 项已分别通过隔离联合验收，并已合入主线。[开工计划](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-b2-kickoff-plan.md#风险登记到全链验收)接续第 6–9 项，验登记、按漏洞和具名责任人派单、逐台复测和局部返工。[两张验收卡](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-b2-acceptance-cards.md)用于对应的隔离验收。真实业务试用在最终入网后另批。 [编号索引](../planning/README.md#常见编号怎么读)
+
+> **查具体设计（2026-11-14）**。[模块覆盖与变化](module-detail-index.md)按五个模块列出有哪些请求和返回字段、如何保存数据、谁能操作、失败怎样恢复、用什么页面和测试验证。范围含 44 个 P6 工作包（两项维护已交）、LS01–LS04 及为本地首版提前安排的工作。真实服务对应的字段、数据库升级步骤、接口文档及实测结果仍须在实施时逐项确认。 [开工交接说明](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/module-design-handoff.md)
 
 > **首个正式版本**。在外部完成 Phase 6 本次已确认的业务功能和原前端需求，使用 mock 验收本期公司内网依赖并演练离线交付。获准进入目标内网后做 B0 预演，再按批准范围验证真实服务和开展业务试用，通过适用门禁后以本地账号密码正式首发（B4）。 [剩余开发顺序与验收](../planning/intranet-uaa-release-schedule.md#剩余开发顺序与验收) · [原工单 26 件](06-ticket-completeness.md#26件当前对账2026-11-14) · [前端逐页验收](frontend-page-family-detail.md) · [首版能做什么](first-usable-release-plan.md)
 
@@ -10,10 +12,10 @@
 
 **跨服务调用（2026-11-13）**。CE01 可先整理接口，授权实现放在 P6.1。P6.1 的 CE02-S 复用 C03、C04、R01 和 X01-C，先交能供本批能力复用的同步调用入口。P6.3 的 CE02-D 只做本批所需的操作与处理阶段关联，并约定回执的含义。同批的 D12 让办理人从工单发起任务并看到结果，服务只写回获准的结果字段。D12 无需等待完整 I01。G06、U02 和 U07 各自完善规范、组件和验证。已有调用按 S/D/L 分批迁移，尚未开工。新增工作已在估算中扣除重叠部分。 [共同合同](../design/capability-invocation-contract.md) · [新增范围](../planning/capability-interconnect-supplement.md) · [估算明细](../planning/planning-scope-estimates.json)
 
-[实施交接](implementation-handoff.md)保留首批如何拆 PR 和适用检查的参考。[系统讲解计划](../planning/system-understanding-and-delivery-plan.md)安排在交付小批补充操作示例和时间线。当前实施和验收状态以本页页首所引计划与记录为准。 [11 月 17 日合入记录](../review/reports/audit-baseline-main-merge-2026-11-17.md)
+[实施交接](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/implementation-handoff.md)保留首批如何拆 PR 和适用检查的参考。[系统讲解计划](../planning/system-understanding-and-delivery-plan.md)安排在交付小批补充操作示例和时间线。当前实施和验收状态以本页页首所引计划与记录为准。 [11 月 17 日合入记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-main-merge-2026-11-17.md)
 > 2026-11-11 规划基线。Phase 5 已整合五仓主线，原整包前置、波次和 13–16 周估算由[总账](../planning/planning-backlog.md)替代。平台边界与产品前提见[演进设计](../design/platform-evolution.md)。
 
-2026-11-20 的[设计审计](../review/reports/phase6-detailed-design-audit-2026-11-20.md)列出人工整改前要补的功能。工单按创建时的规则运行，升级前已有的工单也要能安全查看或继续办理。提交整改结果时按项收证据，负责人复测时检查当前权限。[交付顺序](../planning/intranet-uaa-release-schedule.md)区分外部模拟验收、最后进入内网及实际启用。
+2026-11-20 的[设计审计](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-detailed-design-audit-2026-11-20.md)列出人工整改前要补的功能。工单按创建时的规则运行，升级前已有的工单也要能安全查看或继续办理。提交整改结果时按项收证据，负责人复测时检查当前权限。[交付顺序](../planning/intranet-uaa-release-schedule.md)区分外部模拟验收、最后进入内网及实际启用。
 
 ## 1. 阶段目的
 
@@ -64,6 +66,6 @@ A01先查询已有受权工单/情报与后续风险，不执行自由SQL。A02�
 
 私有设备扩展（X03）在外部用合成模块验目录、状态和人工登录入口。首发获选的真实设备来源在获准入网后按实际使用范围验证，其他真实供给随相应后续批次。扩展、内网适配、工具链和 PG/Redis 候选升级见[规划收口](../planning/planning-closeout.md)。
 
-E10在P6.1出口对风险Excel核已确认需求的实际触发/形态，对业务工单导入、跨指纹人工merge核条件候选范围；获准增量P6.E按子估算/子窗口交付。Excel条件未满足不等于取消已确认效果，旧触发不以D08/U03包名代销。最新逐项核对见[需求闭环审计](../review/reports/pre-phase6-requirements-audit-2026-11-11.md)。
+E10在P6.1出口对风险Excel核已确认需求的实际触发/形态，对业务工单导入、跨指纹人工merge核条件候选范围；获准增量P6.E按子估算/子窗口交付。Excel条件未满足不等于取消已确认效果，旧触发不以D08/U03包名代销。最新逐项核对见[需求闭环审计](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/pre-phase6-requirements-audit-2026-11-11.md)。
 
 本阶段仅是[全项目新路线](../roadmap.md)的近期切片。原6–9及更远价值的承接、简化/替代、分期见[连续性审计](../planning/roadmap-capability-continuity.md)；完整删状态迁移CLI由D18/P7承接，不能以D01最小迁移冒称全覆盖。

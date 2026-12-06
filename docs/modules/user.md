@@ -1,8 +1,8 @@
 # 用户模块
 
-> 状态：当前实现说明。模型见 `internal/model/user.go` 的 `User`，用例见 `internal/service/user_service.go` 的 `UserService`。历史实现计划见 [Phase 1 用户稿](../phase1/04-user.md)。
+> 状态：当前实现说明。模型见 `internal/model/user.go` 的 `User`，用例见 `internal/service/user_service.go` 的 `UserService`。历史实现计划见 [Phase 1 用户稿](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/04-user.md)。
 
-> 2026-11-17状态：本批用户目标保护、组织新增授予与同事务fresh子出口已通过完整适用门禁及组合复验，见[正式修复报告](../review/reports/audit-baseline-repair-2026-11-17.md)；完整IAM-C/C05仍后继，未部署。
+> 2026-11-17状态：本批用户目标保护、组织新增授予与同事务fresh子出口已通过完整适用门禁及组合复验，见[正式修复报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-repair-2026-11-17.md)；完整IAM-C/C05仍后继，未部署。
 
 ## 1. 模块定位
 
@@ -16,7 +16,7 @@
 
 `users` 保存账号状态、强制改密标记、资料和版本。密码不序列化到 JSON，ID 为字符串。角色绑定在 `user_roles`，组织绑定在 `user_orgs`；完整列与索引查看实际迁移，不在此维护第二份建表 SQL。
 
-头像当前由对象存储上传/绑定链路提供，并非只有“手填 URL”能力。资料更新不能回写旧读取得到的禁用状态、强制改密状态或头像代际，相关回归记录见 [当前健康状态](../review/11-project-control.md#6-当前健康状态遗留问题追踪)。
+头像当前由对象存储上传/绑定链路提供，并非只有“手填 URL”能力。资料更新不能回写旧读取得到的禁用状态、强制改密状态或头像代际，相关回归记录见 [当前健康状态](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/11-project-control.md#6-当前健康状态遗留问题追踪)。
 
 ## 3. 接口定义
 
@@ -64,6 +64,6 @@ CRUD、状态、管理员重置密码和角色分配由 `UserService.Create / Up
 
 - [组织模块](organization.md)：成员、主组织、虚拟组与委托的写侧边界。
 - [角色模块](role.md)：直接角色、展开角色与 priority。
-- [HR 同步方案](../proposal/hr-directory-sync.md)：未实施同步的设计及待定项。
+- [HR 同步方案](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md)：未实施同步的设计及待定项。
 - 2026-11-17：补CF-06目标拒绝、组织新增授予与同事务fresh子出口；完整IAM-C的revision/receipt及其它资源消费者仍另行验收。
 - 2026-11-08：移除重复且过时的 DDL/接口草图，校准软删唯一性、当前头像能力、密码策略及管理权限说明。

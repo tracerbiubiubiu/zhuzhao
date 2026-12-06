@@ -1,6 +1,6 @@
 # 菜单：界面入口如何连接到 API 权限
 
-> 当前实现说明，2026-11-08 校准。菜单词表与 `menu_apis` 通过迁移维护；生产不开放菜单 CRUD / API 绑定。角色菜单分配仍可运行时进行。历史写接口设计见 [Phase 1 菜单](../phase1/07-menu.md)。
+> 当前实现说明，2026-11-08 校准。菜单词表与 `menu_apis` 通过迁移维护；生产不开放菜单 CRUD / API 绑定。角色菜单分配仍可运行时进行。历史写接口设计见 [Phase 1 菜单](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/07-menu.md)。
 
 ## 1. 三种节点，各有职责
 
@@ -34,7 +34,7 @@ flowchart LR
 
 1. 先确定页面、读接口和操作按钮。
 2. 迁移写入页面/按钮并给 admin、superadmin 绑定；编号先查 [迁移地图](../review/11-project-control.md)。
-3. 页面行只绑定 GET，写端点绑定按钮行。允许表登记既有 ticket_list transition 及[工单配置晋级只读预览](../proposal/config-promotion.md#3-计划与应用)。导入写入口绑定独立显式按钮。
+3. 页面行只绑定 GET，写端点绑定按钮行。允许表登记既有 ticket_list transition 及[工单配置晋级只读预览](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/config-promotion.md#3-计划与应用)。导入写入口绑定独立显式按钮。
 4. 启动守卫 `AuditPageWriteBindings`、目录集成测试及 acceptance Phase 1 D2 共同验证，不能靠文档声明豁免。
 
 inbox 等身份自服务能力走自服务路由与 UI 常量入口，无需硬塞菜单授权。回滚 000075–000077 存在代码/数据库守卫耦合，操作前查 [运行手册](../ops/runbook.md)。

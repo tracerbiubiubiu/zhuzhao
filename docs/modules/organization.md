@@ -1,8 +1,8 @@
 # 组织：目录、角色来源与资源范围
 
-> 当前实现说明，2026-11-17 候选校准。实现为 `internal/service/org_service.go` 的 `OrgService`、`internal/repository/org_repo.go` 的 `OrgRepo` 和 `internal/handler/org_handler.go`，没有迁到同名子目录。历史见 [组织增强](../phase2/03-org-enhance.md) 与 [委托授权](../phase2/04-org-delegation.md)。
+> 当前实现说明，2026-11-17 候选校准。实现为 `internal/service/org_service.go` 的 `OrgService`、`internal/repository/org_repo.go` 的 `OrgRepo` 和 `internal/handler/org_handler.go`，没有迁到同名子目录。历史见 [组织增强](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/03-org-enhance.md) 与 [委托授权](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/04-org-delegation.md)。
 
-> 2026-11-17状态：IAM-B、当前写命令共同屏障与CF-06必要出口已通过完整适用门禁和组合复验，见[正式修复报告](../review/reports/audit-baseline-repair-2026-11-17.md)；完整IAM-C/C05及真实部署仍未交付。
+> 2026-11-17状态：IAM-B、当前写命令共同屏障与CF-06必要出口已通过完整适用门禁和组合复验，见[正式修复报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-repair-2026-11-17.md)；完整IAM-C/C05及真实部署仍未交付。
 
 ## 1. 三个独立问题
 
@@ -67,7 +67,7 @@ flowchart TD
 
 ## 5. 后续边界与排查
 
-完整 HR 同步、HR 撤销自动 Reparent 和目录对账仍属后续方案，见 [HR 提案](../proposal/hr-directory-sync.md) 与 [Phase 6](../phase6/README.md)。字段、mock Job 或虚拟组 CRUD 都不等于完整同步完成。当前 ResourceRegistry 只注册工单，不存在旧设计中的 `OrgResource` 交付。
+完整 HR 同步、HR 撤销自动 Reparent 和目录对账仍属后续方案，见 [HR 提案](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md) 与 [Phase 6](../phase6/README.md)。字段、mock Job 或虚拟组 CRUD 都不等于完整同步完成。当前 ResourceRegistry 只注册工单，不存在旧设计中的 `OrgResource` 交付。
 
 排查“在树上却没有权限”时，依次查有效期、直接成员、角色来源、工单 scope、委托档位，再查 UI 展示；不要靠扩大平台角色掩盖资源规则。
 

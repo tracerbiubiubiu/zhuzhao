@@ -132,7 +132,7 @@ COMMIT;
 | agent_s2（agent 专属） | E800001 | `Agt1#2610x` | agent 会话 UI 走查专属（admin 角色；2026-10-24 S2 画布走查建号——E000002 台账密码已脱靶且属所有者自管，按 §4.2#2 新建 E8 段） | agent 自管；所有者可随时禁用 |
 | agent_eco_chrome（仅独立 test 栈） | E800006 | 同 E800001 的公开测试口令 | 2026-11-06 ECO-B13 真实 Chrome 走查专属 admin；仅 `zhuzhao_test` 主库，未写入 dev/生产 | agent 自管；所有者可随时禁用，不由 E2E global-setup 接管 |
 | agent_eco_e2e_admin（test临时准备号，已回收） | E800007 | 原E800001公开测试值；回收时未改口令 | 2026-11-06原样E2E替换身份准备：因套件固定seed用户名/组织，已禁用软删、角色清空、58个RT清除及纪元推进；不复用，证据属ECO-B08 | 已回收；E000001/E800006未变 |
-| p5_accept_a（验收甲）/ p5_accept_b（验收乙） | E800002 / E800003 | `P5Accept#2611x` | 2026-11-09 phase5 验收专用（[phase5/12 号](../phase5/12-scenarios-and-tests.md) R0-2 建，角色=P5验收成员 id 311、组织=「P5验收组」id 1227）：甲入组（member/assigned）任处理人/角标/消息中心视角，乙不入组任局外人（L2 不可见/抄送可见不可改）视角。E000002 台账密码已脱靶且属所有者自管，故按 §4.2#2 用 E8 段 | 验收期 agent 自管；走查收尾随测试数据一并处置（保留或禁用由所有者拍板） |
+| p5_accept_a（验收甲）/ p5_accept_b（验收乙） | E800002 / E800003 | `P5Accept#2611x` | 2026-11-09 phase5 验收专用（[phase5/12 号](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/12-scenarios-and-tests.md) R0-2 建，角色=P5验收成员 id 311、组织=「P5验收组」id 1227）：甲入组（member/assigned）任处理人/角标/消息中心视角，乙不入组任局外人（L2 不可见/抄送可见不可改）视角。E000002 台账密码已脱靶且属所有者自管，故按 §4.2#2 用 E8 段 | 验收期 agent 自管；走查收尾随测试数据一并处置（保留或禁用由所有者拍板） |
 | e2e_operator / e2e_viewer | E2E9020 / E2E9030 | `E2eOper#2609` / `E2eView#2609` | Playwright E2E 专属（global-setup 幂等建号） | 仅 `zhuzhao-ui/e2e/global-setup.ts` |
 | S1 演练号 | E2E 段随建 | global-setup 派发 | 强制改密流程演练（每轮重置，无常态） | 同上 |
 
@@ -157,7 +157,7 @@ COMMIT;
 
 ## 5. 存量协议兼容层接入（aksk/compat，2026-10-13 建档·10-14 已预接线默认关）
 
-> **性质**：存量协议兼容层接入与验证手册。utils `aksk/compat` 已交付并发布（v0.4.2），zhuzhao 侧已预接线（§5.1，默认关）；本节 = 内网调用场景就位后的密钥配置与上线前比对流程。背景决策：[phase1/02-auth §存量迁移翻案追记](../phase1/02-auth.md)。
+> **性质**：存量协议兼容层接入与验证手册。utils `aksk/compat` 已交付并发布（v0.4.2），zhuzhao 侧已预接线（§5.1，默认关）；本节 = 内网调用场景就位后的密钥配置与上线前比对流程。背景决策：[phase1/02-auth §存量迁移翻案追记](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/02-auth.md)。
 
 ### 5.1 预接线状态（2026-10-14 已完成）与剩余两步
 
@@ -249,7 +249,7 @@ target<=74时输出`requires_code_rollback=true`，仍须遵守本节B案代码�
 3. 在批准维护窗口只重启受影响的同一实例：先停其接纳并等旧PID/容器退出，再启动准确制品，保留原数据库、Redis及归档卷。单实例约束下禁止先起新副本替旧实例排空；启动完整LoadPolicy失败则继续拒启，先排障再重查。正常SIGTERM应排空在途请求；失锁另走立即取消，不以普通排空延长无资格实例的执行。
 4. 退出验证同时检查ready、应保留权限的专属测试账号可调用目标接口、刚撤权的账号得到预期403；本人资料读成功不能代替缓存p消费者验证。核新进程已读取当前DB策略，原撤权与业务提交没有被重放/回滚。失败继续保持维护状态并交接责任人，不删除操作日志消警。
 
-后继自动重试、管理恢复入口和完整revision/receipt仍归对应IAM-C/C05窗口。本批专项证明及实际恢复边界以[pass8补修记录](../review/reports/audit-pass8-followup-2026-11-17.md)为准，不用原单元模拟冒充新的真实进程恢复。
+后继自动重试、管理恢复入口和完整revision/receipt仍归对应IAM-C/C05窗口。本批专项证明及实际恢复边界以[pass8补修记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-pass8-followup-2026-11-17.md)为准，不用原单元模拟冒充新的真实进程恢复。
 
 ### 6.4 审计维护开通与核查
 
@@ -261,7 +261,7 @@ target<=74时输出`requires_code_rollback=true`，仍须遵守本节B案代码�
 4. **固定进程内cron**：沿[二选一切换步骤](cron-migration.md)停旧调度、审核固定启动定义并显式启用。其固定后台主体独立于人工名单，不能接受网页actor或临时参数覆盖；公共registry保持私有回调准入检查。
 5. **撤销与错误恢复**：人工grant/固定绑定从启动配置撤掉并按窗口重启；禁用账号仍由最终执行fresh重验，不用撤页面按钮替代grant撤销。非法维护env阻止服务启动，但应急`reset-password`只加载连接与JWT TTL，不受该无关维护配置阻断；应急CLI仍须满足自身账号/确认与口令要求。
 
-本节是操作步骤，不额外授维护许可；当前版本没有在线维护批准后台。真实外部名单/保留参数仍按Q12绑定。专属环境正反例及浏览器链见[pass8补修记录](../review/reports/audit-pass8-followup-2026-11-17.md)。
+本节是操作步骤，不额外授维护许可；当前版本没有在线维护批准后台。真实外部名单/保留参数仍按Q12绑定。专属环境正反例及浏览器链见[pass8补修记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-pass8-followup-2026-11-17.md)。
 
 ### 6.5 B2 第 6–9 项切换与回退
 
@@ -336,7 +336,7 @@ COMMIT;
 
 **回退前判断。** 在维护窗口停写并核实备份、实际结构及迁移台账的版本和 dirty 状态。只读核对 `risk_associations` 的关联和 `risk_operations` 中 `command='associate'` 的操作记录。任一表已有这类持久事实，就停止常规降级，保留 107 及原关联、确认回执，按批准的前修或备份恢复方案处理。`migrations/000107_risk_associations.down.sql` 在锁定两表后检查这两个条件。两项都为空时，先在隔离副本验证回退和旧数据。[§6.1 的模板预检](#61-模板种子回滚前的只读依赖预检b15-f03)仅判定消息模板引用，关联、回执及整体回退条件须另行核实。
 
-**隔离实测（Core 候选 `a3c98e4`）。** 隔离库保留两侧旧业务，关联表为空，也没有关联回执。该库完成 `106/clean → 107/clean → 106/clean`，选定的旧数据和权限快照与升级前一致。从业务备份恢复的副本含一对合成关联和一笔确认回执，实际执行 `down 1` 被守卫拒绝，退出 1。此时工具台账为 `106/dirty`，实际仍保有 107 结构、两侧业务数据、关联及回执。从同一备份另行恢复到独立库，台账为 `107/clean`。对约束、索引、权限绑定、两侧业务数据、关联及回执逐项归一比对通过。[业务与授权验证范围](../review/11-project-control.md#b1-risk-association-evidence)
+**隔离实测（Core 候选 `a3c98e4`）。** 隔离库保留两侧旧业务，关联表为空，也没有关联回执。该库完成 `106/clean → 107/clean → 106/clean`，选定的旧数据和权限快照与升级前一致。从业务备份恢复的副本含一对合成关联和一笔确认回执，实际执行 `down 1` 被守卫拒绝，退出 1。此时工具台账为 `106/dirty`，实际仍保有 107 结构、两侧业务数据、关联及回执。从同一备份另行恢复到独立库，台账为 `107/clean`。对约束、索引、权限绑定、两侧业务数据、关联及回执逐项归一比对通过。[业务与授权验证范围](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/11-project-control.md#b1-risk-association-evidence)
 
 ### 6.10 工单配置晋级迁移与回退（000108）
 
@@ -353,9 +353,9 @@ COMMIT;
 
 ## 7. 多会话协作与验收环境纪律（2026-10-26 立约）
 
-2026-11-17 pass8补修产品交接（已无运行资源占用）：主仓#15与UI#9已按已验head合main，合并树等于验证候选；本批完整门禁/运行专项及独审见[补修记录](../review/reports/audit-pass8-followup-2026-11-17.md)。owner=`zz-pass8-followup-20261117`的8容器、7卷、3网络和16个临时镜像标签已精确回收，宿主任务进程零残留，受保护容器/卷/网络身份不变；原开发服务及活跃UI目录未切换。状态文档由root唯一集成，最终main CI、工作树/分支及封存逐项收据归材料ID`maintenance/audit-pass8-followup-20261117/`，以准确Git与sealed-index为准，不凭本行清理其它会话资源。
+2026-11-17 pass8补修产品交接（已无运行资源占用）：主仓#15与UI#9已按已验head合main，合并树等于验证候选；本批完整门禁/运行专项及独审见[补修记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-pass8-followup-2026-11-17.md)。owner=`zz-pass8-followup-20261117`的8容器、7卷、3网络和16个临时镜像标签已精确回收，宿主任务进程零残留，受保护容器/卷/网络身份不变；原开发服务及活跃UI目录未切换。状态文档由root唯一集成，最终main CI、工作树/分支及封存逐项收据归材料ID`maintenance/audit-pass8-followup-20261117/`，以准确Git与sealed-index为准，不凭本行清理其它会话资源。
 
-2026-11-14 本日收尾（交接，不代表生产发布）：五仓保留main及codex/capability-interconnect-design候选，以[七条输入对账](../review/reports/daily-closeout-2026-11-14.md)核实际PR/远端和旧分支清理；[模块首包](../phase6/module-design-handoff.md)承接下一阶段。旧工作树重要ignored内容与历史SHA已本地备份，原main及当前候选证据/日常环境保留；合main、业务开发和真实企业激活未自动执行。
+2026-11-14 本日收尾（交接，不代表生产发布）：五仓保留main及codex/capability-interconnect-design候选，以[七条输入对账](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/daily-closeout-2026-11-14.md)核实际PR/远端和旧分支清理；[模块首包](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/module-design-handoff.md)承接下一阶段。旧工作树重要ignored内容与历史SHA已本地备份，原main及当前候选证据/日常环境保留；合main、业务开发和真实企业激活未自动执行。
 
 > 来源=两会并行开发当周的三次互相干扰事故：端口互杀（互相 `make dev` 杀对方服务）/ Redis 于验收中途被重启 / **T7 假红**（一会的 viewer 角色页面绑定实验污染另一会的验收断言）。
 
@@ -369,42 +369,42 @@ COMMIT;
   | 会话主题 | 在途文件 | 未推送笔数 | 落笔时间 |
   |---|---|---|---|
   | Phase 6 剩余计划同步 | 主排期、验收卡、首版及决策议程、原前端与页面清单、导航和项目控制台。分工按文件归还，由主会话统一验证。 | 0 个本批提交。工作树文档改动见实时 Git。 | 2026-11-22 |
-  | Phase 6 D06 模拟目录批次 | [首切片计划](../planning/phase6-d06-mock-directory-batch-plan.md)。主会话负责实现与路径提交，验收用例与复核由不同助手承担。 | 独占候选与结果见本地材料 ID `evidence/phase6-d06-mock-directory-batch-20261126.cJ156kn9/`，版本以 Git 为准。 | 2026-11-26 |
-  | Phase 6 D06 模拟员工主部门调动 | [第二切片计划](../planning/phase6-d06-mock-primary-transfer-plan.md)。主会话负责实现与路径提交，验收用例与交叉复核由不同助手承担。 | 隔离候选以 Git 为准。 | 2026-11-26 |
-  | Phase 6 D06 模拟直属主管解析 | [第三切片计划](../planning/phase6-d06-mock-manager-plan.md)。主会话实施与路径提交，真实命令验收及交叉复核由不同助手执笔。 | 候选与本地门禁结果以 Git 和验收收据为准。 | 2026-11-26 |
-  | Phase 6 第 12–14 项 | [B3 实施与验收计划](../planning/phase6-steps12-14-b3-plan.md)。接续复验使用独立 `codex/phase6-b3-verified` 四仓工作树，主会话统一核对路径和编号。 | [固定候选验收](../review/reports/phase6-b3-steps12-14-validation-2026-11-26.md)，版本以 Git 为准。 | 2026-11-26 |
+  | Phase 6 D06 模拟目录批次 | [首切片计划](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-d06-mock-directory-batch-plan.md)。主会话负责实现与路径提交，验收用例与复核由不同助手承担。 | 独占候选与结果见本地材料 ID `evidence/phase6-d06-mock-directory-batch-20261126.cJ156kn9/`，版本以 Git 为准。 | 2026-11-26 |
+  | Phase 6 D06 模拟员工主部门调动 | [第二切片计划](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-d06-mock-primary-transfer-plan.md)。主会话负责实现与路径提交，验收用例与交叉复核由不同助手承担。 | 隔离候选以 Git 为准。 | 2026-11-26 |
+  | Phase 6 D06 模拟直属主管解析 | [第三切片计划](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-d06-mock-manager-plan.md)。主会话实施与路径提交，真实命令验收及交叉复核由不同助手执笔。 | 候选与本地门禁结果以 Git 和验收收据为准。 | 2026-11-26 |
+  | Phase 6 第 12–14 项 | [B3 实施与验收计划](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-steps12-14-b3-plan.md)。接续复验使用独立 `codex/phase6-b3-verified` 四仓工作树，主会话统一核对路径和编号。 | [固定候选验收](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-b3-steps12-14-validation-2026-11-26.md)，版本以 Git 为准。 | 2026-11-26 |
   | Phase 6 第 11–14 项集成 | 主会话负责四仓主线集成与显式路径提交。独立复核覆盖参考查询准入、任务身份与回执、清单变更、浏览器和组合启动配置。 | 四仓准确提交与检查以 PR、主线 CI 及隔离验收为准。启用范围沿用各项实施计划。 | 2026-11-27 |
-  | Phase 6 第 11–14 项复验修复 | 独立树实施原号对账、排空、发布校验与 B1 错误分类。主会话管理固定候选和独占栈，各改动由另一助手复核。 | [修复计划与验收范围](../planning/phase6-b3-b1-repair-plan.md)。候选供审阅。 | 2026-11-27 |
-  | Phase 6 第 17 项第一批 | 读取统计、办理动作和 UI 在独立树分工。主会话统一固定候选并跑标准门禁，另一助手核对固定差异，独立执行者负责 B2 真进程复验。 | [第一批固定候选验收](../review/reports/phase6-step17-batch1-validation-2026-11-28.md)。交付范围为本地候选。 | 2026-11-28 |
-  | Phase 6 第 15 项消息 | [实施与验收计划](../planning/phase6-step15-notifications-plan.md)。主会话负责 Core 与 UI 集成，源事务、签名 HTTP、故障回执和浏览器由不同助手验收或复核。 | [隔离验收记录](../review/reports/phase6-step15-notifications-2026-11-27.md)，本地候选通过门禁及 B2 专用浏览器 8 条，C04 补跑通过。 | 2026-11-27 |
-  | Phase 6 第 16 项模拟风险来源及处置 | 独立分支 `codex/phase6-step16`。主会话持有集成，持久批接入、同单补核、误报和隔离验证各有具名分工。 | [首批验收](../review/reports/phase6-step16-scan-intake-2026-11-27.md) · [续批验收](../review/reports/phase6-step16-completion-2026-11-27.md)。 | 2026-11-27 |
-  | Phase 6 第 10 项 | [实施与验收计划](../planning/phase6-step10-delivery-plan.md)。主会话负责集成与路径提交，目录、改权审计、入口和浏览器证据分人复验。 | 固定候选、隔离证据和远端门禁以 Git 与验收收据为准。 | 2026-11-26 |
-  | Phase 6 第 11 项 | [合成参考应用实施与验收](../planning/phase6-step11-reference-app-plan.md)。分支 `codex/phase6-step11-b1`，本批独占运行资源，主会话负责集成。 | 仅本地候选。跨会话合流时核对共享状态文档。 | 2026-11-26 |
+  | Phase 6 第 11–14 项复验修复 | 独立树实施原号对账、排空、发布校验与 B1 错误分类。主会话管理固定候选和独占栈，各改动由另一助手复核。 | [修复计划与验收范围](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-b3-b1-repair-plan.md)。候选供审阅。 | 2026-11-27 |
+  | Phase 6 第 17 项第一批 | 读取统计、办理动作和 UI 在独立树分工。主会话统一固定候选并跑标准门禁，另一助手核对固定差异，独立执行者负责 B2 真进程复验。 | [第一批固定候选验收](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-step17-batch1-validation-2026-11-28.md)。交付范围为本地候选。 | 2026-11-28 |
+  | Phase 6 第 15 项消息 | [实施与验收计划](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-step15-notifications-plan.md)。主会话负责 Core 与 UI 集成，源事务、签名 HTTP、故障回执和浏览器由不同助手验收或复核。 | [隔离验收记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-step15-notifications-2026-11-27.md)，本地候选通过门禁及 B2 专用浏览器 8 条，C04 补跑通过。 | 2026-11-27 |
+  | Phase 6 第 16 项模拟风险来源及处置 | 独立分支 `codex/phase6-step16`。主会话持有集成，持久批接入、同单补核、误报和隔离验证各有具名分工。 | [首批验收](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-step16-scan-intake-2026-11-27.md) · [续批验收](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-step16-completion-2026-11-27.md)。 | 2026-11-27 |
+  | Phase 6 第 10 项 | [实施与验收计划](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-step10-delivery-plan.md)。主会话负责集成与路径提交，目录、改权审计、入口和浏览器证据分人复验。 | 固定候选、隔离证据和远端门禁以 Git 与验收收据为准。 | 2026-11-26 |
+  | Phase 6 第 11 项 | [合成参考应用实施与验收](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-step11-reference-app-plan.md)。分支 `codex/phase6-step11-b1`，本批独占运行资源，主会话负责集成。 | 仅本地候选。跨会话合流时核对共享状态文档。 | 2026-11-26 |
   | 公司仅 SSO、本地授权规划同步 | 主会话整合[接入计划](../planning/uaa-sso-local-authorization-plan.md)、阶段交接与机器排程；具名助手分工评审和独立树编辑。 | 文档候选由主会话交付；版本状态以 Git 为准。 | 2026-11-26 |
-  | B2 第 6–9 项隔离实施 | 主会话独占集成、共享装配和状态文档。风险、工单、提醒、逐项复测、前端和验收夹具各有专用工作树。独立验证与集成复核使用不同具名助手。 | 交付工作树 0 笔提交。已实测原号回执及提醒入箱重启读回，适用范围见[隔离验证记录](../review/reports/phase6-b2-stage9-validation-2026-11-23.md)。 | 2026-11-23 |
+  | B2 第 6–9 项隔离实施 | 主会话独占集成、共享装配和状态文档。风险、工单、提醒、逐项复测、前端和验收夹具各有专用工作树。独立验证与集成复核使用不同具名助手。 | 交付工作树 0 笔提交。已实测原号回执及提醒入箱重启读回，适用范围见[隔离验证记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-b2-stage9-validation-2026-11-23.md)。 | 2026-11-23 |
   | B2 第 1–9 项 P1 补修 | 各修复使用独立任务工作树。主会话持有本地 Core/UI 候选、共享接线和独占复验栈。第 10 项及后续暂停。 | 本地候选与精确验收证据按本轮收据核对。 | 2026-11-23 |
   | B2 历史附件引用保护 | 助手隔离分支 `fix/storage-delete-remediation-evidence` 的 `ac74092`，差异已纳入主候选并复验。 | 1 笔本地分支提交。推送由本地钩子拦截，交付候选继续由主会话持有。 | 2026-11-23 |
-  | B2 九项独立测试实施 | 第 1–3 项已合入。第 4–5 项由主会话单独集成，测试使用独占 `zz-g04-it1`。合成测试栈已应用迁移 `000088`，后端和浏览器须成对更新。 | 候选与验证范围见[第 4–5 项隔离验证](../review/reports/phase6-b2-stage5-acceptance-2026-11-22.md)。真实试用单独报批。 | 2026-11-22 |
+  | B2 九项独立测试实施 | 第 1–3 项已合入。第 4–5 项由主会话单独集成，测试使用独占 `zz-g04-it1`。合成测试栈已应用迁移 `000088`，后端和浏览器须成对更新。 | 候选与验证范围见[第 4–5 项隔离验证](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-b2-stage5-acceptance-2026-11-22.md)。真实试用单独报批。 | 2026-11-22 |
   | 开发前文档整理 | `codex/docs-clarity-20261121` 独立候选。具名助手按目录分别编辑，另一位助手复核每组的场景、用语和业务条件。主会话统一核对差异和运行检查。独立测试资源按本批归属登记，检查结束后回收。 | 候选和基线见本地 Git。保留边界见[材料目录](../materials.md#主仓开发前盘点2026-11-21)，编号归属见[规划入口](../planning/README.md#常见编号怎么读)。 | 2026-11-21 |
-  | 全文审计余项 | 主会话独占提交、推送与主线集成。具名实现者按分片工作，验收与复核助手只读。普通档隔离组合使用 `zz-audit-rem1120`。 | [逐项交接](../review/reports/audit-remainder-2026-11-20.md)登记通过范围与后继入口。准确候选和主线按 Git 与材料收据核对。 | 2026-11-20 |
+  | 全文审计余项 | 主会话独占提交、推送与主线集成。具名实现者按分片工作，验收与复核助手只读。普通档隔离组合使用 `zz-audit-rem1120`。 | [逐项交接](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-remainder-2026-11-20.md)登记通过范围与后继入口。准确候选和主线按 Git 与材料收据核对。 | 2026-11-20 |
   | 存量修复三仓main收尾 | root唯一远端、提交与PR合并；独占`codex/audit-baseline-merge-closeout-20261117`仅状态文档候选，原验收报告只加后继链接，产品与旧封存不改 | 三功能PR与功能main适用CI均已成功；后继状态文档按同批Git/收据追溯，专属验证栈已清理；材料ID`maintenance/audit-baseline-main-merge-20261117/`，未部署 | 2026-11-17 |
   | 规划合同与现势引用复核后继 | 独立`codex/planning-contract-alignment` worktree组，基线8c44ef6；canonical main不编辑。root唯一集成/显式路径提交推送，分工只写归属文件并归还；涉及候选Schema/模块说明/派生检查，不开发业务、不改真实内网或共享栈。验证按最终候选分档，若普通档由root另登记独占资源 | 此行不预报提交/远端/CI；实际结果以Git及本批原始收据为准 | 2026-11-16 |
-  | F021首版规划复验修订 | 所有者明确授权本批直接在五仓main；根会话唯一集成/显式路径提交及推送。文件分工编辑均需归还，索引不归子会话；主仓规划/生成器和五仓同源classifier测试，未修业务缺陷/真实接线。独占验收owner=`zz-plan-repair-20261116`，API59886/UI59888；占用及回收以本批ignored原始收据为准，禁止连接共享栈；[交付记录](../review/reports/planning-review-repair-2026-11-16.md)分开设计、运行及C05后继已确认行为 | 默认短分支/PR政策不变，本批例外；准确提交、远端及CI以Git和本候选记录为准 | 2026-11-16 |
+  | F021首版规划复验修订 | 所有者明确授权本批直接在五仓main；根会话唯一集成/显式路径提交及推送。文件分工编辑均需归还，索引不归子会话；主仓规划/生成器和五仓同源classifier测试，未修业务缺陷/真实接线。独占验收owner=`zz-plan-repair-20261116`，API59886/UI59888；占用及回收以本批ignored原始收据为准，禁止连接共享栈；[交付记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/planning-review-repair-2026-11-16.md)分开设计、运行及C05后继已确认行为 | 默认短分支/PR政策不变，本批例外；准确提交、远端及CI以Git和本候选记录为准 | 2026-11-16 |
   | Phase6前五仓重规划 | 五仓独立`codex/pre-phase6-replanning`工作区，仅文档/受控清单；root集成，子审查按仓归属；共享main保持只读。当前无功能实现、远端设置变更或生产发布 | 未推送；提交状态以实时Git为准 | 2026-11-11 |
   | B09来源陈旧下人工协作确认 | 主仓`codex/capability-interconnect-design`窄文档后继；root唯一写入/显式路径提交，子审查只读。F001来源、策略与当前入口已同步，无在途路径/索引占用；专属验收资源已精确回收，29原容器指纹不变 | 只本地提交，不推送/合main；准确提交见Git | 2026-11-13 |
   | F013本地正式先行与质量排期 | 主仓候选同分支；估算/交接子编辑已归还路径，root唯一集成提交/推送，独审只读。无其它会话索引占用；未启动业务实现、部署或改共享资源 | 续用已授权草稿PR；准确提交/远端/CI以Git及收据为准 | 2026-11-14 |
   | F014规划与已验升级合主线 | 子编辑已归还报告路径，root唯一提交/推送及PR集成，独审只读；无其它路径/索引占用。所有者已确认五仓规划与已验证升级一起合main，业务开发/部署/共享栈切换仍不在范围 | 各PR及准确SHA/CI记录实际合入，现有排期仅参考 | 2026-11-14 |
   | Phase6模块详细设计 | 主仓/UI独立`codex/phase6-module-detail`候选；子编辑/独审已归还全部路径，root唯一显式路径提交，无共享索引占用。五模块/44父包及LS01–04见[详设入口](../phase6/module-detail-index.md)；主仓253/81、UI244/42与参考Schema验证通过；本轮9容器精确回收，16共享容器不变 | 仅本地设计提交，未推送/合main/发版；准确SHA按Git，本轮证据在ignored审计区；原main保持干净 | 2026-11-14 |
-  | Phase6遗漏与复杂度复核 | 同一主仓独立候选；三路只读审查及窄Schema编辑已归还路径，root唯一提交。补AL常规读取/空投影、OBS与早期决策门，统一锁序并收窄全站重载/永久ref/重复来源/预算前置；[复核报告](../review/reports/phase6-design-recheck-2026-11-15.md)分清首版与后继。主仓新跑253/81、参考80/23，UI未改未重跑；本轮临时栈精确回收、16共享容器不变 | 仅本地候选，未推送/合main或部署；无其它路径/索引占用，真实参数及原审计政策仍按窗口确认 | 2026-11-15 |
-  | 权限设计到实现专项 | 同一独立主仓设计候选，root唯一文档编辑/显式路径提交；三分工仅在canonical main的ignored冻结源码与自有PG做探针，无tracked产品修改。6组现状问题/条件PAT及计划入口见[报告](../review/reports/authorization-design-implementation-review-2026-11-15.md)；主仓新跑253/81，临时9容器/卷/网络与各探针PG均精确回收，16共享容器指纹不变 | 缺陷仍开放，仅本地文档提交；没有推送/合main/部署或共享授权变更，无其它路径及索引占用 | 2026-11-15 |
-  | 核心交互架构专项 | 同一独立主仓候选，root唯一tracked编辑/显式路径提交，三分工只读与ignored SQLite/HTTP/内存PG夹具探针；调用/队列/审计/扩展结论见[报告](../review/reports/core-interaction-architecture-review-2026-11-15.md)。产品未改，缺陷及旧C03仍开放；基线及精确资源回收按本轮ignored收据 | 仅本地设计提交，未推送/合main/部署；子探针已关闭，无其它路径/索引占用；正式配置/真实契约按启用窗 | 2026-11-15 |
-  | 第二轮权限/关键边界复验 | root唯一tracked文档编辑；独占PG、真实SFC函数/替身API及资源正负对照证据在canonical ignored审计区，未写共享数据；新增3组主要/2窄边界见[报告](../review/reports/permission-boundary-recheck-2026-11-15.md)。固定Asynq源码排除retry错误前提，既有AUTH/C03仍开放；主仓新253/81及资源清理按本轮收据 | 仅本地设计提交，未推送/合main/部署；无他会文件/索引占用，main产品不变；待实施修复及子估不被文档关闭 | 2026-11-15 |
+  | Phase6遗漏与复杂度复核 | 同一主仓独立候选；三路只读审查及窄Schema编辑已归还路径，root唯一提交。补AL常规读取/空投影、OBS与早期决策门，统一锁序并收窄全站重载/永久ref/重复来源/预算前置；[复核报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/phase6-design-recheck-2026-11-15.md)分清首版与后继。主仓新跑253/81、参考80/23，UI未改未重跑；本轮临时栈精确回收、16共享容器不变 | 仅本地候选，未推送/合main或部署；无其它路径/索引占用，真实参数及原审计政策仍按窗口确认 | 2026-11-15 |
+  | 权限设计到实现专项 | 同一独立主仓设计候选，root唯一文档编辑/显式路径提交；三分工仅在canonical main的ignored冻结源码与自有PG做探针，无tracked产品修改。6组现状问题/条件PAT及计划入口见[报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/authorization-design-implementation-review-2026-11-15.md)；主仓新跑253/81，临时9容器/卷/网络与各探针PG均精确回收，16共享容器指纹不变 | 缺陷仍开放，仅本地文档提交；没有推送/合main/部署或共享授权变更，无其它路径及索引占用 | 2026-11-15 |
+  | 核心交互架构专项 | 同一独立主仓候选，root唯一tracked编辑/显式路径提交，三分工只读与ignored SQLite/HTTP/内存PG夹具探针；调用/队列/审计/扩展结论见[报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/core-interaction-architecture-review-2026-11-15.md)。产品未改，缺陷及旧C03仍开放；基线及精确资源回收按本轮ignored收据 | 仅本地设计提交，未推送/合main/部署；子探针已关闭，无其它路径/索引占用；正式配置/真实契约按启用窗 | 2026-11-15 |
+  | 第二轮权限/关键边界复验 | root唯一tracked文档编辑；独占PG、真实SFC函数/替身API及资源正负对照证据在canonical ignored审计区，未写共享数据；新增3组主要/2窄边界见[报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/permission-boundary-recheck-2026-11-15.md)。固定Asynq源码排除retry错误前提，既有AUTH/C03仍开放；主仓新253/81及资源清理按本轮收据 | 仅本地设计提交，未推送/合main/部署；无他会文件/索引占用，main产品不变；待实施修复及子估不被文档关闭 | 2026-11-15 |
   | 层级权限场景与阶段补充 | root唯一tracked编辑/显式路径提交，阶段映射与新文案经只读复核；[HIER-01–12](../design/rbac-inheritance-and-cascade.md#83-首版代表场景测试设计不是已通过清单)归C04/D03/D06及薄UI，HIER-D01待该模块详设确认。同步总账/生成排程，76父包/依赖/工日/相对窗不变；只改文档，复用上一轮同runtime源码253/81证据，未新跑HIER产品用例或重启环境 | 仅本地设计提交，未推送/合main/实施；本轮规划/链接检查在ignored审计区，无其它路径或索引占用，既有缺陷未关闭 | 2026-11-15 |
   | 权限模型与PBAC/ReBAC复评 | root唯一tracked编辑，现状与开源实践两路只读研究；[模型选择](../design/authorization-model-and-engine-choice.md)及SSOT纠正旧绝对论证。当前Casbin/领域策略保留，未引入新引擎或运行产品探针；不占用/重启共享容器 | 仅本地设计提交，未推送/合main；现有缺陷、HIER-D01待决及工期不变，无他会文件/索引占用 | 2026-11-15 |
   | 权限差距补齐计划 | root唯一tracked编辑；两路只读复核。AUTH-GAP-01–07绑定原包、首版WBS与实际启用窗口，S03/S06/S09出口及F016来源同步；不新增父包/价/依赖，开工须扣重拆子估，原缺陷未修；见[模型§8](../design/authorization-model-and-engine-choice.md#8-差距补齐动作与实施计划所有者要求落档) | 仅本地设计提交，未推送/合main/开发；无运行资源或其它索引占用，HIER-D01与原政策仍待对应窗口 | 2026-11-15 |
   | 权限第一包共同收口／F018持续详设 | 独立codex/iam-first-batch-design，仅docs；root唯一tracked写入，只读分工复核。A/B/C、任务、C01/C02/五仓门禁已源映射；新增公共IAM63例后总143形状、C05秘密编码/claims/6–10日毛估，以及工单/风险/扩展profile准确接缝；见[模块入口](../phase6/module-detail-index.md)。待答集中议程；序列化向量、互通/消息/OBS/UI和全版净估继续补 | 仅本地设计提交，未推送/合main/改业务代码/运行产品；主线和共享环境不动，旧缺陷仍开放，无他会文件/索引占用 | 2026-11-15 |
   | F018互通与页面/审计收口 | root编辑MD/状态，两个分工仅分别新建module/message两对参考JSON，均已停止写入；其它分工只读复核。补八个互通切点、八组页面、OBS具体投影/归档及四早门，E03认证增强来源明确保留；20形状及消息hash根独验、UAA57/16重跑，无网络/产品。原子TxPlan/可信origin/路由冻结等独审窄改已纳入；净估和最终全范围核对继续 | 本地设计候选，无push/merge/业务实施或共享运行占用；全部新增场景均待产品TDD，不用参考绿关闭缺陷 | 2026-11-15 |
-  | F018净分配与全范围收口 | root独占编辑/提交；独审确认76父包/44P6＋LS/OBS/具名出口/25远期边界覆盖六交付，E03认证增强加入第3个集中待答。IAM净28–46替换旧S1本地3–5，C共用归S2；AL同规读取净2–3已补，当前95–148有效日。规划生成器仅移除旧数字标签，算法/长期DAG不变。见[收口](../review/reports/module-detail-refinement-closeout-2026-11-15.md) | 候选设计细化结束，业务缺陷/生成产物/真实条件/运行验收仍开放；无业务开发、push/merge/deploy或共享运行资源操作 | 2026-11-15 |
+  | F018净分配与全范围收口 | root独占编辑/提交；独审确认76父包/44P6＋LS/OBS/具名出口/25远期边界覆盖六交付，E03认证增强加入第3个集中待答。IAM净28–46替换旧S1本地3–5，C共用归S2；AL同规读取净2–3已补，当前95–148有效日。规划生成器仅移除旧数字标签，算法/长期DAG不变。见[收口](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/module-detail-refinement-closeout-2026-11-15.md) | 候选设计细化结束，业务缺陷/生成产物/真实条件/运行验收仍开放；无业务开发、push/merge/deploy或共享运行资源操作 | 2026-11-15 |
   | F018完整交付门禁 | 新owner zz-detail-final-20261115 的fresh闭包及ignored同源副本，七门全绿、253/81；自有9容器/6卷/1网络及PID均回收，16共享容器和既有网络/卷指纹不变。主仓原生产/生成文件522项hash不变，测试没有实现新设计；见[门禁收据](../review/reports/module-detail-refinement-gates-2026-11-15.json) | 本地设计交付，无push/merge/部署；新业务及真实公司集成未实施，完整UI E2E未重跑，不借既有产品绿关闭设计/缺陷 | 2026-11-15 |
   | F019三项模块政策确认 | root唯一tracked编辑/显式提交，分工只读复核。将实际问题call索引0/1/2与原答复落入F019：受控人工维护/临时覆盖单独授权、统一新增CC/保留合法旧关系、认证基础先行/增强按需后置。本批政策待答归零，34正式决策/13阅读组保留；实际参数和增强逐项选择仍按窗口。见[议程](../planning/owner-decision-agenda.json) | 仅文档及状态；净估/总账/DAG/生产源码不变，复用上行同业务源码七门253/81证据，本轮只重跑规划/链接/一致性；无产品开发、运行资源或远端操作 | 2026-11-15 |
 
@@ -420,7 +420,7 @@ COMMIT;
 
 2026-11-13改名前文档整理交接（非在途占用）：继续在五仓隔离候选分支按文件归属处理导航、页头效力和三个Go兄弟仓AGENTS，root单一集成/路径提交；源文件与历史证据路径保留。只校准当前总账资源说明，价格/依赖/排程及冻结hash不改；静态核对不替代运行验收。文档交接后释放路径占用，新产品/仓库名称、module/import、运行资源及物理目录迁移另行处理；未推送、合main或启动业务开发。
 
-2026-11-11 前次交接快照（运行终态由下方正式收尾段更新）。11-08 文档与 11-10 代码修复均已有提交，旧「工作树待提交」与「新档待建」在途行撤下。当时 11-11 自动复验的私有栈已回收，共享 dev/zt、验收账号和数据保留。文档整理、提交清单与远端 CI 收据保存在本机 ignored `.codex/audits/phase5-docs-closeout-20261111/`，本行仅保留后续工作交接。P5 数据处置仅作保留建议，未执行删除或共享卷重置。已记录但尚未修复的问题见 [12 号 §8.2](../phase5/12-scenarios-and-tests.md#82-phase-6-统一重规划与问题移交)。
+2026-11-11 前次交接快照（运行终态由下方正式收尾段更新）。11-08 文档与 11-10 代码修复均已有提交，旧「工作树待提交」与「新档待建」在途行撤下。当时 11-11 自动复验的私有栈已回收，共享 dev/zt、验收账号和数据保留。文档整理、提交清单与远端 CI 收据保存在本机 ignored `.codex/audits/phase5-docs-closeout-20261111/`，本行仅保留后续工作交接。P5 数据处置仅作保留建议，未执行删除或共享卷重置。已记录但尚未修复的问题见 [12 号 §8.2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/12-scenarios-and-tests.md#82-phase-6-统一重规划与问题移交)。
 
 
 2026-11-11 合并完成落档（验收走查会话）：**Phase 5 已合入 main 并全量推送**——主仓 `ed081384`（phase5 收官合入，548 笔）、UI `73a18d39`（160 笔）、taskrunner `340c7a6`、activelist `93ecbcb`、utils `b027089`（三兄弟审计分支收官合入）；五仓 main CI 全绿（主仓全门禁 12 分钟套件）；主仓/UI `phase5` 分支已删（本地+远端），三兄弟 `codex/phase5-audit` 保留（审计证据与 utils pin cd759a04 溯源）。过程备注：utils 提交策略不含 merge 类型（用 chore(main) 合并信息）、ui 主题超限曾致一次无合并误推（4377236a=3 行前端规范文档，无害已随入库）、HTTPS 推送空响应复现——三兄弟与主仓 remote 已切 SSH 形态。合并不改运行环境：dev 栈/常驻进程/验收数据按 §8.4 口径保留。
@@ -439,7 +439,7 @@ COMMIT;
 
 2026-11-07后续工具链安排（所有者明确）：Go1.27、Node24/26 LTS的整体升级，须等Phase5先合入main后，再基于main独立实施与验证；当前Phase5不提前切换。已完成的Go1.26.10安全修复继续保留。本机系统Go仍1.26.6；原生1.26.10已按官方toolchain模块/开启sumdb验证取得，仅保存在ignored `.codex`，未改全局PATH或系统安装。执行本地命令时显式选择已验证SDK；工具CLI的`GO`覆盖不替代其它Make目标所需的PATH设置。早先“SDK获取失败”段是历史时点，不再作为当前状态。
 
-2026-11-08依赖引用保护：主仓与activelist的utils pin为`v0.4.4-0.20261106080630-cd759a040245`，所需提交完整值`cd759a0402455731f805ba507bf8401447e00e29`。清理保护项为utils远端`refs/heads/codex/phase5-audit`；本轮保持现有pin与引用，不新增tag。删除/改写承载引用前，须从消费者实际go.mod重新清点全部pin，并实时确认每个提交仍由拟保留的远端分支/tag可达；用独立临时模块缓存验证精确版本下载、sum及源码一致，不清共享缓存。只有新的长期远端引用已存在且验证完成后才能解除旧引用保护，正式发布仍按main/tag流程另批。pseudo-version固定commit，不随分支前移；代理曾命中、go.sum或本机bundle均不代替长期源码托管。[Go模块引用规则](https://go.dev/ref/mod#pseudo-versions)与[官方代理保留边界](https://proxy.golang.org/#faq)为依据，本轮结果见[followup](../review/reports/zhuzhao-report-followup-2026-11-08.md#收口复核与交付候选2026-11-08)。
+2026-11-08依赖引用保护：主仓与activelist的utils pin为`v0.4.4-0.20261106080630-cd759a040245`，所需提交完整值`cd759a0402455731f805ba507bf8401447e00e29`。清理保护项为utils远端`refs/heads/codex/phase5-audit`；本轮保持现有pin与引用，不新增tag。删除/改写承载引用前，须从消费者实际go.mod重新清点全部pin，并实时确认每个提交仍由拟保留的远端分支/tag可达；用独立临时模块缓存验证精确版本下载、sum及源码一致，不清共享缓存。只有新的长期远端引用已存在且验证完成后才能解除旧引用保护，正式发布仍按main/tag流程另批。pseudo-version固定commit，不随分支前移；代理曾命中、go.sum或本机bundle均不代替长期源码托管。[Go模块引用规则](https://go.dev/ref/mod#pseudo-versions)与[官方代理保留边界](https://proxy.golang.org/#faq)为依据，本轮结果见[followup](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/zhuzhao-report-followup-2026-11-08.md#收口复核与交付候选2026-11-08)。
 
 2026-11-08镜像拉取/工具缓存经验：先分清镜像源、网络/代理、工具获取与产品行为，保留原命令、错误、固定版本及退出码。B03实际记录migrate v4.17.0镜像拉取缓慢、替代源未成功，临时使用的宿主CLI虽`-version`显示dev，`go version -m`实为v4.19.1；该绕行不等于原v4.17.0容器路径通过。此前“daocloud/镜像源EOF”仅为未取得原始日志的历史线索，不据此指定替代镜像源或宣称已复现根因。后续Wire/Swag使用[scripts/go-tool.py](../../scripts/go-tool.py)的`main`/`verify`维护独立固定缓存，入口核验工具模块/版本/校验和及SDK来源；坏缓存拒绝执行，安装失败如实退出，不降版本、关闭sum校验或修改全局PATH。构建路径有变化时另记实际产物来源；迁移/绑定种子成功后再看应用就绪，操作序见§9及B24。
 
@@ -447,7 +447,7 @@ COMMIT;
 
 2026-11-07 B16/B17收口交接（非在途占用）：主603c1b6/ALdb6a17b/TR1e31e3e/utils563785a准确CI全绿，四source/三实际ELF复扫只余未消费OpenPGP模块提示，253/81在自有8容器完成并精确回收。保留test仅3Go应用承接已验收ELF及F01正确只读配置源，端口/网络/所有原卷/Env值保持，含UI在内的23个非目标容器不变；3PG备份、旧images/反向override及失败回退收据仅ignored本轮`b17-environment/`。共享环境未跑acceptance、未改E000001或其它账号角色。原生dev/main/生产未切换，后继仍先核实际PID/image/配置来源；本机原生SDK获取失败，不能把旧Go1.26.6当新门禁工具，完整原Make目标已由准确603的Go1.26.10 Ubuntu CI验证。Go最小版本前置按go.mod，不降低floor绕过；后续本地SDK/工具整理继续Phase5，不提前建Phase6。
 
-2026-11-06审计交接已收口（非在途占用）：[五仓总报告](../review/reports/zhuzhao-ecosystem-full-audit-2026-11-06.md)。test=app dc3/AL60/TR eb3/UI c9，固定来源与镜像已核；dev保留原工作树/原卷，旧UI F08仍有。临时验收/PG/浏览器夹具已精确回收，常驻测试环境留供使用，其它会话cmpfull资源保留。代码/正式文档均路径提交、未合main；仅utils修复分支已推。Go漏洞可达扫描NOT_RUN，原日志/备份/截图与环境重启辅助仅主仓ignored `.codex`，不纳Git/Docker。后继操作先核当前端口/PID/镜像与下节环境来源，不用此历史交接替代实时归属检查。
+2026-11-06审计交接已收口（非在途占用）：[五仓总报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/zhuzhao-ecosystem-full-audit-2026-11-06.md)。test=app dc3/AL60/TR eb3/UI c9，固定来源与镜像已核；dev保留原工作树/原卷，旧UI F08仍有。临时验收/PG/浏览器夹具已精确回收，常驻测试环境留供使用，其它会话cmpfull资源保留。代码/正式文档均路径提交、未合main；仅utils修复分支已推。Go漏洞可达扫描NOT_RUN，原日志/备份/截图与环境重启辅助仅主仓ignored `.codex`，不纳Git/Docker。后继操作先核当前端口/PID/镜像与下节环境来源，不用此历史交接替代实时归属检查。
 
 ### 7.1 验收连接与临时文件隔离（2026-11-04）
 
@@ -477,7 +477,7 @@ COMMIT;
 
 1. 先核 §7 占用，再按容器 labels 的 Compose project、service、实际卷名确认归属。现有开发主库/Redis 为 `zhuzhao-dev`，AL开发库历史默认项目 `deploy`、卷 `deploy_pgdata`；改 project 名会改变默认卷名，不能把新空库当作恢复旧数据。保留未知或其他会话资源，禁止全局 prune、按前缀清理和端口互杀。
 2. 优先恢复已有容器/原卷；主PG与AL PG先逻辑备份，TR使用SQLite时同时备份其库及待提交日志状态，不能复制仍在写入的单个db文件。确认依赖健康、显式迁移成功且schema非dirty，再启动应用；主dev Compose只有依赖，AL dev Compose只有PG，TR生产Compose不发布宿主端口，不能互相替代。标准入口与拓扑见 [部署与联调](deployment.md)。
-3. 开发全链分别核 API33333、AL18081、TR18080、Vite4000；Vite须使用仓库 `pnpm dev` 对应的 `--mode base`，不能用无mode命令造成标题/配置缺失。AK/SK三对必须同源，环境差异走env，不改冻结yaml。进程就绪后还要验证正常账号登录、真实业务读取；当前来源和已知问题见 [B13报告](../review/reports/zhuzhao-ecosystem-audit-b13-environment-chrome-2026-11-06.md)。
+3. 开发全链分别核 API33333、AL18081、TR18080、Vite4000；Vite须使用仓库 `pnpm dev` 对应的 `--mode base`，不能用无mode命令造成标题/配置缺失。AK/SK三对必须同源，环境差异走env，不改冻结yaml。进程就绪后还要验证正常账号登录、真实业务读取；当前来源和已知问题见 [B13报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/zhuzhao-ecosystem-audit-b13-environment-chrome-2026-11-06.md)。
 4. 独立测试入口为48081/API33334；数据和开发栈隔离。原始test迁移服务当前无profile，但app没有迁移完成依赖；首拉按“依赖→显式迁移成功→应用”执行。生产主Compose的migrate有profile，普通up不含迁移，二者不可混记。`/health/ready` 是API直连探针，不是 `/api/health/ready`。
 5. 记录“源码hash/工作区→依赖pin→构建参数→镜像或二进制摘要→运行实例→探针/Chrome”的对应关系。`latest`标签、本仓HEAD、独立修复分支不相互替代；前端构建时明确开发/测试徽标。开发使用localhost、测试可用127.0.0.1区分浏览器host作用域，避免不同端口共享同名Cookie；浏览器临时视口/主题检查结束后恢复。
 
@@ -487,17 +487,17 @@ COMMIT;
 
 容器内健康探针显式指定`pg_isready -h 127.0.0.1`，保留原用户/库及时序。空卷初始化的临时PostgreSQL只开放Unix socket，无host探针可能提前返回0，下游跨容器TCP仍拒绝连接；`service_healthy`与后续自动重启不能弥补这个判定差异。
 
-三仓6份Compose的8处探针按此修正，未改镜像、角色、端口、卷或依赖。TCP可接入后，仍须依次确认显式迁移/绑定种子成功与应用`/readyz`或`/health/ready`，不把它当完整验收。专项8轮fresh卷的旧误绿/新真实AL就绪对照、初期fixture失败及精确资源回收见[B24报告](../review/reports/zhuzhao-ecosystem-audit-b24-postgres-readiness-2026-11-07.md)。该专项时点只完成配置验证；本机5PG与新业务组合已由B27承接复核，生产模板部署仍另验。
+三仓6份Compose的8处探针按此修正，未改镜像、角色、端口、卷或依赖。TCP可接入后，仍须依次确认显式迁移/绑定种子成功与应用`/readyz`或`/health/ready`，不把它当完整验收。专项8轮fresh卷的旧误绿/新真实AL就绪对照、初期fixture失败及精确资源回收见[B24报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/zhuzhao-ecosystem-audit-b24-postgres-readiness-2026-11-07.md)。该专项时点只完成配置验证；本机5PG与新业务组合已由B27承接复核，生产模板部署仍另验。
 
 ### 9.2 审计JSONL卷与恢复
 
-prod/test app分别以app_archive/zt_app_archive挂现有`/app/data/archive`，out_dir覆盖须同步挂载；新挂载须重建才生效。重建前停实际写入方并保真备份旧写层，不能直接换空卷。JSONL独立于pg_dump和RustFS，PAX只读备份→fresh卷恢复的步骤见[backup README](backup.md#审计-jsonl-持久化与离线恢复2026-11-07)，真实导出/替换/恢复证据及限制见[B25报告](../review/reports/zhuzhao-ecosystem-audit-b25-archive-persistence-2026-11-07.md)。默认180天DB/395天文件mtime不变；taskrunner两类执行日志永久保留不在本范围。
+prod/test app分别以app_archive/zt_app_archive挂现有`/app/data/archive`，out_dir覆盖须同步挂载；新挂载须重建才生效。重建前停实际写入方并保真备份旧写层，不能直接换空卷。JSONL独立于pg_dump和RustFS，PAX只读备份→fresh卷恢复的步骤见[backup README](backup.md#审计-jsonl-持久化与离线恢复2026-11-07)，真实导出/替换/恢复证据及限制见[B25报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/zhuzhao-ecosystem-audit-b25-archive-persistence-2026-11-07.md)。默认180天DB/395天文件mtime不变；taskrunner两类执行日志永久保留不在本范围。
 
 2026-11-07承接前盘点：native archive与test写层均0文件，但test尚无持久挂载；app cron=false不代表manual回调禁用。5PG archive_mode均off、无运行pgbackup，不能把文档策略当运行备份。native三Go实际仍1.26.6，test为1.26.10旧B18组合；后续须核真实ELF、备份和挂载再更新，不靠启动hash推断当前产物。原生TR绝对SQLite路径与canonical CWD须同时保留。未知owner容器/他会话资源不清理。
 
 ### 9.3 本机Phase5维护后运行基线（2026-11-07）
 
-主仓4db/UI152的代码与准确CI、原253/81及完整前端门禁通过后，dev/test已承接新产物；见[B27收口报告](../review/reports/zhuzhao-ecosystem-audit-b27-phase5-closeout-2026-11-07.md)。dev入口4000/API33333/AL18081/TR18080、test UI48081/API33334/RustFS59000保持；本机test PG原有效51692在本地运行闭包暂时钉住，不是仓库固定端口分配。不要对共享运行服务裸up/down、全局prune或删卷。
+主仓4db/UI152的代码与准确CI、原253/81及完整前端门禁通过后，dev/test已承接新产物；见[B27收口报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/zhuzhao-ecosystem-audit-b27-phase5-closeout-2026-11-07.md)。dev入口4000/API33333/AL18081/TR18080、test UI48081/API33334/RustFS59000保持；本机test PG原有效51692在本地运行闭包暂时钉住，不是仓库固定端口分配。不要对共享运行服务裸up/down、全局prune或删卷。
 
 当前本机native PID、精确二进制/Env/CWD与ready入口在ignored `.codex/audits/ECO-20261104/phase5-closeout-20261107/environment-finalization/current-dev-manifest.json`；服务已运行时先核该清单与真实监听归属。重启须保留canonical CWD及TR绝对SQLite路径，Env用已校准的业务JSON，不混入新ambient值；KERN_PROCARGS2尾部apple执行元数据不是真实环境配置。旧11-06 devctl及一次性维护脚本基于旧PID，只作历史证据，不能直接拿来当前restart。其它机器仍按正式Make/Compose与各仓目标分支准备环境，不复制本机秘密或把本地闭包当生产模板。
 
@@ -509,12 +509,12 @@ prod/test app分别以app_archive/zt_app_archive挂现有`/app/data/archive`，o
 2026-11-12版本维护本地候选收口（非共享栈占用）：所有者取消公司云数据库版本约束，五仓独立`codex/prephase6-version-upgrade`工作树已验证Go1.27.4/Node26.13.1、PG18/Redis8及组件组合。原开发容器、旧卷、原main工作树与系统SDK未切换；新PG/Redis空卷不能当迁移完成。先按`docs/design/component-upgrade-data-contract.md`完成备份恢复/校验，再按实际环境批准的窗口切换；本轮候选、完整门禁与恢复结果见版本维护交付记录，旧Phase5收据不证明新组合。
 
 
-2026-11-12补记：所有者已自行更新brew基础Go1.27.4、nvm Node26.13.1，已在仓外以基础二进制确认，不是模块自动切SDK的结果。本轮工作使用独立固定SDK验收，未代改包管理配置。版本候选、原门禁与数据恢复收据见[维护记录](../review/reports/version-modernization-2026-11-12.md)；共享旧环境/原卷没有自动切换。
+2026-11-12补记：所有者已自行更新brew基础Go1.27.4、nvm Node26.13.1，已在仓外以基础二进制确认，不是模块自动切SDK的结果。本轮工作使用独立固定SDK验收，未代改包管理配置。版本候选、原门禁与数据恢复收据见[维护记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/version-modernization-2026-11-12.md)；共享旧环境/原卷没有自动切换。
 
-2026-11-17 F023交接（非运行资源占用）：所有者确认[存量修复前移](../planning/audit-repair-plan-2026-11-17.md)及CF-06目标保护，根唯一集成短分支`codex/audit-repair-plan-20261117`，分工只修改ignored审计文件。权限合同按普通档新跑完整既有门禁，253/0/0及81对零漂移；owner=`zz-audit-repair-20261117`的8个Compose容器、自有卷/网络已精确回收，15个原运行容器指纹不变。业务代码、迁移和共享栈未改，现有缺陷仍开放；实际提交/远端状态以Git为准，本轮未push/main合入或生产部署。材料ID `maintenance/audit-repair-plan-20261117/`。
+2026-11-17 F023交接（非运行资源占用）：所有者确认[存量修复前移](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/audit-repair-plan-2026-11-17.md)及CF-06目标保护，根唯一集成短分支`codex/audit-repair-plan-20261117`，分工只修改ignored审计文件。权限合同按普通档新跑完整既有门禁，253/0/0及81对零漂移；owner=`zz-audit-repair-20261117`的8个Compose容器、自有卷/网络已精确回收，15个原运行容器指纹不变。业务代码、迁移和共享栈未改，现有缺陷仍开放；实际提交/远端状态以Git为准，本轮未push/main合入或生产部署。材料ID `maintenance/audit-repair-plan-20261117/`。
 
-2026-11-17产品修复本地交接（已无运行资源占用）：根分支`codex/iam-baseline-repair-20261117`负责唯一集成/提交，UI/TR交付在各自`codex/iam-ui-repair-20261117`、`codex/task-chain-repair-20261117`工作树。F1/F2a/F0/F4/F3及启用旅程F5完成当前候选完整门禁和独审，准确结果及未覆盖见[正式报告](../review/reports/audit-baseline-repair-2026-11-17.md)。owner=`zz-repair-impl-20261117`的8容器、7卷、3网络已精确清理，本批宿主进程/资源零残留，60781–60787全可bind；专项独占资源亦已回收。共享15运行容器/13卷/3网络身份未变，没有镜像prune。SQLite/JSONL/日志及恢复/清理收据先封存，材料ID`maintenance/audit-baseline-repair-20261117/`，ignored批次保留执行副本。本地验收原时点见原报告，三功能修复已通过PR合入main，PR/CI/main及后继状态统一见[三仓合入记录](../review/reports/audit-baseline-main-merge-2026-11-17.md)，生产部署未执行，不操作真实账号；后续仍以实时owner和清单判断归属，不凭本行清理其它会话资源。
+2026-11-17产品修复本地交接（已无运行资源占用）：根分支`codex/iam-baseline-repair-20261117`负责唯一集成/提交，UI/TR交付在各自`codex/iam-ui-repair-20261117`、`codex/task-chain-repair-20261117`工作树。F1/F2a/F0/F4/F3及启用旅程F5完成当前候选完整门禁和独审，准确结果及未覆盖见[正式报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-repair-2026-11-17.md)。owner=`zz-repair-impl-20261117`的8容器、7卷、3网络已精确清理，本批宿主进程/资源零残留，60781–60787全可bind；专项独占资源亦已回收。共享15运行容器/13卷/3网络身份未变，没有镜像prune。SQLite/JSONL/日志及恢复/清理收据先封存，材料ID`maintenance/audit-baseline-repair-20261117/`，ignored批次保留执行副本。本地验收原时点见原报告，三功能修复已通过PR合入main，PR/CI/main及后继状态统一见[三仓合入记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-main-merge-2026-11-17.md)，生产部署未执行，不操作真实账号；后续仍以实时owner和清单判断归属，不凭本行清理其它会话资源。
 
 2026-11-17临时工作树后继收尾：上条历史交付工作树及同批实施/评审副本已完整保全后回收，本轮共13个临时工作树、15个本地分支及6个已合并远端分支；395项未提交状态经实际还原逐字节核对，草稿差异未发现遗漏实现。原生开发服务未重启；UI主目录因活跃Vite保留在原main，最新远端main另有干净独立检出，不把主目录落后误写为未提交。新材料ID`maintenance/audit-worktree-closeout-20261117/`保留文件/分支、首次清理失败及恢复、精确删除和后继文档门禁收据；本收尾说明在短分支`codex/audit-worktree-closeout-20261117`提交，通过常规PR承接，实际推送/合并以Git与准确CI为准。旧两批封存不改，其余会话工作和更早分支不在本次清理范围。
 
-2026-11-17五仓最终复核交接：所有者追加全面工作区/分支检查后，fresh远端下剩余19本地/6远端旧分支均为本地及远端main祖先、独有提交零，保存五仓bundle并独立实际恢复/fsck后已清理。6个保留工作树均零未提交，五仓stash空、prune dry-run空，无未注册旧树；活跃UI旧main及最新main独立检出继续保留，开发服务未重启。旧395项草稿与完整封存重验未发现漏合有效实现。材料ID`maintenance/audit-workspace-final-check-20261117/`保存准确引用、保全/验证/清理及本段短分支`codex/workspace-final-verification-20261117`的PR/CI/后继main收据；记录分支合入后同样清理，旧三批seal不改，具体内容见[合入记录§6](../review/reports/audit-baseline-main-merge-2026-11-17.md#6-五仓工作区与全部剩余分支复核)。
+2026-11-17五仓最终复核交接：所有者追加全面工作区/分支检查后，fresh远端下剩余19本地/6远端旧分支均为本地及远端main祖先、独有提交零，保存五仓bundle并独立实际恢复/fsck后已清理。6个保留工作树均零未提交，五仓stash空、prune dry-run空，无未注册旧树；活跃UI旧main及最新main独立检出继续保留，开发服务未重启。旧395项草稿与完整封存重验未发现漏合有效实现。材料ID`maintenance/audit-workspace-final-check-20261117/`保存准确引用、保全/验证/清理及本段短分支`codex/workspace-final-verification-20261117`的PR/CI/后继main收据；记录分支合入后同样清理，旧三批seal不改，具体内容见[合入记录§6](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-main-merge-2026-11-17.md#6-五仓工作区与全部剩余分支复核)。

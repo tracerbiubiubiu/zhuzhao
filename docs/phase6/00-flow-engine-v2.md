@@ -4,7 +4,7 @@
 
 > **2026-11-11现行排期**：本稿保留详细设计和历史裁决；范围、依赖、估算与条件项以[新路线](../roadmap.md)、[去重总账](../planning/planning-backlog.md)和[平台边界](../design/platform-evolution.md)为准。旧“合main待办/整包前置/触发未到不排期/所有代拍等切phase6”不再是当前执行顺序；未定语义在对应工作包开工前确认，不能据此认为代码已实现。
 
-> **当前状态（2026-11-11）**。Phase 5 阶段交付与工作区收尾已确认，剩余问题和待验记录已移交 Phase 6。后续进行全项目重新设计规划，本文原有范围、接口、实现方案、波次和工期保留为复核输入，历史批准与估算继续追溯。交付、资源清理实际终态和最终收据见 [Phase 5 验收记录 §8](../phase5/12-scenarios-and-tests.md) 与 [运行手册](../ops/runbook.md)，后续登记见 [07 号](07-backlog-and-triggers.md)。
+> **当前状态（2026-11-11）**。Phase 5 阶段交付与工作区收尾已确认，剩余问题和待验记录已移交 Phase 6。后续进行全项目重新设计规划，本文原有范围、接口、实现方案、波次和工期保留为复核输入，历史批准与估算继续追溯。交付、资源清理实际终态和最终收据见 [Phase 5 验收记录 §8](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/12-scenarios-and-tests.md) 与 [运行手册](../ops/runbook.md)，后续登记见 [07 号](07-backlog-and-triggers.md)。
 
 > **阅读状态（2026-11-11 校准）**。本文的✅和“已拍”保留对应时点的设计确认记录，实现状态按代码与验证证据核对。Phase 5 阶段交付与工作区收尾已确认，后续实施范围及顺序以全项目重规划为准。入口见[阶段总纲](README.md)，原启动顺序与估算保留在[05 号](05-launch-batch.md)。
 
@@ -83,7 +83,7 @@
 ### 3.3 引擎·自动路由执行器（B0-4）
 
 - transition condition 从「拦人」升格「路由」：条件元数据挂到具体出边（from→to），命中即自动流转，无人值守。
-- **条件左值词表（2026-10-27 增补）**：自定义字段（字段 schema 下拉）之外**必含系统字段与时间谓词**——`priority`/`status`/`assigned_to`/`created_at`/`status_changed_at`/`sla_due_at`/超期布尔/actor——由此「超时→自动转派」= 时间谓词条件路由，**吞并升级链形态**（与 [phase5/03 号](../phase5/03-s3-flow-semantics.md) 演进总表「升级链与 S3a 动作库结合不独立建」同口径）；06 号件 9 撤回的 validator `assigned_to == null` 亦依赖此词表注入。
+- **条件左值词表（2026-10-27 增补）**：自定义字段（字段 schema 下拉）之外**必含系统字段与时间谓词**——`priority`/`status`/`assigned_to`/`created_at`/`status_changed_at`/`sla_due_at`/超期布尔/actor——由此「超时→自动转派」= 时间谓词条件路由，**吞并升级链形态**（与 [phase5/03 号](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/03-s3-flow-semantics.md) 演进总表「升级链与 S3a 动作库结合不独立建」同口径）；06 号件 9 撤回的 validator `assigned_to == null` 亦依赖此词表注入。
 - **condition roles 词表扩展（2026-10-27 第三组）**：在 assignee/creator/org_admin/admin 之外加 **`field:<user 字段 key>`**（字段取人——该字段当前指向的用户可执行此转换）；首例 = 整改单复核边绑 `risk_owner`（owner 交接时字段可改、created_by 冻结，复核权随当前 owner 走——[03 号 §3.1/拍板 6](03-r3-ticket-linkage.md)）；校验=字段须为 user 类型（06 号件 5）、保存期检查字段存在；B0-4 契约随批。
 - **出边条件契约三语义（2026-10-27 增补）**：①**默认边**——有条件出边的状态须恰有一条无条件默认边；②**互斥优先级**——多条命中按配置序取首个（序在 meta 显式，不依赖 JSON 键序）；③**无命中禁静默**——所有条件合法求值但全不命中才走默认边；表达式/依赖错误转可见 hold，不走默认掩盖。缺默认边的定义在 lint/保存期拒绝（ficus ErrNoBranchMatch 教训，§2.3）。
 - **设计期 lint 三规则（随 B0-5）**：条件边无默认边 / 自动路由环（A↔B 互为条件路由——运行时链深防护之外的静态防线）/ 不可达状态；与既有 stuckStates 死路检测同层。
@@ -103,7 +103,7 @@
 
 顺序硬约束一条：**B0-3 先于 B0-4**——自动流转跑在会变的定义上，在途漂移风险被放大；先版本化，自动流转行为才可控（这也是快照从「弱需求」变「硬前置」的立项论据）。
 
-**phase5 尾款随行（2026-10-26 拍板：不立 phase5 二期，并入本启动批圈范围）**：债台账 B 组开项随行——B-8 `run.succeeded` 反向链 / B-20 spawn_task 工单字段→入参映射 / B-21 转换级 meta 前端配置面（**2026-10-27 第五组：基础档已并入 B0-5；整合批作为独立批销账，终态可配化前提到 B0-2/B0-3，剩余体验项随 S2 走查触发**），B0-1 圈范围时统一定序重锚；A-6 transition_meta 丢配置 footgun（P1）随 phase5 走查批先行，不等本段——详 [债台账](../phase5/s6-s5-debt-ledger.md)。
+**phase5 尾款随行（2026-10-26 拍板：不立 phase5 二期，并入本启动批圈范围）**：债台账 B 组开项随行——B-8 `run.succeeded` 反向链 / B-20 spawn_task 工单字段→入参映射 / B-21 转换级 meta 前端配置面（**2026-10-27 第五组：基础档已并入 B0-5；整合批作为独立批销账，终态可配化前提到 B0-2/B0-3，剩余体验项随 S2 走查触发**），B0-1 圈范围时统一定序重锚；A-6 transition_meta 丢配置 footgun（P1）随 phase5 走查批先行，不等本段——详 [债台账](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md)。
 
 ## 5. 启动拍板点
 
@@ -138,8 +138,8 @@
 
 ## 9. 文档衔接
 
-- [03 号附录·引擎演进路线](../phase5/03-s3-flow-semantics.md)（演进 SSOT——入表两行的出处；三分架构/升级链裁定 P2-4 = B0-4 执行通道依据）
-- [03 号 §4 S3b](../phase5/03-s3-flow-semantics.md)（决议④快照蓝本 + workflow_* DDL §4.3；端点形态按 standards §3 公约换算）
+- [03 号附录·引擎演进路线](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/03-s3-flow-semantics.md)（演进 SSOT——入表两行的出处；三分架构/升级链裁定 P2-4 = B0-4 执行通道依据）
+- [03 号 §4 S3b](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/03-s3-flow-semantics.md)（决议④快照蓝本 + workflow_* DDL §4.3；端点形态按 standards §3 公约换算）
 - [phase6 README](./README.md) §7（快路径——启动段交付后风险段无兜底形态必要；硬前置注记随 B0-1 修订）
 - [ADR-004](../adr/adr-004-ticket-type-template-flow.md)（已记录A方案，非未来建档）
 - [phase6/06 号](06-ticket-completeness.md)（工单完善批——三方对标盘点来源；件 9 撤回依赖本段 B0-4 词表、件 2 只读图可随 B0-2）

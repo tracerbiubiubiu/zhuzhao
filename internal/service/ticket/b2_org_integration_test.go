@@ -3,7 +3,7 @@
 package ticket
 
 // 2b-org（Step 5，M2b-org）集成测试：虚拟组 / ticket_scope / BFS 三源角色 / 临时成员。
-// SSOT: docs/phase2/03-org-enhance.md、09-ticket §5.2、rbac-inheritance-and-cascade §4。
+// 组织范围与工单读策略见 docs/architecture/security-architecture.md。
 
 import (
 	"context"

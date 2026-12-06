@@ -82,7 +82,7 @@
 
 ## 5. 与"设计 spike"的边界
 
-原规划期以“设计就绪、非交付承诺”约束 Phase 3 spike，避免反向扩张 Phase 2；该方法继续适用于未启动提案。**当前不能把整个 `phase3/*` 统称未实施**：外部服务/网关等已有交付，多实例、HA 与完整审批等仍按各文状态/触发条件推进。阅读具体文档前先看 [Phase 3 入口](phase3/README.md) 与总控状态。
+原规划期以“设计就绪、非交付承诺”约束 Phase 3 spike，避免反向扩张 Phase 2；该方法继续适用于未启动提案。**当前不能把整个 `phase3/*` 统称未实施**：外部服务/网关等已有交付，多实例、HA 与完整审批等仍按各文状态/触发条件推进。阅读具体文档前先看 [Phase 3 入口](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/README.md) 与总控状态。
 
 ---
 

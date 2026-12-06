@@ -1,5 +1,7 @@
 # 架构与设计解释
 
+本页保留阶段设计及其原排期。查基线的已实现能力、冻结组合与待验边界，见[现势控制台](../review/11-project-control.md)与[系统架构](../architecture/system-overview.md)。
+
 > **Phase6模块详设后继**：[模块入口](../phase6/module-detail-index.md)将本目录共同合同具体落到五个模块；本目录仍管理跨阶段语义，准确实现/真实提供方验收不由候选文档替代。
 
 > 首版业务范围和旧新变化先看[首版阶梯](../phase6/first-usable-release-plan.md)、[变化对照](../planning/core-release-change-comparison.md)；稳定adapter升级合同沿本目录的扩展/迁移设计，不靠修改核心内部模型实现私有对接。

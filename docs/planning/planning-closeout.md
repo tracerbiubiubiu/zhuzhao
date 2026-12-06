@@ -1,8 +1,8 @@
 # 全项目路线重规划、详设与交接状态
 
-> **当前从哪里开工**。2026-11-21 已确认优先准备 B2。先弄清账号停用后旧凭据如何失效，接着核工单保存前如何检查当前权限，再准备一个整改人提交两项证据、一个负责人逐项复测的样例。实际开工和真实试用各有待确定的输入。下文保留 11 月 16 日及更早的规划账与交接背景。 [当前交付顺序](intranet-uaa-release-schedule.md) · [开工准备](phase6-b2-kickoff-plan.md) · [实施状态](../review/11-project-control.md)
+> **当前从哪里开工**。2026-11-21 已确认优先准备 B2。先弄清账号停用后旧凭据如何失效，接着核工单保存前如何检查当前权限，再准备一个整改人提交两项证据、一个负责人逐项复测的样例。实际开工和真实试用各有待确定的输入。下文保留 11 月 16 日及更早的规划账与交接背景。 [当前交付顺序](intranet-uaa-release-schedule.md) · [开工准备](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-b2-kickoff-plan.md) · [实施状态](../review/11-project-control.md)
 
-本轮F022后继：[模块合同与引用收口](../review/reports/module-contract-alignment-2026-11-16.md)补五页同源引用、公开IAM/C05视图、push候选参考和逐包冻结责任。按常规短分支/PR验证集成；产品与真实接线未实现，净价仍只读唯一估算源。
+本轮F022后继：[模块合同与引用收口](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/module-contract-alignment-2026-11-16.md)补五页同源引用、公开IAM/C05视图、push候选参考和逐包冻结责任。按常规短分支/PR验证集成；产品与真实接线未实现，净价仍只读唯一估算源。
 
 > 当前规划状态（2026-11-16）：模块候选详设已按五稿交接，新增业务尚未实施；本轮补真实试用门、核心稳定出口、三项执行动作、兼容回归计价及首版本地机器投影。当前数字只读[净估册](local-core-release-estimate.json)和[派生排程](execution-schedule.md)；长期76父包、历史范围和本地首版不互相叠价。C05首版简化重放行为已确认，正式决策既有计数不变。
 
@@ -29,7 +29,7 @@
 > **2026-11-13所有者最新边界**：本次只落档并本地提交已讨论设计的阶段快照，仍有业务场景待所有者补充。参考排期的T0尚未启动；已确认的单席/每周5日仅为规划产能，不据此自动开始业务开发、共享环境切换或主线集成。本次提交不表示所有场景/未来详设已收齐或全部功能已获实施批准。
 
 
-> **2026-11-12独立研究深度复核**：本页“收口”指规划材料交付，不代表所有关注点同等深入。[截至前32条的核验](../review/reports/concern-depth-verification-2026-11-12.md)将65核对点判为51实质规划、10部分深入、4合理后置，列8组补研究；后续FD01/02/04/05已补候选证据，FD03/06/07/08仍按门深化，见[补研与新版排期](../review/reports/near-term-research-and-schedule-2026-11-12.md)。当前71包、30详设候选/34边界项；A03与D13已复估，原26项已决方向未重开；当前追加UAA/双模式确认和后置政策窗见决策册。
+> **2026-11-12独立研究深度复核**：本页“收口”指规划材料交付，不代表所有关注点同等深入。[截至前32条的核验](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/concern-depth-verification-2026-11-12.md)将65核对点判为51实质规划、10部分深入、4合理后置，列8组补研究；后续FD01/02/04/05已补候选证据，FD03/06/07/08仍按门深化，见[补研与新版排期](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/near-term-research-and-schedule-2026-11-12.md)。当前71包、30详设候选/34边界项；A03与D13已复估，原26项已决方向未重开；当前追加UAA/双模式确认和后置政策窗见决策册。
 
 日期：2026-11-11。本轮以原Phase6–9规划功能为基线，结合现有规模尽可能承接原业务价值、纠正问题设计，重规划全部后续路线并渐进融合新增能力；Phase6仅为近期切片。本文区分**本次审计工作的五步**与**产品P6–P10及更远的实施波次**，两者不互相冒充。范围、估算和状态权威分别在[工作总账](planning-backlog.json)、[设计深度](planning-design-status.json)、[所有者决策](planning-decisions.json)。
 
@@ -42,7 +42,7 @@
 
 ## 当前规划状态索引
 
-本段从控制台移入，专门列待实现能力/设计和当前开放修复范围。代码实际存在与运行证据仍回到[能力控制台§1](../review/11-project-control.md#1-模块--能力--状态矩阵核心)及§6。条目保留原范围和编号，移位不代表交付或删除；以下95–148等旧分配如出现，须按[当前计价对账](core-release-accounting-reconciliation-2026-11-16.md)及唯一净估读取，不叠加历史价。下表保留 11 月 16 日的分工和设计范围。下面标注后续已交付的修复；更多现状见[控制台 11 月 17 日存量前置修复](../review/11-project-control.md#2026-11-17存量前置修复已合入main未部署)。
+本段从控制台移入，专门列待实现能力/设计和当前开放修复范围。代码实际存在与运行证据仍回到[能力控制台§1](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/11-project-control.md#1-模块--能力--状态矩阵核心)及§6。条目保留原范围和编号，移位不代表交付或删除；以下95–148等旧分配如出现，须按[当前计价对账](core-release-accounting-reconciliation-2026-11-16.md)及唯一净估读取，不叠加历史价。下表保留 11 月 16 日的分工和设计范围。下面标注后续已交付的修复；更多现状见[控制台 11 月 17 日存量前置修复](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/11-project-control.md#2026-11-17存量前置修复已合入main未部署)。
 
 | 模块 | 能力 | 状态 | 关键代码位置 |
 |------|------|------|-------------|
@@ -53,10 +53,10 @@
 | **权限差距补齐计划** | AUTH-GAP-01–07：来源/撤权、共同入口、对象与集合、独立预期/有限解释、性能与多副本证据、固定窗口复评 | 📋 已分工/排窗口，未实施或实测补齐；多数为已有包验收细化，开工扣重拆子估；实际引擎PoC/迁移另估，不纳入首版前置 | [动作与边界](../design/authorization-model-and-engine-choice.md#8-差距补齐动作与实施计划所有者要求落档)、[底座§3.7](../phase6/foundation-iam-module-detail.md#37-差距补齐的最小验收组织)、[总账](planning-backlog.json) |
 | **权限模型与复用选择** | 区分RBAC/ABAC/ReBAC/PBAC和三层检查；现有Casbin、策略/关系引擎、Redmine/Backstage等实践比较 | 📋 官方资料与现状设计复评；首版继续既有机制的建议，外置候选未在项目运行验证。AUTH 和 RECHECK 的未关闭项以控制台当前记录为准 | [选型复评](../design/authorization-model-and-engine-choice.md)、[底座§3.6](../phase6/foundation-iam-module-detail.md#36-模型复用与引擎选择边界) |
 | **权限层级场景合同** | 组织树/单父角色链/菜单导航/数据范围、多组织任职、来源/生命周期的HIER-01–12 | 📋 设计及P6.1实施归属已补；场景未全部实现/验收，HIER-D01整子树暂停已确认、待实施，原缺陷开放 | [层级合同](../design/rbac-inheritance-and-cascade.md#8-层级关系场景合同与实施归属2026-11-15候选)、[底座§3.5](../phase6/foundation-iam-module-detail.md#35-层级组合的首版出口与分工) |
-| **授权编辑与资源边界后继** | 直接/有效角色分轨、编辑目标/加载状态、任职属性往返、对象退役/关联检查顺序 | RECHECK-01/02/03 的角色来源、编辑目标与任职属性修复于 11 月 17 日合入 main，未部署。RECHECK-05 的附件关联检查顺序于 11 月 19 日合入。RECHECK-04 的旧头像归属继续随 C02/C04 跟踪。 | [第二轮报告](../review/reports/permission-boundary-recheck-2026-11-15.md)、[底座§3.4](../phase6/foundation-iam-module-detail.md#34-授权编辑的来源与往返第二轮现状复验) |
-| **核心交互接缝** | HTTP/内部/任务/事件同领域用例；执行请求/事实ACK/结果/送达/授权查询分工；审计与私有合同 | 📋 总体方向保留，C03/R01/CE首版切片及消息/扩展仍待实施；本轮反例与设计纠正不等于可用产品 | [核心专项](../review/reports/core-interaction-architecture-review-2026-11-15.md)、[共同合同§2](../design/capability-invocation-contract.md#2-一个逻辑通道三种执行方式) |
-| **权限专项与当前债务** | 本地IAM/三源角色、组织赋角、工单外围读取、任务维护职责/归因；对照统一调用及UAA计划 | 🔶 原专项保留修前证据。已合入的窄修、实开入口仍需验证的权限及正式启用前置以当前债务台账为准 | [专项报告](../review/reports/authorization-design-implementation-review-2026-11-15.md) · [当前债务](../review/11-project-control.md#6-当前健康状态遗留问题追踪) |
-| **Phase6模块详设** | 六边、五个模块的typed DTO/逻辑DDL、状态/当前权限、异常恢复、薄UI/TDD；44父包及LS01–04映射 | 📋 详细候选已落档并交叉审查；准确OpenAPI/迁移/真实映射/产品验收按实施批交付，新业务未开发；Git/运行状态不由文档自述代验 | [详设入口](../phase6/module-detail-index.md)、[机器成熟度](planning-design-status.json)、[原模块交接](../phase6/module-design-handoff.md) |
+| **授权编辑与资源边界后继** | 直接/有效角色分轨、编辑目标/加载状态、任职属性往返、对象退役/关联检查顺序 | RECHECK-01/02/03 的角色来源、编辑目标与任职属性修复于 11 月 17 日合入 main，未部署。RECHECK-05 的附件关联检查顺序于 11 月 19 日合入。RECHECK-04 的旧头像归属继续随 C02/C04 跟踪。 | [第二轮报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/permission-boundary-recheck-2026-11-15.md)、[底座§3.4](../phase6/foundation-iam-module-detail.md#34-授权编辑的来源与往返第二轮现状复验) |
+| **核心交互接缝** | HTTP/内部/任务/事件同领域用例；执行请求/事实ACK/结果/送达/授权查询分工；审计与私有合同 | 📋 总体方向保留，C03/R01/CE首版切片及消息/扩展仍待实施；本轮反例与设计纠正不等于可用产品 | [核心专项](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/core-interaction-architecture-review-2026-11-15.md)、[共同合同§2](../design/capability-invocation-contract.md#2-一个逻辑通道三种执行方式) |
+| **权限专项与当前债务** | 本地IAM/三源角色、组织赋角、工单外围读取、任务维护职责/归因；对照统一调用及UAA计划 | 🔶 原专项保留修前证据。已合入的窄修、实开入口仍需验证的权限及正式启用前置以当前债务台账为准 | [专项报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/authorization-design-implementation-review-2026-11-15.md) · [当前债务](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/11-project-control.md#6-当前健康状态遗留问题追踪) |
+| **Phase6模块详设** | 六边、五个模块的typed DTO/逻辑DDL、状态/当前权限、异常恢复、薄UI/TDD；44父包及LS01–04映射 | 📋 详细候选已落档并交叉审查；准确OpenAPI/迁移/真实映射/产品验收按实施批交付，新业务未开发；Git/运行状态不由文档自述代验 | [详设入口](../phase6/module-detail-index.md)、[机器成熟度](planning-design-status.json)、[原模块交接](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/module-design-handoff.md) |
 | **首个核心可用版** | 风险→工单→TR→AL及变化后继/消息；本地三层权限与公共身份接缝；旧adapter×新core合同回归 | 📋 本地账密首发，核心稳定后优先仅 SSO；完整纳管按条件另立项。当前候选按审计复算后的现行排期，97–151日为原工作量底稿。实际业务、消息和生产门仍待验 | [首版计划](../phase6/first-usable-release-plan.md) · [现行排期](intranet-uaa-release-schedule.md#2-最早与保守排期) · [目标JSON](first-usable-release-target.json) |
 | **基础版与逐期演进** | 隔离入网预演；完整基础扩展版及参考私有应用；常见业务先交，完整治理与规模增强按实际启用 | 📋 隔离入网预演按目标窗口安排，完整基础扩展版独立后排。下一研发交付为人工风险整改 | [基础边界](../design/foundation-release-boundaries.md) · [现行排期](intranet-uaa-release-schedule.md#1-接下来怎么做) |
 | **统一日志与可信业务审计** | 既有slog/HTTP审计/业务事实复用；补可信上下文、敏感值、跨入口审计与跨仓可靠关联、受权查询和保留 | 📋 F006新增设计；OBS01/P6.0、OBS02/P6.1、OBS03/P7，新增净价与旧C04/R01/I03/UAA扣重；运行机制尚未改造；业务历史/专门审计职责分开已确认，两操作本地写失败回滚已确认、待实现 | [统一合同](../design/unified-observability-audit.md)、[公约§6](../standards.md#6-可观测性)、[后继索引](planning-followups.json) |
@@ -68,7 +68,7 @@
 | **单维护者质量闭环** | 原测试先行/变异/真实门禁，短卡、原话动作证据与独立审查；planning-check本地/CI接线 | 📋 脚本有有效红绿及反例；当前完整门禁通过，远端required checks待配置；分档已由F020交付，G01–G06其他机制仍按包实施 | [standards §11](../standards.md#11-开发工作流先框架--先测试--分批实现)、[闭环册](planning-closure.json) |
 | **公司UAA接入** | 已有JWT/RT、本地三层鉴权、停用/会话吊销；尚无SSOProvider、企业三路MQ/投影或完整来源撤权 | 📋 B4 后优先仅 SSO、本地授权，独立净估和真实条件待核。纳管 P/R 按公司要求或所有者另行批准后启动，保留完整 B5 门 | [现行 UAA 合同](../design/uaa-governance-integration.md) · [仅 SSO 实施任务](uaa-sso-local-authorization-plan.md) |
 | **后续重规划** | 五仓工程/目录/模块、专业供给、AI双轨、全站及遗留处置 | 📋 当前76包路线与分层设计；业务实现/全站改造/真实提供方另验 | [路线](../roadmap.md)、[总账](planning-backlog.md)、[对账](user-requirements-reconciliation.md) |
-| **跨环境配置晋级** | 已发布工单类型、流程、字段和模板的配置包，含审批绑定、版本化发布和补偿 | 提案，未实施。原件 7 登记保留为重规划输入，确认实施后在首次生产配置晋级前验收 | [配置晋级方案](../proposal/config-promotion.md)、[件 7](../phase6/06-ticket-completeness.md#37-件-7-类型定义包导入导出) |
+| **跨环境配置晋级** | 已发布工单类型、流程、字段和模板的配置包，含审批绑定、版本化发布和补偿 | 提案，未实施。原件 7 登记保留为重规划输入，确认实施后在首次生产配置晋级前验收 | [配置晋级方案](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/config-promotion.md)、[件 7](../phase6/06-ticket-completeness.md#37-件-7-类型定义包导入导出) |
 
 ## 各Phase和模块细化到哪里
 
@@ -99,7 +99,7 @@ P8/P9等后包的具体框架、状态存储、提供方接口、复杂协同sch
 
 ## 单维护者质量建议怎样承接
 
-2026-11-13讨论中需要长期执行的内容已归回[standards §11](../standards.md#11-开发工作流先框架--先测试--分批实现)、[工程治理](../design/engineering-governance.md#单维护者的最小质量闭环)、工程施工G04及[三节短审阅卡](../phase6/implementation-handoff.md#单维护者短审阅卡)，UI测试指南回链同一规则。测试先行、权限负例、回归/并发变异、真实栈、全绿交付和准确候选/失败披露全部保留；只补单人AI协作的证据和阅读方式，不以更多报告增加owner负担。
+2026-11-13讨论中需要长期执行的内容已归回[standards §11](../standards.md#11-开发工作流先框架--先测试--分批实现)、[工程治理](../design/engineering-governance.md#单维护者的最小质量闭环)、工程施工G04及[三节短审阅卡](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/implementation-handoff.md#单维护者短审阅卡)，UI测试指南回链同一规则。测试先行、权限负例、回归/并发变异、真实栈、全绿交付和准确候选/失败披露全部保留；只补单人AI协作的证据和阅读方式，不以更多报告增加owner负担。
 
 原71包的范围/估算/依赖、CE五项增量未计价状态及T0未启动边界保持。原文档同步未启用required checks和分档；三档由F020后继工程PR实现，远端保护仍归G02；高风险定向人工技术复核为建议，不增加所有PR的第二位批准人。
 
@@ -133,9 +133,9 @@ P-RESOURCE已于2026-11-13确认单席/每周5日及尽快的相对排期；B08�
 
 ## 交付边界
 
-本批受控变更只有Markdown/规划JSON/离线HTML。原五仓main与共享开发运行服务未因规划修改；独立规划分支未推送、未合main。第一轮旧实现完整回归及本批静态/离线检查分开记录在[初轮报告](../review/reports/pre-phase6-replanning-2026-11-11.md)与[详设增量复核](../review/reports/pre-phase6-design-deepening-2026-11-11.md)。没有真实接口、视觉/业务策略确认或生产门禁证据的部分保留待验，不以原253验收代替。
+本批受控变更只有Markdown/规划JSON/离线HTML。原五仓main与共享开发运行服务未因规划修改；独立规划分支未推送、未合main。第一轮旧实现完整回归及本批静态/离线检查分开记录在[初轮报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/pre-phase6-replanning-2026-11-11.md)与[详设增量复核](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/pre-phase6-design-deepening-2026-11-11.md)。没有真实接口、视觉/业务策略确认或生产门禁证据的部分保留待验，不以原253验收代替。
 
-同日需求回查见[逐项需求闭环审计](../review/reports/pre-phase6-requirements-audit-2026-11-11.md)：已纠正包装器现态、补G06语言profile、AL导入具体反例、E10三项旧挂账限时处置，并保留已确认的高级别上溯抄送。原三项用户可见语义现已确认；B/UX等仍按决策登记等待相应选择，本轮材料交付与自审收口，未来功能/真实验证状态不因此改变。
+同日需求回查见[逐项需求闭环审计](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/pre-phase6-requirements-audit-2026-11-11.md)：已纠正包装器现态、补G06语言profile、AL导入具体反例、E10三项旧挂账限时处置，并保留已确认的高级别上溯抄送。原三项用户可见语义现已确认；B/UX等仍按决策登记等待相应选择，本轮材料交付与自审收口，未来功能/真实验证状态不因此改变。
 
 ## 日期化讨论与确认记录
 
@@ -145,10 +145,10 @@ P-RESOURCE已于2026-11-13确认单席/每周5日及尽快的相对排期；B08�
 
 - 调度三策略与超限余项的方向已确认，详细预算、时隙和恢复合同见[调度恢复详设](../design/schedule-recovery-policy.md)；C03近期基础与I03/P7完整恢复分别交付，未实现的控件不伪装成可保存功能。
 - B03/B04已经同步到类型过滤器、参与/CC管理写入口及决策登记；不用is_sensitive或新增通用权限引擎解决。B05职责方案已确认；组织角色生命周期的实际缺口仍列入C04/D06，不称已修复或已经赋角。
-- 首批PR切片、P6.0模型/工具/身份/扩展合同冻结以及适用门禁见[实施交接候选](../phase6/implementation-handoff.md)。这份切片是可评审方案，未启动功能实现、未修改远端保护，也未豁免现行门禁。
+- 首批PR切片、P6.0模型/工具/身份/扩展合同冻结以及适用门禁见[实施交接候选](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/implementation-handoff.md)。这份切片是可评审方案，未启动功能实现、未修改远端保护，也未豁免现行门禁。
 - 历史问答和早期报告保留其时点；其中“当前三个策略待答”等字样已被本页和决策登记替代，不能据旧快照重复请求已确认事项。
 
-最终候选的五仓完整验证已补齐，具体命令、分母、skip、准备及清理失败链见[需求审计§6](../review/reports/pre-phase6-requirements-audit-2026-11-11.md#6-固定候选的完整运行验证回填)。原6–9功能承接/新增融合已单列[连续性审计](roadmap-capability-continuity.md)与[全项目路线](../roadmap.md)，不以近期Phase6交接替代。
+最终候选的五仓完整验证已补齐，具体命令、分母、skip、准备及清理失败链见[需求审计§6](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/pre-phase6-requirements-audit-2026-11-11.md#6-固定候选的完整运行验证回填)。原6–9功能承接/新增融合已单列[连续性审计](roadmap-capability-continuity.md)与[全项目路线](../roadmap.md)，不以近期Phase6交接替代。
 
 ## 全项目范围校准
 
@@ -178,12 +178,12 @@ UX03、B06、B07均按明确自包含问题得到所有者确认，决策计数�
 
 [新旧对照](roadmap-change-comparison-2026-11-12.md)先说明八项主要变化，再读[执行排期](execution-schedule.md)的13个发布切片与首批顺序。四组补研究有新增证据，另四组有明确开工门，不能将有排期等同已研究。完整包和指定子出口分别验收，避免虚设检查或整宿主阻塞风险；A03为9–14日、D13为4–7日，U06仍待实际逐页基线复估。未启动业务实现，未推送/合main。
 
-首组真实前端基线已补24张合格图，FD07仍部分；发现BL-FE-003并纳入U02早期修复，U02复估4–6日。实际错误/重试/依赖限制与全站剩余见[首组报告](../review/reports/frontend-first-baseline-2026-11-12.md)。
+首组真实前端基线已补24张合格图，FD07仍部分；发现BL-FE-003并纳入U02早期修复，U02复估4–6日。实际错误/重试/依赖限制与全站剩余见[首组报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/frontend-first-baseline-2026-11-12.md)。
 
 
 ## 2026-11-12开工前维护承接
 
-上面的“仅规划材料”描述保持其原收口时点。随后所有者将G07A/G07B前置，五仓版本维护已在独立候选分支本地实现并通过完整门禁/数据恢复验证，尚未推送合main或切换共享环境；见[维护记录](../review/reports/version-modernization-2026-11-12.md)。业务功能、剩余后期详设与真实提供方门仍按原窗口，不据此次SDK/组件升级代销。
+上面的“仅规划材料”描述保持其原收口时点。随后所有者将G07A/G07B前置，五仓版本维护已在独立候选分支本地实现并通过完整门禁/数据恢复验证，尚未推送合main或切换共享环境；见[维护记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/version-modernization-2026-11-12.md)。业务功能、剩余后期详设与真实提供方门仍按原窗口，不据此次SDK/组件升级代销。
 ## 企业UAA条件重核追加（2026-11-12，补估前记录）
 
 原候选收口后，所有者再次明确首次内网接入公司UAA。本轮仅本地核对指南，新增[去敏接入合同](../design/uaa-governance-integration.md)，修正旧17号/§24/§30中零影响、数据权限全自管、配置即用和永久最后授权等结论；不是重做全部业务路线。
@@ -194,7 +194,7 @@ E01下具名C/P/R：P6.0公共管理权/编码/撤权合同门，P6.1公共实�
 
 ## UAA与双模式全路线再审（2026-11-12，补估前记录）
 
-[本轮报告](../review/reports/uaa-dual-mode-roadmap-review-2026-11-12.md)区分UAA前基线与最近双模式候选，复核71包/511来源映射、13发布切片、原能力连续性及跨授权/AI/扩展/前端/运维接缝，修订8组冲突/遗漏。这里只收口规划一致性，不把准确schema、企业政策、实际接入或生产验收当作已完成。
+[本轮报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/uaa-dual-mode-roadmap-review-2026-11-12.md)区分UAA前基线与最近双模式候选，复核71包/511来源映射、13发布切片、原能力连续性及跨授权/AI/扩展/前端/运维接缝，修订8组冲突/遗漏。这里只收口规划一致性，不把准确schema、企业政策、实际接入或生产验收当作已完成。
 
 现在无需再确认已明确原则；实际开工前绑定P-RESOURCE的投入/T0及首发模式/企业激活窗口，首条真实风险通知前绑定B08。UAA-P01在企业激活前，由实施方先核公司要求，再给接管范围、断网可用性/新鲜度和应急/退出具体方案确认；技术字段、SDK、协议与消息格式不逐项交给所有者选择。
 
@@ -223,13 +223,13 @@ E01下具名C/P/R：P6.0公共管理权/编码/撤权合同门，P6.1公共实�
 
 > **2026-11-14模块详设后继**：[模块入口](../phase6/module-detail-index.md)覆盖44个P6父包（两项已交维护）、LS01–LS04及首版本地必要子出口。五份合同补typed DTO、逻辑DDL、状态/事务、三层权限、异常恢复、薄UI和具名TDD，另补无工单AL只读后继的参考Schema。候选成熟度已回填[机器表](planning-design-status.json)；下方各历史快照的30/38包和“模块仍待展开”不代表本批最新成熟度。没有新业务实现、迁移或报价/日历承诺；真实配置和实际产品证据仍按窗口交付。
 
-> **2026-11-14 F014 本轮复核与主线同步**：[关键模块与阶段复核](../review/reports/plan-mainline-readiness-2026-11-14.md)未发现阻塞级遗漏或实质阶段冲突；待确认留逐模块详设。所有者明确批准五仓规划＋此前已验证升级一起经PR合main，实际集成及CI以各PR/准确提交记录为准。排期仅作可调整参考；未启动新业务开发、部署或共享栈切换。
+> **2026-11-14 F014 本轮复核与主线同步**：[关键模块与阶段复核](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/plan-mainline-readiness-2026-11-14.md)未发现阻塞级遗漏或实质阶段冲突；待确认留逐模块详设。所有者明确批准五仓规划＋此前已验证升级一起经PR合main，实际集成及CI以各PR/准确提交记录为准。排期仅作可调整参考；未启动新业务开发、部署或共享栈切换。
 
-> **本日收尾**：[七条输入对账](../review/reports/daily-closeout-2026-11-14.md)记录F008–F012及最新公开发布/清理授权；[模块入口](../phase6/module-design-handoff.md)已补六边和权限/UAA首包。后继F013补本地正式许可与质量优先净估。现在转按模块详设，不把交接清单说成全部准确DTO/DDL已完成；先前草稿PR状态保留时点，后继F014已批准主线同步；准确合入以PR记录为准，仍非产品部署。
+> **本日收尾**：[七条输入对账](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/daily-closeout-2026-11-14.md)记录F008–F012及最新公开发布/清理授权；[模块入口](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/module-design-handoff.md)已补六边和权限/UAA首包。后继F013补本地正式许可与质量优先净估。现在转按模块详设，不把交接清单说成全部准确DTO/DDL已完成；先前草稿PR状态保留时点，后继F014已批准主线同步；准确合入以PR记录为准，仍非产品部署。
 
 > **F013当前首版出口**：公司允许本地账号先正式运行，质量/实际可用优先。先交核心业务联动、完整本地三层权限及UAA-C接缝，完整UAA P/R随后；消息真实HTTP仍在核心。[阶梯](../phase6/first-usable-release-plan.md)、[首版净估候选](local-core-release-estimate.json)及[变化对照](core-release-change-comparison.md)取代原固定2月1日/1月11和18日读法，1月试用仅争取窗口。旧76包长期排程不自动变成首版DAG，真实条件及T0未定。
 
-> **2026-11-14基础先行调整**：先读[基础版与各期边界](../design/foundation-release-boundaries.md)。B0可先用现有底座入网开发试验；B1交最小本地业务与真实扩展接缝。已拆X01-B/后继H、解开只读Q与完整feed/HR前置、把完整UAA公共实现移出公共参考的首批优先链。保留真实激活门及数据/安全/测试义务；新范围未实现，长程总价不等于基础版价。具体变更及验证见[本轮报告](../review/reports/foundation-boundaries-2026-11-14.md)。
+> **2026-11-14基础先行调整**：先读[基础版与各期边界](../design/foundation-release-boundaries.md)。B0可先用现有底座入网开发试验；B1交最小本地业务与真实扩展接缝。已拆X01-B/后继H、解开只读Q与完整feed/HR前置、把完整UAA公共实现移出公共参考的首批优先链。保留真实激活门及数据/安全/测试义务；新范围未实现，长程总价不等于基础版价。具体变更及验证见[本轮报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/foundation-boundaries-2026-11-14.md)。
 
 > **F006当前边界**：所有者已明确确认F004五组及Q01–Q06六组方向，实际配置和新增净估继续按具名窗口处理。UAA先以[离线公共mock](../design/examples/uaa-reference-mock/README.md)承接，真实企业材料留内网；[统一日志审计](../design/unified-observability-audit.md)补分期和扣重。原已计价排程是有界基线，不自动包干新范围；五仓README/社区资产已本地验证，测试栈可重建，品牌/托管/发布及产品实施仍分列。
 

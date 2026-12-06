@@ -228,10 +228,14 @@ def validate_message_hash(document):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--plan-env', default='QUALITY_PLAN')
+    parser.add_argument('--plan-env')
     args = parser.parse_args()
     try:
-        plan = json.loads(os.environ[args.plan_env], object_pairs_hook=unique_object)
+        if args.plan_env is not None or 'QUALITY_PLAN' in os.environ:
+            plan = json.loads(os.environ[args.plan_env or 'QUALITY_PLAN'], object_pairs_hook=unique_object)
+        else:
+            gate = runpy.run_path(str(Path(__file__).with_name('quality-gate.py')))
+            plan = gate['local_core_plan'](Path.cwd())
     except (KeyError, ValueError) as error:
         print('invalid quality plan: ' + str(error), file=sys.stderr)
         return 1

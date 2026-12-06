@@ -1,6 +1,6 @@
 # Phase6 底座、三层权限与身份接缝详细设计
 
-日期：2026-11-14。状态：**模块详细设计候选，未实现**。范围为 G01–G04/G06、C01/C02/C04/C05、D06、E01-UAA-C 及统一审计在本期的适用部分。G07A/B 已合主线并有[新版主线复验](../review/reports/main-verification-2026-11-14.md)，不重新建设或重复计价；正式运行前仍验实际制品和数据恢复。本页将[模块交接](module-design-handoff.md)的第一包展开，业务范围、净估与远期出口继续归[首版计划](first-usable-release-plan.md)、[总账](../planning/planning-backlog.json)。
+日期：2026-11-14。状态：**模块详细设计候选，未实现**。范围为 G01–G04/G06、C01/C02/C04/C05、D06、E01-UAA-C 及统一审计在本期的适用部分。G07A/B 已合主线并有[新版主线复验](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/main-verification-2026-11-14.md)，不重新建设或重复计价；正式运行前仍验实际制品和数据恢复。本页将[模块交接](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/module-design-handoff.md)的第一包展开，业务范围、净估与远期出口继续归[首版计划](first-usable-release-plan.md)、[总账](../planning/planning-backlog.json)。
 
 本页所有新类型、逻辑表和端口均为实施目标；**不是新增现成路由、迁移号或已完成验收**。ID 对外用十进制字符串，时间用带时区 RFC3339；枚举拒绝未知控制值，空集、缺失和 null 不相互替代。既有 errcode/HTTP envelope 继续使用，稳定 reason 对应数值码在实现时登记。
 
@@ -37,7 +37,7 @@ Context 由可信认证层构造，body 的 user_id/operator/role 不替代它�
 
 `IAMReceipt`严格复用[候选Schema](../design/capability-interconnect-detail.schema.json)的`receipt`和`iamState`，上面的`IAMRuntimeView`仅解释其中的`iam_state`，不另设响应格式。两公开命令的`receipt.status=succeeded`证明领域已提交；其中菜单策略运行时仍可`pending`，此时`iam_state.pending_effects=[policy_reload]`，不把它显示成当前策略已生效。角色授予的同步有效集合仍按Schema固定`effective`；菜单策略由pending收敛到effective或superseded。未提交的依赖阻塞用`receipt.status=held`等既定状态，不携表示已提交的`iam_state`。
 
-C05账号和口令写入由原 HTTP/CLI 入口内部使用，**不是这两个公开IAM capability**。`SessionChangeReceipt`是它在同一operation存储上的候选受权状态视图，不进入公共`iamState`，不因会话恢复需求扩宽公开profile。`session_revoke`表示尚待证明的会话安全效果；`session_projection`是§4的持久intent执行机制，两者不作为同一字段的两个枚举值。C05的effective表示本代适用会话投影已确认，不证明任意业务/私有服务已生效。跨视图映射沿[交接表](module-design-handoff.md#2-第一包本地权限与uaa-c接缝的定向输入)，不把来源处理结果、执行状态和运行时生效状态合并为一套字符串。原无消费方的`filter_ref`候选已移除；集合查询直接使用所属模块的有类型过滤接口和字段投影，不引入可跨请求复用的授权令牌。
+C05账号和口令写入由原 HTTP/CLI 入口内部使用，**不是这两个公开IAM capability**。`SessionChangeReceipt`是它在同一operation存储上的候选受权状态视图，不进入公共`iamState`，不因会话恢复需求扩宽公开profile。`session_revoke`表示尚待证明的会话安全效果；`session_projection`是§4的持久intent执行机制，两者不作为同一字段的两个枚举值。C05的effective表示本代适用会话投影已确认，不证明任意业务/私有服务已生效。跨视图映射沿[交接表](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/module-design-handoff.md#2-第一包本地权限与uaa-c接缝的定向输入)，不把来源处理结果、执行状态和运行时生效状态合并为一套字符串。原无消费方的`filter_ref`候选已移除；集合查询直接使用所属模块的有类型过滤接口和字段投影，不引入可跨请求复用的授权令牌。
 
 L1 为当前页面/按钮/API 功能；L2 为该主体可访问的资源行及字段；L3 为此动作、对象状态、职责和字段约束。列表、详情、计数、聚合、导出、历史、附件、任务结果都用同一资源过滤器和字段投影；单对象不可见与不存在同形404，列表/计数/聚合先过滤无权行，空集正常返回，不泄露隐藏数量或因有隐藏行将整页改404。已可见但动作禁止为403。依赖不可证明为503，revision/同号异参为409。不能因没有菜单而拒绝安全首页，也不能由“有首页”增加业务读权。
 
@@ -81,18 +81,18 @@ C04 原批准试点继续仅覆盖 `ticket.Service.Create/Update/Transition` 及
 
 ### 3.3 现状缺陷先修与真实重读（2026-11-15专项后继）
 
-[权限专项](../review/reports/authorization-design-implementation-review-2026-11-15.md)确认的 AUTH-01/03/07 在当前 main 仍开放，不等真实 UAA/HR 才处理。C04/D06 先补这些最小修复，不能以本页已有方向或普通门禁绿替代产品反例：
+[权限专项](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/authorization-design-implementation-review-2026-11-15.md)确认的 AUTH-01/03/07 在当前 main 仍开放，不等真实 UAA/HR 才处理。C04/D06 先补这些最小修复，不能以本页已有方向或普通门禁绿替代产品反例：
 
 - 组织 `status=0` 停止该来源的 L1角色、菜单和 L2 scope/委托；其它直接/组织/参与来源仍独立有效。group/all、透明读、本组和祖先owner路径一并验。BK-20软删组织的已结票档案例外是另一政策，保留登记，不能顺手批量改变。
 - `RoleRepo.ListRoleIDsByUserID` 与 `GetEffectiveRoleCodes` 使用同一有效角色语义，启用子→停用父不再下发父菜单/按钮；接口403与菜单消失分别断言。用户管理用直接角色判断可授档位的独立语义不随展示修复改变。
 - 组织任职管理不等于IAM赋角权。`BindOrgRole/UnbindOrgRole` 不得复用任意`org:%`判定；首个小修候选以现行内置系统级管理者为界，所有获准主体（含admin）均按直接角色复用现有canAssignRole可授档位、目标状态并锁内复验；不能只限admin却仍容许其授更强custom角色。解绑另验可管理目标；未来委托赋角也不放宽此界。只授org:create的普通角色不能把更强custom角色绑到自己所在组织；系统角色禁绑保护仍保留。其它全局组织动作逐项映射现有功能码，owner/admin本组织职责与全局权限分开；是否保留额外全局委托角色在本包实施前确认，不延迟提权修复。
 - `RBACService.GetRoleCodesByUserID` 会命中请求context缓存。守卫后使用显式fresh/DBTX读取端口，在同事务查当前直接/组织/继承角色和账号/组织状态，不能复用守卫前`RolesFromContext`结果；普通同请求展示缓存可保留。
 
-小修也需后端真实路由及三源撤权反例，首版正式使用前完成；C04后续守卫试点仍按§3.2渐进，不因发现具体SQL缺陷扩大成全仓授权平台。服务端归因字段由可信context产生，浏览器不能在任务/消息新建中自填created_by；具体旧任务动作维护边界见[任务详设§8.2](task-activelist-message-detail.md#82-存量任务入口与维护动作的接线门)。
+小修也需后端真实路由及三源撤权反例，首版正式使用前完成；C04后续守卫试点仍按§3.2渐进，不因发现具体SQL缺陷扩大成全仓授权平台。服务端归因字段由可信context产生，浏览器不能在任务/消息新建中自填created_by；具体旧任务动作维护边界见[任务详设§8.2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/task-activelist-message-detail.md#82-存量任务入口与维护动作的接线门)。
 
 ### 3.4 授权编辑的来源与往返（第二轮现状复验）
 
-[第二轮复验](../review/reports/permission-boundary-recheck-2026-11-15.md)新增RECHECK-01/02/03，当前产品仍未修。必须区分三种查询：**直接绑定编辑值、有效三源角色/菜单、用于IAM管理档位的有效直接角色**。`GetUserRoleIDs`作为直接授予编辑出口不能复用effective展开；原样保存不把组织/继承角色固化direct，也不丢弃尚有绑定但停用的角色。停用同ID旧绑定可保留而不授当前权；解除仍核目标/角色管理资格，无权移除则整笔拒绝，不自动并回旧项。新增必须启用并守原可授档位；`canAssignRole`允许等档，`canManageTarget`管理他人才要求严格更强，不能混用。准确wire、增保删及测试见[第一包§3](iam-first-batch-design.md#3-a批的具体前后与验收)。组织/继承及未来UAA受管来源不转为local写；A先给直接编辑说明，不凭现有API编造全来源列表，不要求先建来源管理台。
+[第二轮复验](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/permission-boundary-recheck-2026-11-15.md)新增RECHECK-01/02/03，当前产品仍未修。必须区分三种查询：**直接绑定编辑值、有效三源角色/菜单、用于IAM管理档位的有效直接角色**。`GetUserRoleIDs`作为直接授予编辑出口不能复用effective展开；原样保存不把组织/继承角色固化direct，也不丢弃尚有绑定但停用的角色。停用同ID旧绑定可保留而不授当前权；解除仍核目标/角色管理资格，无权移除则整笔拒绝，不自动并回旧项。新增必须启用并守原可授档位；`canAssignRole`允许等档，`canManageTarget`管理他人才要求严格更强，不能混用。准确wire、增保删及测试见[第一包§3](iam-first-batch-design.md#3-a批的具体前后与验收)。组织/继承及未来UAA受管来源不转为local写；A先给直接编辑说明，不凭现有API编造全来源列表，不要求先建来源管理台。
 
 `SetUserOrgsTx`的集合替换改为同事务差量：保留相同org的角色、scope、来源、时效及joined_at，is_primary仍按既有primary_org_id输入语义更新，不借差量修改缺省/null含义；新增按默认、移除按已准写主及现有owner双轨清理。旧Phase1 DELETE重插实现目前会把admin/group重置member/assigned，不能将仅修改组织ID集合等同重设全部任职属性；具体角色/scope仍走原专用命令。
 
@@ -207,7 +207,7 @@ C-08另含四个必要子例：GET/ETag交错、pending-effect仍推进集合hea
 
 ## 4. C05：账号、AT/RT/PAT 与停用恢复
 
-例如管理员停用一名员工。现有程序先把“已停用”存入 PostgreSQL，再更新 Redis 里的登录状态。若第二步失败，停用已经生效，接口仍可能报错，而且重启后没有可继续处理的同步任务。计划中的 C05 会让旧登录按数据库当前状态拒绝，并给管理员办法查同一次停用是否提交、缓存是否仍待更新。 [现状](#41-c05现有wire与尚未持久化的部分) · [停用失败验收卡](../planning/phase6-b2-acceptance-cards.md#卡一-c05-停用已提交而撤销投影失败)
+例如管理员停用一名员工。现有程序先把“已停用”存入 PostgreSQL，再更新 Redis 里的登录状态。若第二步失败，停用已经生效，接口仍可能报错，而且重启后没有可继续处理的同步任务。计划中的 C05 会让旧登录按数据库当前状态拒绝，并给管理员办法查同一次停用是否提交、缓存是否仍待更新。 [现状](#41-c05现有wire与尚未持久化的部分) · [停用失败验收卡](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/planning/phase6-b2-acceptance-cards.md#卡一-c05-停用已提交而撤销投影失败)
 
 C05 计划在登录用的访问令牌（AT）和刷新令牌（RT）中记录账号的登录版本号，也叫安全代际（epoch）。密码重置或停用推进版本，旧版本令牌失效。计划以 PostgreSQL 中的账号状态和版本为准。Redis 的“投影”是供登录检查使用的同步副本。改账号状态时同时保存一条待同步记录，后台失败后按原记录继续。角色权限变更与登录版本分别记录。个人访问令牌（PAT）检查账号和令牌是否有效、当前操作是否获准，沿独立的撤销和过期规则处理。
 

@@ -4,15 +4,15 @@
 
 > **2026-11-11现行排期**：本稿保留详细设计和历史裁决；范围、依赖、估算与条件项以[新路线](../roadmap.md)、[去重总账](../planning/planning-backlog.md)和[平台边界](../design/platform-evolution.md)为准。旧“合main待办/整包前置/触发未到不排期/所有代拍等切phase6”不再是当前执行顺序；未定语义在对应工作包开工前确认，不能据此认为代码已实现。
 
-> **当前状态（2026-11-11）**。Phase 5 阶段交付与工作区收尾已确认，剩余问题和待验记录已移交 Phase 6。后续进行全项目重新设计规划，本文原有范围、接口、实现方案、波次和工期保留为复核输入，历史批准与估算继续追溯。交付、资源清理实际终态和最终收据见 [Phase 5 验收记录 §8](../phase5/12-scenarios-and-tests.md) 与 [运行手册](../ops/runbook.md)，后续登记见 [07 号](07-backlog-and-triggers.md)。
+> **当前状态（2026-11-11）**。Phase 5 阶段交付与工作区收尾已确认，剩余问题和待验记录已移交 Phase 6。后续进行全项目重新设计规划，本文原有范围、接口、实现方案、波次和工期保留为复核输入，历史批准与估算继续追溯。交付、资源清理实际终态和最终收据见 [Phase 5 验收记录 §8](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/12-scenarios-and-tests.md) 与 [运行手册](../ops/runbook.md)，后续登记见 [07 号](07-backlog-and-triggers.md)。
 
 > **阅读状态（2026-11-11 校准）**。本文的✅和“已拍”保留对应时点的设计确认记录，实现状态按代码与验证证据核对。Phase 5 阶段交付与工作区收尾已确认，后续实施范围及顺序以全项目重规划为准。入口见[阶段总纲](README.md)，原启动顺序与估算保留在[05 号](05-launch-batch.md)。
 
-> **Phase5已关闭修复（2026-11-08校准）**：B-11头像原子绑定与resolveClosedOrMissing事务化已在B06联合固定源门禁及dev/test承接范围，不再重复开发；未合main/生产的边界仍按[最新followup](../review/reports/zhuzhao-report-followup-2026-11-08.md)固定端点核对。这不关闭通用dbtx试点。旧1.5天表为当时估算，当前范围扣除已关闭两件后再圈批。
+> **Phase5已关闭修复（2026-11-08校准）**：B-11头像原子绑定与resolveClosedOrMissing事务化已在B06联合固定源门禁及dev/test承接范围，不再重复开发；未合main/生产的边界仍按[最新followup](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/zhuzhao-report-followup-2026-11-08.md)固定端点核对。这不关闭通用dbtx试点。旧1.5天表为当时估算，当前范围扣除已关闭两件后再圈批。
 
-> **收尾承接（2026-11-11）**：Phase5 走查新增问题的当前分类与关闭证据以 [12 号 §8](../phase5/12-scenarios-and-tests.md) 为准，Phase6 去向由 [07 号 §3.4](07-backlog-and-triggers.md) 逐项挂接。公式引用、文件字段更新与回调状态等 C1–C3 记录和其余待办统一移入 Phase6 重规划，保留风险和约束。任务结果映射、字段 ACL、布局和交互增强也在同一轮规划中复核，接口、实现与具体波次待定。
+> **收尾承接（2026-11-11）**：Phase5 走查新增问题的当前分类与关闭证据以 [12 号 §8](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/12-scenarios-and-tests.md) 为准，Phase6 去向由 [07 号 §3.4](07-backlog-and-triggers.md) 逐项挂接。公式引用、文件字段更新与回调状态等 C1–C3 记录和其余待办统一移入 Phase6 重规划，保留风险和约束。任务结果映射、字段 ACL、布局和交互增强也在同一轮规划中复核，接口、实现与具体波次待定。
 
-> **文档定位**：启动批账本（2026-10-26 建档）——把散在 [README §7](README.md)、[00 号](00-flow-engine-v2.md)、[债台账 B 组](../phase5/s6-s5-debt-ledger.md) 的启动批内容收拢成一张总账。**启动批 = 立项动作 → 本批基建 → R1 开工**；全程**不进核心切片计时**（D25「核心 6 周守住」从启动批出口起算）。
+> **文档定位**：启动批账本（2026-10-26 建档）——把散在 [README §7](README.md)、[00 号](00-flow-engine-v2.md)、[债台账 B 组](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) 的启动批内容收拢成一张总账。**启动批 = 立项动作 → 本批基建 → R1 开工**；全程**不进核心切片计时**（D25「核心 6 周守住」从启动批出口起算）。
 
 ## 1. 启动批构成（三层）
 
@@ -25,7 +25,7 @@ X1 漏扫源（~~契约获取=外部第一动作、首源适配器与 DoD 的阻
 | 件 | 量级 | 出口贡献 |
 |----|------|---------|
 | R3 前置待建四件（prefill 端点 / params 泛化 / external_http 适配器 / DataFetcher 超时·限流·审计） | 3–4 天 | 接入地基（R3 接真实外部源前必须；11 号 §1 既定）。**M1 注（2026-10-28 核查）**：C-2 拆两半：后端三件（prefill 端点/params 泛化/external_http）已入 Week 0「R3 前置四件」；「前端交互」（编辑时预填运行时 UI/三档错误 UX）不在四件内——随 R3 立项批圈范围时计入（2026-11-01 与 07 号 §3.2/§4.1 对齐口径） |
-| HR 目录接口 mock 先行 + S3a 指派轴扩充 | 2–3 天 | 指派地基（R1 owner 指派 / R3 按部门负责人·直接上级分派——**2026-11-02 验收口径补：任意层级上溯 resolveOrgHead(orgID,targetLevel)[一级部门负责人=P1-6 矩阵首实例消费方]**；真实 HR 到位=换 adapter；[hr-directory-sync](../proposal/hr-directory-sync.md)） |
+| HR 目录接口 mock 先行 + S3a 指派轴扩充 | 2–3 天 | 指派地基（R1 owner 指派 / R3 按部门负责人·直接上级分派——**2026-11-02 验收口径补：任意层级上溯 resolveOrgHead(orgID,targetLevel)[一级部门负责人=P1-6 矩阵首实例消费方]**；真实 HR 到位=换 adapter；[hr-directory-sync](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md)） |
 | BK-21 护栏泛化 | 1–2 天 | L2 地基（risk_items 接 L2 的 fail-closed 哨兵泛化 + **双 org 可见支**：主锚风险团队 org + 副锚 affected_org 只读 + owner 读写——第四组拍板，GetFilter 两 OR 支，cc 读特例同模式） |
 | mock IdP（可选随行） | ~1 天 | UAA 离线验收地基（A5 既定） |
 | **漏扫源 mock 适配器 + 模拟数据集**（2026-10-27 所有者：X1 改 mock 先行） | ~1 天 | 源地基（`RiskSourceConnector` 首个实现=mock；数据集覆盖指纹归并/重推/已关闭重报/级别与系统分布；真实漏扫=契约到位换 adapter，同 HR mock 模式） |
@@ -36,7 +36,7 @@ X1 漏扫源（~~契约获取=外部第一动作、首源适配器与 DoD 的阻
 ### 1.3 phase5 尾款随行（B0-1 圈范围时统一定序重锚）
 
 - 工单×任务接缝三件：**B-20** spawn_task `from:ticket.field` 入参映射（与 [03 号 §3.3](03-r3-ticket-linkage.md) 映射语义合并设计）/ **B-21** 转换级 meta 前端配置面（范围随 S2 走查结论门控：基础档 vs 设计器整合批）/ **B-8** `run.succeeded` 反向链（工单触发任务闭环）。
-- S6/S5 债小件（B-1/2/3/16 等）——清单见 [债台账 B 组](../phase5/s6-s5-debt-ledger.md)，原「B6-7 二期」锚已失效，圈范围时统一重锚。
+- S6/S5 债小件（B-1/2/3/16 等）——清单见 [债台账 B 组](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md)，原「B6-7 二期」锚已失效，圈范围时统一重锚。
 - **B 组开项重锚清单（2026-10-27 全景审计 P3-B-2 落实——圈范围时逐项点名防遗漏）**：
 
 | 组 | 项 | 量级 |
@@ -62,7 +62,7 @@ X1 漏扫源（~~契约获取=外部第一动作、首源适配器与 DoD 的阻
 
 ## 3. 不锁启动批（明确出清）
 
-- **dbtx 试点批（13 号 BK11 彻底方案，✅ 2026-10-28 拍定）**：dbtx 包（连接解析跟随 ctx，~100 行）+ ticket 域切换 + BK11 负向测试（故意事务内调池读——断言不挂死且 Warn）+ 全量回归，~0.5–1 天；**排期 = Phase6 重规划时确定，原 phase5 走查后小批选项已收为后续输入**（Week 0 动 ticket 域时顺手——不进 Week 0 合计，随批捎带）；批 2 推广批待试点结论；试点范围含 resolveClosedOrMissing tx 化（2026-11-01 审计 P2-1 残留随批同修）；详 [13 号 §7](../review/13-bk11-pool-deadlock-2026-10-26.md)。
+- **dbtx 试点批（13 号 BK11 彻底方案，✅ 2026-10-28 拍定）**：dbtx 包（连接解析跟随 ctx，~100 行）+ ticket 域切换 + BK11 负向测试（故意事务内调池读——断言不挂死且 Warn）+ 全量回归，~0.5–1 天；**排期 = Phase6 重规划时确定，原 phase5 走查后小批选项已收为后续输入**（Week 0 动 ticket 域时顺手——不进 Week 0 合计，随批捎带）；批 2 推广批待试点结论；试点范围含 resolveClosedOrMissing tx 化（2026-11-01 审计 P2-1 残留随批同修）；详 [13 号 §7](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/13-bk11-pool-deadlock-2026-10-26.md)。
 - **登录/登出审计已实现（2026-11-11 源码复核）**：`internal/service/auth_service.go` 的 `AuthService.Login` 显式调用 `AuditService.LogLogin` 记录成功、凭证错误和锁定等结果。`internal/router/router.go` 的 `/auth/logout` 位于挂载 `middleware.AuditLog` 的认证自服务组。原「登录成功/失败/登出零审计」判断失效，本项按现有入口复验并登记关闭。
 - **审计归档 cron 默认值（2026-10-27 第六组已确认的剩余执行项）**：`audit.archive.cron_enabled` 代码默认仍为 `false`，现有环境可通过环境变量覆盖，单凭默认值无法判定某个部署是否已启用。默认值、runbook 运行前提及运行验证移入 Phase6 重规划。执行前核对真实冷存储目录、挂载与保留策略，验证导出失败和恢复重试时不丢记录，再以实际配置和 cron 运行证据关闭。旧「审计卫生小批 ~1 天」为历史估算，剩余范围按实施复核。
 - **外部供应商协作（VISION §1，2026-10-28 核查=全仓唯一真孤儿，外审核出）**：供应商提交/查看自己工单 / 内部工单选择性共享两档需求——登记触发驱动（依赖外部协作者账号体系，phase6/7 均未承接）；
@@ -82,8 +82,8 @@ X1 漏扫源（~~契约获取=外部第一动作、首源适配器与 DoD 的阻
 | [00 号](00-flow-engine-v2.md) | P6-R0 流程引擎 v2（✅ 已批准启动段 2026-10-28；B0 两波批次表+四拍板点；尾款随其 B0-1 圈范围） |
 | [06 号](06-ticket-completeness.md) | P6-R0b 工单完善批（✅ 已批准 B 档 2026-10-27；§1.1 立项动作行 / §2 依赖 4；件 1 为 R3 硬前置） |
 | [README §7](README.md) | Week 0 拍板状态与待触发总账（本文件是 §7 的账本级展开） |
-| [债台账 B 组](../phase5/s6-s5-debt-ledger.md) | 尾款件清单与重锚 |
-| [hr-directory-sync](../proposal/hr-directory-sync.md) | HR mock 件蓝本（§5.1 接口蓝图+前置件注记） |
+| [债台账 B 组](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md) | 尾款件清单与重锚 |
+| [hr-directory-sync](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md) | HR mock 件蓝本（§5.1 接口蓝图+前置件注记） |
 | [dd §29](../design/design-decisions.md) | BK-21 触发 / S3b 蓝本 / SLA 边界 |
 
 ## 6. T1 核心清单（2026-10-27 六组拍板汇总——phase6 立项拍板 SSOT）
@@ -124,7 +124,7 @@ X1 漏扫源（~~契约获取=外部第一动作、首源适配器与 DoD 的阻
 | — | 触发/候选 | 件 13 邮件 adapter（H-2 钉钉后降触发）/ 件 15 完整映射档（P2）/ 件 11 随 R1 聚合 ✅ / 件 12 留 S3b |
 | — | P2 触发登记 | watcher/状态级字段权限/软删/predue/每日汇总/评论编辑删除/动态列/批量操作/类型克隆/工单评价/类型级发起范围 |
 
-配置晋级的包、计划审批与补偿契约见[跨环境配置晋级提案](../proposal/config-promotion.md)。确认实施后，件 7 的验收仍是首次生产配置晋级的门槛，原 §6.1 顺序在全项目重规划时复核。
+配置晋级的包、计划审批与补偿契约见[跨环境配置晋级提案](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/config-promotion.md)。确认实施后，件 7 的验收仍是首次生产配置晋级的门槛，原 §6.1 顺序在全项目重规划时复核。
 
 ### 6.4 phase5 尾款与账目
 
@@ -203,7 +203,7 @@ X1 漏扫源（~~契约获取=外部第一动作、首源适配器与 DoD 的阻
 
 以下仅用于追溯，不是当前实施合同；有效说明与待定约束以正文标注为准。原有日期变更记录继续保留。
 
-> > 2026-11-06 ECO-B06承接：B-11头像原子绑定及 `resolveClosedOrMissing` tx化已分别在 `d07f560` / `475b7ac` 独立分支完成固定门禁、代码层关闭，**主线/部署待承接**。下表原估与范围保留历史，承接后不重复开发两件，也不借此销账dbtx总体试点。详[B06报告](../review/reports/zhuzhao-ecosystem-audit-b06-storage-transactions-2026-11-05.md)。
+> > 2026-11-06 ECO-B06承接：B-11头像原子绑定及 `resolveClosedOrMissing` tx化已分别在 `d07f560` / `475b7ac` 独立分支完成固定门禁、代码层关闭，**主线/部署待承接**。下表原估与范围保留历史，承接后不重复开发两件，也不借此销账dbtx总体试点。详[B06报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/zhuzhao-ecosystem-audit-b06-storage-transactions-2026-11-05.md)。
 
 </details>
 

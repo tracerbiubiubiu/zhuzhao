@@ -1124,8 +1124,8 @@
     "waiting_rule": "MR1 and formal exits remain conditional on real inputs/evidence. The effective-day sequence assumes required inputs are available and never treats unknown waiting as zero calendar days."
   },
   "current_source_link_docs": [
-    "docs/phase6/module-design-handoff.md",
-    "docs/phase6/task-activelist-message-detail.md",
+    "docs/architecture/system-overview.md",
+    "docs/modules/b3-integration.md",
     "docs/design/extension-compatibility.md",
     "docs/design/authorization-model-and-engine-choice.md",
     "docs/design/rbac-inheritance-and-cascade.md"

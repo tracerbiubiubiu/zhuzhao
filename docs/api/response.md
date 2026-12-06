@@ -124,7 +124,7 @@ HTTP 状态按场景选取（见[错误码登记 §1](errcode.md#1-主仓当前�
 2. **`message` 仅用户可见文案**——禁止返回堆栈、SQL、Redis key、内部路径。
 3. Handler / 中间件 **禁止** 直接 `c.JSON` 裸业务结构；统一走 `response.Fail` / `response.Error` / `response.ForbiddenError` 等。
 4. 未识别错误：HTTP **500**，`code: 10000`，`message: "服务器内部错误"`。
-5. **AuthN 拒绝**（混用凭证、token 无效、AK 验签失败等）：`data` 仍为 `null`；禁止返回「哪条凭证错了」；混用 Bearer + AK/SK 用 **HTTP 400 + code 20008**。处理细则见 [phase1/02-auth.md §非法认证请求的处理](../phase1/02-auth.md#非法认证请求的处理实现必读)。
+5. **AuthN 拒绝**（混用凭证、token 无效、AK 验签失败等）：`data` 仍为 `null`；禁止返回「哪条凭证错了」；混用 Bearer + AK/SK 用 **HTTP 400 + code 20008**。处理细则见 [phase1/02-auth.md §非法认证请求的处理](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/02-auth.md#非法认证请求的处理实现必读)。
 
 ---
 
@@ -193,7 +193,7 @@ HTTP 状态按场景选取（见[错误码登记 §1](errcode.md#1-主仓当前�
 |------|------|
 | [errcode.md](./errcode.md) | 错误码清单、HTTP 映射、Phase 1 验收对照 |
 | [architecture.md §16](../design/architecture.md#16-统一响应与错误处理) | 架构层概述（细节以本文为准） |
-| [phase1/README.md §1.3](../phase1/README.md) | 端到端验收路径 |
+| [phase1/README.md §1.3](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/README.md) | 端到端验收路径 |
 
 ---
 

@@ -91,7 +91,7 @@ G06/P6.1交付一个轻量模板及版本清单：提交策略等机械公共文
 
 验收预期先来自业务合同，独立于实现生成；实现agent与新上下文审查分别检查需求、实际diff和原始执行证据，必要时在固定快照重跑反例。重点看权限/数据/事务/幂等/恢复及是否复用现有用例、是否引入无必要的依赖/抽象。测试、skip、阈值、fixture、CI、豁免和协作规则变更显影，合理需求变化须说明业务原因；同模型/不同模型审查均可能有共同盲点，不能用两个通过意见代替验证。
 
-所有者日常看[短审阅卡](../phase6/implementation-handoff.md#单维护者短审阅卡)、真实旅程和待决风险；详细资料按需展开。现行入口保留平台边界/写主、关键不变量与测试、运行恢复和待决，不将历史报告变成日常必读，不重复抄写SSOT。观察逃逸缺陷、返工/回退、首次失败/flaky重跑、验收积压和恢复实证，先建立基线，不用代码/文档/agent数量替代质量。
+所有者日常看[短审阅卡](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/implementation-handoff.md#单维护者短审阅卡)、真实旅程和待决风险；详细资料按需展开。现行入口保留平台边界/写主、关键不变量与测试、运行恢复和待决，不将历史报告变成日常必读，不重复抄写SSOT。观察逃逸缺陷、返工/回退、首次失败/flaky重跑、验收积压和恢复实证，先建立基线，不用代码/文档/agent数量替代质量。
 
 首次企业UAA、复杂授权、破坏性迁移或无人值守写启用前，若维护者不能判断关键实现，建议安排可信工程师做限定边界技术复核；这不是本次自动增加第二位合入批准人，也不默认购买外部服务。专业平台与私有材料仍按隔离规则处理。公开实践参考[Google小批变更](https://google.github.io/eng-practices/review/developer/small-cls.html)、[文档精简](https://google.github.io/styleguide/docguide/best_practices.html)、[Claude Code可执行检查](https://code.claude.com/docs/en/best-practices)和[GitHub AI审查限制](https://docs.github.com/en/copilot/responsible-use/agents)；本项目已有TDD/全绿提交纪律优先，不照搬外部红测试先提交流程。
 

@@ -212,7 +212,7 @@ Redis 恢复且吊销状态完整时，仍有效的会话可以按原规则继�
 
 三层是**合取**关系（Allow ⟺ L1 ∧ L2 ∧ canOperate）：前一层拒绝则直接返回，不进入下一层。大多数请求在第一层就被拦截。
 
-> **决策（路径 A，2026-08-26 拍板）**：L2 可见性在前，属主判断不短路 L2。属主是可见性集合的一个特例（assigned scope = 仅属主可见），不是独立短路层。详见 [phase2/11-authz-architecture-review §2](../phase2/11-authz-architecture-review.md#2-q1l2l3-执行顺序已拍板l2-可见性在前路径-a)。
+> **决策（路径 A，2026-08-26 拍板）**：L2 可见性在前，属主判断不短路 L2。属主是可见性集合的一个特例（assigned scope = 仅属主可见），不是独立短路层。详见 [phase2/11-authz-architecture-review §2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/11-authz-architecture-review.md#2-q1l2l3-执行顺序已拍板l2-可见性在前路径-a)。
 
 ---
 
@@ -553,7 +553,7 @@ Casbin 策略表是独立的数据源（`casbin_rule` 表），不依赖 User/Or
 
 ### 7.5 种子数据 migration 设计
 
-种子数据放在独立 migration 文件中，用 `ON CONFLICT DO NOTHING` 保证幂等。完整示例见 [data-init.md](../proposal/data-init.md) §4.2。
+种子数据放在独立 migration 文件中，用 `ON CONFLICT DO NOTHING` 保证幂等。完整示例见 [data-init.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/data-init.md) §4.2。
 
 ```sql
 -- migrations/000002_seed.up.sql（节选）
@@ -829,7 +829,7 @@ Phase 1 骨架阶段用内存 Adapter（`memdb`），生产环境必须持久化
 ### 10.3 决策
 
 **选型：`noho-digital/casbin-pgx-adapter`（Casbin v3 + pgx v5）**
-- SSOT：[phase1/03-authz.md](../phase1/03-authz.md)、[phase1/01-infra.md](../phase1/01-infra.md)
+- SSOT：[phase1/03-authz.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/03-authz.md)、[phase1/01-infra.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/01-infra.md)
 - 兼容 Casbin v3（API 与 v2 基本一致，迁移成本低）
 - 兼容 pgx v5（项目当前版本）
 - 支持 pgxpool（通过 `NewAdapterWithPool` 传入现有连接池）
@@ -933,7 +933,7 @@ CREATE TABLE casbin_rule (
 
 ### 12.2 当前"自研"方案的真实定位
 
-以下是早期**组织树关系SQL**示例，不是通用ReBAC引擎。2026-11-15实际授权已包含三源角色、组织委托、创建人/处理人/CC与数据范围，不能再概括为“一条SQL”。示例使用 **`resource_owners` 泛化表（当时可选稿）**；实际工单直接用自身字段（见 [phase2/02-authz-resource.md](../phase2/02-authz-resource.md)）。
+以下是早期**组织树关系SQL**示例，不是通用ReBAC引擎。2026-11-15实际授权已包含三源角色、组织委托、创建人/处理人/CC与数据范围，不能再概括为“一条SQL”。示例使用 **`resource_owners` 泛化表（当时可选稿）**；实际工单直接用自身字段（见 [phase2/02-authz-resource.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/02-authz-resource.md)）。
 
 ```sql
 -- 用户 → 所属组织 → ltree 路径遍历 → 是否到达资源所属组织
@@ -1143,7 +1143,7 @@ type remoteUserQueryService struct {
 | Casbin 策略存储 | ✅ 已明确 | PostgreSQL adapter，当前阶段内存 adapter 过渡 |
 | Wire 生成 vs 手动 | ✅ 已明确 | Wire CLI 已安装，`make wire` 自动生成 |
 | 部署与代码解耦 | ✅ 已确认 | 一套代码、配置驱动多种部署；业务层不感知拓扑。见 [§18 部署与代码解耦](./design-decisions.md#18-部署与代码解耦一套代码多种部署) |
-| 存量 qingtao/aksk 与自研 M2M 签名 | ✅ 已确认 | **仅 Canonical，强制迁移**；不双栈、不保留 `x-auth-*` 验签。见 [phase1/02-auth.md §已决策：存量 qingtao/aksk 迁移策略](../phase1/02-auth.md#已决策存量-qingtaoaksk-迁移策略)。**⚖ 2026-10-13 翻案（有限并存）**：迁移窗口内经 utils `aksk/compat` 独立重实现兼容层承接存量调用方（不引原库、专用路由组隔离、迁移完成后整包删除），详见 02-auth 同节翻案追记 |
+| 存量 qingtao/aksk 与自研 M2M 签名 | ✅ 已确认 | **仅 Canonical，强制迁移**；不双栈、不保留 `x-auth-*` 验签。见 [phase1/02-auth.md §已决策：存量 qingtao/aksk 迁移策略](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/02-auth.md#已决策存量-qingtaoaksk-迁移策略)。**⚖ 2026-10-13 翻案（有限并存）**：迁移窗口内经 utils `aksk/compat` 独立重实现兼容层承接存量调用方（不引原库、专用路由组隔离、迁移完成后整包删除），详见 02-auth 同节翻案追记 |
 
 ---
 
@@ -1175,7 +1175,7 @@ type remoteUserQueryService struct {
 
 ## 16. 事件驱动方案：Outbox + Asynq
 
-> **原分期备忘**：本节记录最初候选路线，不是落地清单。zhuzhao 当前领域事件面是进程内 `HookRegistry`，未因 taskrunner 使用 Asynq 就获得本仓 Outbox/Relay；任务执行、领域事件与审计判定日志是不同链路。现行解释见 [Phase 5 S6](../phase5/06-s6-message-notification.md)。
+> **原分期备忘**：本节记录最初候选路线，不是落地清单。zhuzhao 当前领域事件面是进程内 `HookRegistry`，未因 taskrunner 使用 Asynq 就获得本仓 Outbox/Relay；任务执行、领域事件与审计判定日志是不同链路。现行解释见 [Phase 5 S6](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/06-s6-message-notification.md)。
 
 
 ### 决策：分阶段引入，Phase 1 用进程内事件，Phase 2 引入 Outbox + Asynq
@@ -1302,22 +1302,22 @@ type remoteUserQueryService struct {
 
 → **[rbac-inheritance-and-cascade.md](./rbac-inheritance-and-cascade.md)**（SSOT，**Phase 2b+ 再实现**）
 
-**相关文档**：[architecture.md §11](./architecture.md#11-部署架构)、[phase1/10-concurrency.md](../phase1/10-concurrency.md)、[proposal/deployment-evolution.md](../proposal/deployment-evolution.md)、[roadmap.md](../roadmap.md)。
+**相关文档**：[architecture.md §11](./architecture.md#11-部署架构)、[phase1/10-concurrency.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/10-concurrency.md)、[proposal/deployment-evolution.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/deployment-evolution.md)、[roadmap.md](../roadmap.md)。
 
 ## 20. 职责分离（SoD）延后决策
 
-> **日期**：2026-08-31 落档 ｜ **来源**：[phase2/11-authz-architecture-review §4](../phase2/11-authz-architecture-review.md)（结论在该评审中已给出，本次补正式落档）
+> **日期**：2026-08-31 落档 ｜ **来源**：[phase2/11-authz-architecture-review §4](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/11-authz-architecture-review.md)（结论在该评审中已给出，本次补正式落档）
 >
-> **编号说明**：该评审原建议编号 P2-D7，后被 [phase2/00 §10 变更记录](../phase2/00-implementation-plan.md) 的「P2-D7 = Phase 2b 三轨拆分」复用——本条改挂本节编号，避免歧义。
+> **编号说明**：该评审原建议编号 P2-D7，后被 [phase2/00 §10 变更记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/00-implementation-plan.md) 的「P2-D7 = Phase 2b 三轨拆分」复用——本条改挂本节编号，避免歧义。
 
 **决策**：现在不建模 SoD（职责分离），落「延后 + 届时优先动态 SoD」记录：
 
 - NIST RBAC 分 flat / hierarchical / constrained（含 SoD 静态/动态互斥）。当前实现为 flat RBAC（角色→接口），无互斥约束。
-- 审批流属 Phase 3（[10-ticket-business §4](../phase3/10-ticket-business.md)，BranchedStateEngine）。届时真实需求形态是**动态 SoD**（「不能审批自己发起的申请」——工作流规则），而非静态角色互斥（「不能同时持有审批人与申请人角色」——过粗且难配置）。
+- 审批流属 Phase 3（[10-ticket-business §4](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/10-ticket-business.md)，BranchedStateEngine）。届时真实需求形态是**动态 SoD**（「不能审批自己发起的申请」——工作流规则），而非静态角色互斥（「不能同时持有审批人与申请人角色」——过粗且难配置）。
 - 现在建互斥表属过度设计；schema 无需预留。
-- 设计期注意：审批流的节点审批人解析已按 [`Assignee {rule, values}` 策略模型](../phase3/10-ticket-business.md) 设计（2026-08-31，eflow 对标），动态 SoD（如"审批人 ≠ 发起人"）在该模型上以运行时规则表达。
+- 设计期注意：审批流的节点审批人解析已按 [`Assignee {rule, values}` 策略模型](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/10-ticket-business.md) 设计（2026-08-31，eflow 对标），动态 SoD（如"审批人 ≠ 发起人"）在该模型上以运行时规则表达。
 
-**关联**：[10-ticket-business §4](../phase3/10-ticket-business.md)（BranchedStateEngine）、[11-authz-architecture-review §4](../phase2/11-authz-architecture-review.md)
+**关联**：[10-ticket-business §4](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/10-ticket-business.md)（BranchedStateEngine）、[11-authz-architecture-review §4](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/11-authz-architecture-review.md)
 
 ## 21. 软删组织与遗留工单的委托语义
 
@@ -1334,17 +1334,17 @@ type remoteUserQueryService struct {
 
 **翻案条件**：出现「删组织必须收回遗留工单管辖」的真实运维诉求；或证明 `owner_user_ids` 双轨不变量有洞（普通 Delete 路径也能带 owner 软删）；或合规要求「删除即权限终止」。届时修法 = 三处 SQL 各加一行 `AND o.deleted_at IS NULL`（vg 路径的 ghost 随之消亡），无需动守卫。
 
-**关联**：[09-ticket §5.2](../phase2/09-ticket.md)（策略 B 可见性）、[04-org-delegation §4.2](../phase2/04-org-delegation.md)（D7/D8）、00 §9 BK-20（禁删守卫待实施）、[phase2/11-authz-architecture-review](../phase2/11-authz-architecture-review.md)（Q5 不变量——本决策不涉缓存，与「每请求实时判定」兼容）
+**关联**：[09-ticket §5.2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/09-ticket.md)（策略 B 可见性）、[04-org-delegation §4.2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/04-org-delegation.md)（D7/D8）、00 §9 BK-20（禁删守卫待实施）、[phase2/11-authz-architecture-review](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/11-authz-architecture-review.md)（Q5 不变量——本决策不涉缓存，与「每请求实时判定」兼容）
 
 ## 22. Phase 3 执行结构修订（2026-09-02 所有者拍板）
 
-**背景**：Phase 3 排期规划稿（[phase3/13](../phase3/13-implementation-plan.md)）评审对话中，所有者对执行结构做出六项拍板，修订 2026-08-31 的部分决议。逐项：
+**背景**：Phase 3 排期规划稿（[phase3/13](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/13-implementation-plan.md)）评审对话中，所有者对执行结构做出六项拍板，修订 2026-08-31 的部分决议。逐项：
 
-1. **「W2 硬前置 W1」修订为「M2 硬依赖 = Asynq 底座」**：单实例起步时 multi-instance/Watcher 无验收手段（MI1–5 需 2 实例环境）；防重不依赖多实例里程碑——asynq Redis 集中调度天然防任务重跑，`sla:scan` 配 Unique、L1 消费配 advisory lock（[02-multi-instance](../phase3/02-multi-instance.md) 既有约定，W2 写码时遵守）。M1（observability/multi-instance/audit-l2）整体降 🚦「部署形态升级为多实例时启动」；**翻案条件**：启动时即确定多实例部署 → 恢复原前置。风险对冲：M2 交付后起多实例前，按 02 号文档复核消费代码（约定已在档，成本低）。
-2. **HR 同步从「2b-ext 按需」升为主链正式任务**：组织架构来自公司接口定时更新为已确认的真实运行方式。本次实施「预留接口版」：`HRFetcher` 接口 + sync 引擎 + 本地 mock adapter，公司内网 adapter 后续实现接口即接入（零改引擎）。启动设计须拍板：离职在途工单处置、部门撤销 × tickets.org_path 级联（[hr-directory-sync §3.2/§4.3](../proposal/hr-directory-sync.md) 待设计块）+ **跨部门权限分配规则**（新加，见第 4 条）。
+1. **「W2 硬前置 W1」修订为「M2 硬依赖 = Asynq 底座」**：单实例起步时 multi-instance/Watcher 无验收手段（MI1–5 需 2 实例环境）；防重不依赖多实例里程碑——asynq Redis 集中调度天然防任务重跑，`sla:scan` 配 Unique、L1 消费配 advisory lock（[02-multi-instance](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/02-multi-instance.md) 既有约定，W2 写码时遵守）。M1（observability/multi-instance/audit-l2）整体降 🚦「部署形态升级为多实例时启动」；**翻案条件**：启动时即确定多实例部署 → 恢复原前置。风险对冲：M2 交付后起多实例前，按 02 号文档复核消费代码（约定已在档，成本低）。
+2. **HR 同步从「2b-ext 按需」升为主链正式任务**：组织架构来自公司接口定时更新为已确认的真实运行方式。本次实施「预留接口版」：`HRFetcher` 接口 + sync 引擎 + 本地 mock adapter，公司内网 adapter 后续实现接口即接入（零改引擎）。启动设计须拍板：离职在途工单处置、部门撤销 × tickets.org_path 级联（[hr-directory-sync §3.2/§4.3](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md) 待设计块）+ **跨部门权限分配规则**（新加，见第 4 条）。
 3. **activelist 集成拆两半**：zhuzhao 定位 = 工单系统单向上游——**本次 Phase 3 执行「审批通过 → L1 事件 → Asynq 任务 → ActivelistWriter 接口」管道**（数据契约进 7-0 拍板）；E13 反代 / G1 Mongo→PG / G3 多源 ingress 作为架构蓝图保留（ADR-003），🚦 由 activelist 独立项目成型触发。**activelist 使用独立数据库**（与工单库故障隔离）拍板认可。审批通过事件 = 写入触发点。
 4. **跨部门签发模型拍板：建单不选部门、只指派给人**（assigned_to 可为外部门成员）。可见性/读写由属主豁免（`created_by OR assigned_to`）覆盖，与部门无关；跨部门处理人的 API 能力（update/推进/评论）由 viewer 等角色的 AssignMenus 运营配置补齐（L1 授权 + L2 属主边界，零开发）。**转派部门端点不做**（签发在创建时由指派完成）。衍生拍板项进 7-0：通知/SLA 的「跟人（处理人所属组织 owner）vs 跟单（工单归属组织）」语义、账号初始化依赖 HR 同步全量覆盖。
-5. **7c 完整工单引擎照做（硬交付维持）**：Phase 3 原设想 = 完整工单能力，含完整引擎，参考 easy-workflow（[10 §4.8](../phase3/10-ticket-business.md) 复核结论）。
+5. **7c 完整工单引擎照做（硬交付维持）**：Phase 3 原设想 = 完整工单能力，含完整引擎，参考 easy-workflow（[10 §4.8](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/10-ticket-business.md) 复核结论）。
 6. **工单引擎须可替换（新增约束）**：以 `WorkflowEngine` 接口抽象引擎（Start/Advance/CanAct/OnEvent 类契约），service 构造注入 + 配置选择实现（先例：ResourceAuthorizer 接缝）；**实例状态存储分通用层（状态/当前节点/参与者，通用表字段）与引擎私有层（JSONB）**——接口可换而存量实例可结转或按旧引擎跑完，杜绝「接口换了数据迁不动」。接口契约与分层细节 7-0 拍板后落 10 号 §4。
 
 ## 23. Phase 3 重定位：工单自研暂缓（内部引擎优先，自研兜底），通用能力 + 内网迁移主线（2026-09-02 所有者拍板）
@@ -1494,7 +1494,7 @@ type remoteUserQueryService struct {
 - **S9 威胁情报缓存代理（2026-10-08 同日第六轮指示，概要登记）**：对已有威胁情报 web 应用做能力补全（应用本体不动）——其每日/每小时查询配额受限，建缓存库（缓存键=情报类型+查询值；**TTL 7/30 天双档**；配额耗尽降级策略启动拍板），查询先缓存后回源。**归属判定 = phase5**（所有者口径"phase5=通用能力，phase6=业务能力"——本件是"外部限流 API 缓存代理"通用件，威胁情报仅为首个消费者）；**消费方 = phase6 风险模块 R1**（情报源之一）。phase5 定位随之校准：~~前端可视化配置线~~ → **前端可视化配置与通用能力底座线**。量级 ~1 周；上游 API 契约由企业方提供。
 - **不变项**：~~§23 工单自研暂缓不因本登记翻转~~（**2026-10-09 已翻案**，见 §29——S1/S2 定性不变；S3 已解冻拆 S3a/S3b 并进入排期，级联已按 VISION §4 执行）。
 - **红线同构**：16 号「不做通用流程引擎」对工单侧同构适用——只做工单域状态图 + 语义配置，不做 BPMN 平台；跨系统编排仍归 taskrunner。
-- **落点**：范围/量级/边界/代码级现状锚点 SSOT = [phase5/README.md](../phase5/README.md)；启动时另立实施计划，编号 namespace 启用 **P5-***（既有 namespace 已全占用）。
+- **落点**：范围/量级/边界/代码级现状锚点 SSOT = [phase5/README.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/README.md)；启动时另立实施计划，编号 namespace 启用 **P5-***（既有 namespace 已全占用）。
 - **S10 追加 + UAA 评估（2026-10-09 所有者完整使用场景差距核查产出，代码级核实）**：**S10 工单协作与提醒**=工单抄送（cc 三档来源：手动/节点配置/按级别规则——代码三层零实现）/用户自定义标签（工单+风险事件）/待办角标（聚合计数端点+轮询，≠站内消息流仍不做）/节点级超时+逾期分级通知（meta timeout+cron 扫描+S6，**刻意轻量不做完整 SLA 引擎**——现有 sla_due_at 等三处字段为死存储，代码核实从不写入）/工单审计导出（P4-4 实落仅 al 域，审计/工单导出零端点——未兑现部分本段补齐，BK-21 同批）。任务权限四粒度核实已满足；审计保留期三层可配+日志 lumberjack 轮转已满足。基线段扩为 S1/S2/S4/S5/S6/S9/S10，总账 9–13 周；phase6 硬前置扩为 S1/S2/S6+S10。**UAA「认证+鉴权全部移交」评估**：认证/角色分配可交；L1 可谈（两形式，推荐 UAA 管到角色）；**L2/L3 不可移交**（行级判定点必须在数据处——架构定律非实现问题）；谈判口径=IGA（分配归 UAA/执行归平台）；**「角色壳」落地方案=UAA 配 3–5 粗粒度应用角色+登录按 claims 覆盖式同步本地映射（单向收敛），L1/L2/L3 照常**——四拍板点（单向收敛/fail=AT 期不重查/登录同步审计+对账/壳厚 L0 起谈）详见 phase5 §6。**任务编排再确认**：子任务（parent_id 后置）+数据共享（activelist 既有定位）+串联执行（回调 handler）≠工单流程，不合并不新立编排引擎。
 
 **站内消息中心翻案（2026-10-13 所有者提出右上角铃铛需求）**：~~站内通知不取~~（2026-10-08/09 两次拍板，理由=「触达已由统一消息平台覆盖」）——所有者描述铃铛需求（待办提醒/弹出/点击跳转/已读未读/消息中心页）后翻案。**翻案依据：原口径否决的是「触达通道」，铃铛实际要的是「站内聚合工作面」**（还有什么没处理+哪些新事件+深链直达）——钉钉/邮件覆盖不了该场景，两者互补非替代。**设计定性（结合业界：GitHub bell/Jira 通知中心）**：①消息中心是**事件系统的消费者**，架构上= S6 channel 抽象新增「站内 inbox」通道 + notifications 表族（recipient/payload 深链/created_at）+ per-user 已读状态（行级 read_at 第一档/全部已读批量/未读数聚合端点复用 S10 角标端点扩 sections）+ 保留策略（N 天封顶，复用 message_log 经验）——**挂 S6 二期**（触发/模板/收件人解析全是 S6 一期资产，inbox 只加通道+读面；硬依赖 S6 一期，绕开则成第二套触发/去重/保留的假消息系统）；量级 +1.5–2 周（S6 总账 3–4 周，phase5 总账 9–13 → 11–15 周）。②**待办与消息语义分离**（业界地基）：待办=状态派生（已办自动消失，无已读概念），消息=事件快照（读过即完）——铃铛 UI 第一档双 tab（通知/待办）合并入口，数据模型分开。③实时通道分期：S10 角标 60s 轮询（一期既有）→ 站内消息 SSE（二期，单向推送内部够用，WebSocket 过度）→ 浏览器原生 Notification 弹窗（可选增强件，登记不承诺）。④**phase6 硬前置维持 S6 一期口径不变**（风险台账不依赖消息中心）。phase5/README S6/S10 段已同步修订。
@@ -1534,7 +1534,7 @@ type remoteUserQueryService struct {
 
 **排期**：E01-UAA-C在P6.0完成涉及身份/权限的开工合同门；E01-UAA-P在P6.1交公共与mock证据；E01-UAA-R从P6.1开联调并作为公司UAA纳管的企业模式首次正式激活硬出口，不能被其他真实provider替代。与D06/X01/X02拆重后复估P/R，不把旧15–24日吸收到E01原3–6日，也不将全部企业等待默认为零。
 
-当前权威为[UAA接入合同](uaa-governance-integration.md)，原立项承接见[17号](../phase3/17-uaa-integration.md)。指南原文/真实标识/人员/地址/报文不入公开仓。未决真实契约按C/P/R门核验，不把本次设计修订说成接入通过。
+当前权威为[UAA接入合同](uaa-governance-integration.md)，原立项承接见[17号](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/17-uaa-integration.md)。指南原文/真实标识/人员/地址/报文不入公开仓。未决真实契约按C/P/R门核验，不把本次设计修订说成接入通过。
 
 ## 31. 「找上级/找责任人」来源通则：人工指定为基线，HR 直属上级为进阶（2026-10-24 所有者拍板）
 
@@ -1547,7 +1547,7 @@ type remoteUserQueryService struct {
 
 **适用范围**：通知收件人（催办/升级类）、审批人候选、任何"责任人上级"语义的场景。工单域 supervisor 解析顺序 = **工单人工指定 > `users.manager_id` > 缺席（不推导不广播）**。
 
-**关联**：[phase5/10 号 §3.4](../phase5/10-s10-ticket-collaboration.md)（B10-4 实施载体）、[phase5/06 号 A.5](../phase5/06-s6-message-notification.md)（解析规则修正）、台账 E-1 销账。
+**关联**：[phase5/10 号 §3.4](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/10-s10-ticket-collaboration.md)（B10-4 实施载体）、[phase5/06 号 A.5](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/06-s6-message-notification.md)（解析规则修正）、台账 E-1 销账。
 
 ## 32. 数据载体四分法：常量/字典/域表/活动列表的选型边界（2026-11-10 所有者拍「与业界一致」口径后落档）
 
@@ -1565,7 +1565,7 @@ type remoteUserQueryService struct {
 - 禁止把活动列表数据同步进字典充当选项；"从大清单里选值"应做**引用型字段（远程搜索）**，数据源走 DataFetcher `activelist` 源类型（源类型已登记、registry 随首源接入激活，phase6 03 号 §3.3）。
 - 环境晋级：字典是配置依赖（目标侧按 code 只读校验，晋级提案 §引言），活动列表是运行数据（不随配置包晋级）。
 
-**关联**：[phase5/01 号 §3.2](../phase5/01-s1-form-designer.md)（字典引用与存量放行实现）、[phase6/01 号 P0-5](../phase6/01-r1-ingest-ledger.md)（系统台账）、[phase6/README](../phase6/README.md)（活动列表定位）、RR-HY-02/03（followup 报告第五批）。
+**关联**：[phase5/01 号 §3.2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/01-s1-form-designer.md)（字典引用与存量放行实现）、[phase6/01 号 P0-5](../phase6/01-r1-ingest-ledger.md)（系统台账）、[phase6/README](../phase6/README.md)（活动列表定位）、RR-HY-02/03（followup 报告第五批）。
 
 
 ## 33. Phase5合并后的供给优先重规划（2026-11-11）

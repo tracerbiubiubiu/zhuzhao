@@ -236,7 +236,7 @@ internal/router → internal/handler → internal/service → internal/repositor
 
 ### 3.5 领域模块目录约定（单仓可拆分）
 
-> **历史目录演进方案（2026-08）**：主仓当前仍一个模块化单体进程；taskrunner/activelist/utils/UI为生态独立仓，不代表主仓IAM/工单已拆服务。Phase3拆IAM的旧设想未实施；后续拆分仍按需求裁定（见[deployment-evolution.md](../proposal/deployment-evolution.md)）。
+> **历史目录演进方案（2026-08）**：主仓当前仍一个模块化单体进程；taskrunner/activelist/utils/UI为生态独立仓，不代表主仓IAM/工单已拆服务。Phase3拆IAM的旧设想未实施；后续拆分仍按需求裁定（见[deployment-evolution.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/deployment-evolution.md)）。
 > **原则**：现在按 **领域（domain）** 划目录，将来按 **目录边界** 切仓库/服务，而不是按「当时谁写的文件」硬拆。
 
 #### 3.5.1 两层结构：横向分层 + 纵向领域
@@ -408,7 +408,7 @@ Wire Injector (wire.go)
 
 **基础设施**（PG、Redis、Casbin）沿用 Wire `New() (T, cleanup, error)`；`cleanup` 在进程退出最后阶段调用，见 [§14.1](#141-优雅关闭)。
 
-**新增业务域 checklist**（与 [resource-model.md](../proposal/resource-model.md) 一致）：
+**新增业务域 checklist**（与 [resource-model.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/resource-model.md) 一致）：
 
 1. `service/{domain}/` + `repository/{domain}/` + `handler/{domain}/` → 加入 Wire  
 2. `router` 注册路由 + seed `menu_apis` + Casbin `p` 策略  
@@ -457,7 +457,7 @@ Wire Injector (wire.go)
 | 消息 | 提交后DomainEvent分别交TicketNotifyHook/MessageDispatcher及InboxService；前者rules→模板→变量/偏好/节流→sender→message_log，后者独立落notifications。两条消费链不互相证明可靠投递，inbox也不是已配置的外发渠道；真实UIP/IM与变量/类型化路由尾款仍按H组。 |
 | 任务/清单/情报 | 工单spawn_task或控制台经TaskrunnerService提交签名请求；执行/重试/死信在taskrunner，回调由主仓jobs注册表消费。AL提供schema化清单数据，经/al反代；S9是主仓PG TTL缓存+外部Provider端口。当前未具备任意SSH/脚本包/DAG、完整任务结果映射或风险R1台账。 |
 
-这些链路由app/providers与NewApp装配；具体能力与缺口见[工单模块§3.4/§6](../modules/ticket.md)、[Phase5各段](../phase5/README.md)与[债台账H组/C-21+](../phase5/s6-s5-debt-ledger.md)。源码证据分别为storage_handler.go的PresignUpload/Confirm/ProxyDownload、ticket/dispatcher.go的MessageDispatcher.Dispatch、ticket/inbox_service.go的InboxService.OnDomainEvent、taskrunner_service.go的TaskrunnerService.Submit及gateway.Registry.Mount（均为本文件996c167基线，前文有固定链接）。
+这些链路由app/providers与NewApp装配；具体能力与缺口见[工单模块§3.4/§6](../modules/ticket.md)、[Phase5各段](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/README.md)与[债台账H组/C-21+](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md)。源码证据分别为storage_handler.go的PresignUpload/Confirm/ProxyDownload、ticket/dispatcher.go的MessageDispatcher.Dispatch、ticket/inbox_service.go的InboxService.OnDomainEvent、taskrunner_service.go的TaskrunnerService.Submit及gateway.Registry.Mount（均为本文件996c167基线，前文有固定链接）。
 
 ## 4. 鉴权体系设计
 
@@ -492,7 +492,7 @@ Wire Injector (wire.go)
 └──────────────────────────────────────────────────────────┘
 ```
 
-**执行顺序**（2026-08-26 路径 A 拍板，[11-authz §2](../phase2/11-authz-architecture-review.md)）：AT 校验 → 第一层 Casbin（路由级） → 第二层可见性（ltree 组织关系 / assigned scope） → 第三层 canOperate（属主判断，**不短路 L2**）
+**执行顺序**（2026-08-26 路径 A 拍板，[11-authz §2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/11-authz-architecture-review.md)）：AT 校验 → 第一层 Casbin（路由级） → 第二层可见性（ltree 组织关系 / assigned scope） → 第三层 canOperate（属主判断，**不短路 L2**）
 
 > **架构定位**（2026-08-11 更新）：遵循 OWASP/NIST 分层鉴权标准，第一层（路由级）在中间件层执行（未来微服务化时由 API Gateway 承担），第二层和第三层（资源级）在 Service 层代码内联执行（未来由各业务服务自行承担）。Gateway 不做资源级鉴权，因为它缺少业务数据上下文。详见 [design-decisions.md#5](./design-decisions.md#5-资源级鉴权架构gateway-下放-vs-集中)。
 
@@ -658,7 +658,7 @@ POST `/api/v1/auth/login`、`refresh`、`logout`、`password/update`；GET `capt
 
 | 类型 | is_virtual | source | 说明 | 示例 |
 |------|----------|--------|------|------|
-| 种子根 / 实体组织 | false | system / hr / local | 公司真实组织架构；HR 同步见 [hr-directory-sync.md](../proposal/hr-directory-sync.md) | 集团、技术中心、产品中心 |
+| 种子根 / 实体组织 | false | system / hr / local | 公司真实组织架构；HR 同步见 [hr-directory-sync.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/hr-directory-sync.md) | 集团、技术中心、产品中心 |
 | 虚拟组 | true | local | 挂在实体组织下的项目组/虚拟团队 | `vg_alpha`、某项目组 |
 
 > 000019 起 `org_type` 四值枚举（1=公司 2=部门 3=小组 4=虚拟组）收敛为 `is_virtual` 布尔——行为消费点仅区分实体/虚拟，1/2/3 的层级细分零代码消费（层级由 path/nlevel 表达，展示关注点留展示层）。Phase1起步为手工实体CRUD；source/虚拟组/scope/委托已在后续落地，**HRFetcher/真实HR同步未落地**，不能将预留source=hr视为接入成功。
@@ -766,7 +766,7 @@ m = g(r.tenant, r.sub, p.sub) && \
 
 ## 10. 数据库 Schema
 
-> **SSOT：** 完整 DDL、索引与 seed 以 [`phase1/`](../phase1/README.md) 各模块文档及 `migrations/` 为准。本节仅作**表索引与约定摘要**，不在此维护可执行 SQL（原 UUID 大段 DDL 已移除）。
+> **SSOT：** 完整 DDL、索引与 seed 以 [`phase1/`](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/README.md) 各模块文档及 `migrations/` 为准。本节仅作**表索引与约定摘要**，不在此维护可执行 SQL（原 UUID 大段 DDL 已移除）。
 
 ### 10.1 约定摘要
 
@@ -775,7 +775,7 @@ m = g(r.tenant, r.sub, p.sub) && \
 | 主键 | `BIGSERIAL` / `BIGINT`，JSON 序列化 `,string` |
 | 业务键 | 角色 / 菜单 / 组织另有 `code`（Casbin subject 用 `role::{code}`） |
 | 组织路径 | PostgreSQL `ltree`；`organizations.code` 须匹配 ltree 标签 `[A-Za-z0-9_]` |
-| 乐观锁 | `version INT DEFAULT 1`（建表即含，见 [10-concurrency.md](../phase1/10-concurrency.md)） |
+| 乐观锁 | `version INT DEFAULT 1`（建表即含，见 [10-concurrency.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/10-concurrency.md)） |
 | 软删除 | `users`、`organizations` 等含 `deleted_at` |
 | Casbin | 单表 `casbin_rule`；Phase 1 **直接角色**（`user_roles` → `p` 策略），无 `g` 表 BFS |
 
@@ -783,18 +783,18 @@ m = g(r.tenant, r.sub, p.sub) && \
 
 | 表 | 说明 | 权威文档 |
 |----|------|----------|
-| `users` | 用户账号、状态、`must_change_password` | [04-user.md](../phase1/04-user.md) |
-| `user_roles` | 用户 ↔ 角色（Phase 1 权限主路径） | [04-user.md](../phase1/04-user.md)、[05-role.md](../phase1/05-role.md) |
-| `user_orgs` | 用户 ↔ 组织（组织维度，Phase 1 不做数据过滤） | [04-user.md](../phase1/04-user.md)、[06-organization.md](../phase1/06-organization.md) |
-| `organizations` | 实体组织 ltree 树 | [06-organization.md](../phase1/06-organization.md) |
-| `roles` | 角色定义 | [05-role.md](../phase1/05-role.md) |
-| `role_menus` | 角色 ↔ 菜单 | [05-role.md](../phase1/05-role.md) |
-| `menus` | 菜单树（目录 / 菜单 / 按钮） | [07-menu.md](../phase1/07-menu.md) |
-| `menu_apis` | 菜单 ↔ HTTP 路由（Casbin API 策略同步来源） | [07-menu.md](../phase1/07-menu.md) |
-| `audit_logs` | 操作审计 | [08-audit.md](../phase1/08-audit.md) |
-| `casbin_rule` | Casbin 策略存储 | [03-authz.md](../phase1/03-authz.md)、[01-infra.md](../phase1/01-infra.md) §迁移 |
+| `users` | 用户账号、状态、`must_change_password` | [04-user.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/04-user.md) |
+| `user_roles` | 用户 ↔ 角色（Phase 1 权限主路径） | [04-user.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/04-user.md)、[05-role.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/05-role.md) |
+| `user_orgs` | 用户 ↔ 组织（组织维度，Phase 1 不做数据过滤） | [04-user.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/04-user.md)、[06-organization.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/06-organization.md) |
+| `organizations` | 实体组织 ltree 树 | [06-organization.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/06-organization.md) |
+| `roles` | 角色定义 | [05-role.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/05-role.md) |
+| `role_menus` | 角色 ↔ 菜单 | [05-role.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/05-role.md) |
+| `menus` | 菜单树（目录 / 菜单 / 按钮） | [07-menu.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/07-menu.md) |
+| `menu_apis` | 菜单 ↔ HTTP 路由（Casbin API 策略同步来源） | [07-menu.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/07-menu.md) |
+| `audit_logs` | 操作审计 | [08-audit.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/08-audit.md) |
+| `casbin_rule` | Casbin 策略存储 | [03-authz.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/03-authz.md)、[01-infra.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/01-infra.md) §迁移 |
 
-迁移文件布局见 [01-infra.md](../phase1/01-infra.md)：`000001_init` 建表（含 `casbin_rule`）、`000002_seed` 种子（含 Casbin 初始策略）。
+迁移文件布局见 [01-infra.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/01-infra.md)：`000001_init` 建表（含 `casbin_rule`）、`000002_seed` 种子（含 Casbin 初始策略）。
 
 <a id="103-phase-2-预留本文档不展开-ddl"></a>
 ### 10.3 Phase2–5当前数据面（不重复完整DDL）
@@ -813,7 +813,7 @@ m = g(r.tenant, r.sub, p.sub) && \
 
 ### 10.4 种子数据
 
-> 详见 [01-infra.md](../phase1/01-infra.md) 与 [data-init.md](../proposal/data-init.md)。原则：`ON CONFLICT DO NOTHING`，不覆盖 `created_at` / `created_by`。
+> 详见 [01-infra.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/01-infra.md) 与 [data-init.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/data-init.md)。原则：`ON CONFLICT DO NOTHING`，不覆盖 `created_at` / `created_by`。
 
 | 数据 | 内容 |
 |------|------|
@@ -888,7 +888,7 @@ Phase 5 快照的 Go 最低版本为 1.26.10。当前 Core 构建版本见 [go.m
 
 inbox消费后落notifications，外发记message_log，二者均不把上游总线升级成at-least-once。未来R3风险联动规划对账，C-20 Outbox按高一致性/跨进程消费触发；taskrunner的Asynq重试属于任务域。
 
-证据：[internal/pkg/domainevent/registry.go 的 `HookRegistry.Dispatch / Drain`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/pkg/domainevent/registry.go)；[internal/service/ticket/service.go 的 `Service.emitTicketEvent`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/service/ticket/service.go)；[internal/service/ticket/inbox_service.go 的 `InboxService.OnDomainEvent`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/service/ticket/inbox_service.go)；[Phase5 C-20](../phase5/s6-s5-debt-ledger.md)、[Phase6 R3](../phase6/03-r3-ticket-linkage.md)。
+证据：[internal/pkg/domainevent/registry.go 的 `HookRegistry.Dispatch / Drain`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/pkg/domainevent/registry.go)；[internal/service/ticket/service.go 的 `Service.emitTicketEvent`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/service/ticket/service.go)；[internal/service/ticket/inbox_service.go 的 `InboxService.OnDomainEvent`（`996c167`）](https://github.com/tracerbiubiubiu/zhuzhao/blob/996c167f4567e39362226937b25368b55b7f44bd/internal/service/ticket/inbox_service.go)；[Phase5 C-20](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md)、[Phase6 R3](../phase6/03-r3-ticket-linkage.md)。
 
 ### 12.6 缓存策略（历史方案，未实施）
 
@@ -1086,7 +1086,7 @@ ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name;
 
 **测试策略（测试先行）**：
 
-核心原则：先写测试，再写实现。详见 [phase1/README.md §1.3 验收](../phase1/README.md#13-验收标准)。
+核心原则：先写测试，再写实现。详见 [phase1/README.md §1.3 验收](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/README.md#13-验收标准)。
 
 | 层级 | 范围 | Mock 策略 |
 |------|------|----------|
@@ -1270,7 +1270,7 @@ GET /api/v1/audit/logs按Casbin路由授权查询；同步审计写与判定日�
 | 2026-11 Phase 5 | 全生态审计、分批修复、门禁、文档/分支收口 | 本文件不是main已合或生产已部署声明 |
 | 2026-12 Phase 6 | 原定 22 项全部验收，覆盖风险与工单联动、配置晋级与离线交付 | 实际入网和发布切换仍须单独授权 |
 
-当前能力取本文件前述源码与11号；阶段历史原稿保留于[phase1](../phase1/README.md)/[phase2](../phase2/README.md)/[phase3](../phase3/README.md)/[phase4](../phase4/README.md)/[phase5](../phase5/README.md)，未实现项与接续边界取[Phase5债台账](../phase5/s6-s5-debt-ledger.md)、[Phase6 README §5与07索引](../phase6/README.md)、[roadmap](../roadmap.md)。
+当前能力取本文件前述源码与11号；阶段历史原稿保留于[phase1](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/README.md)/[phase2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase2/README.md)/[phase3](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/README.md)/[phase4](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase4/README.md)/[phase5](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/README.md)，未实现项与接续边界取[Phase5债台账](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase5/s6-s5-debt-ledger.md)、[Phase6 README §5与07索引](../phase6/README.md)、[roadmap](../roadmap.md)。
 
 ---
 

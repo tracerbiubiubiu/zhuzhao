@@ -1,6 +1,6 @@
 # 审计：操作记录、权限判定与归档
 
-> 当前实现说明，2026-11-08 校准。HTTP 操作审计与资源权限判定日志有不同写入链路和丢失边界；排查时先确定要找哪一种。历史方案见 [Phase 1 审计](../phase1/08-audit.md) 与 [Phase 3 审计 L2](../phase3/03-audit-l2.md)。
+> 当前实现说明，2026-11-08 校准。HTTP 操作审计与资源权限判定日志有不同写入链路和丢失边界；排查时先确定要找哪一种。历史方案见 [Phase 1 审计](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase1/08-audit.md) 与 [Phase 3 审计 L2](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase3/03-audit-l2.md)。
 
 > 2026-11-13后继目标见[统一日志审计合同](../design/unified-observability-audit.md)：HTTP请求记录不能代替同用例、同事务可信业务审计。新合同不将下述fail-open和归档链路冒报为已改造；正式切换保留迁移/验证窗口。
 
@@ -47,7 +47,7 @@ flowchart TD
 
 > 本小节是 2026-11-17 候选合同的边界清单：先看批准状态与授权来源，再看保留值覆盖、taskrunner 准入与两种后台归档来源。各条只拆分排版，规则以原表述为准。
 
-- **批准与交付状态**：本批存量窄修按已确认[TASK-D01](../phase6/task-activelist-message-detail.md#83-存量任务窄修复准确接线与参数归因)实现，完整适用门禁与组合复验已通过，见[正式修复报告](../review/reports/audit-baseline-repair-2026-11-17.md)；三功能修复已通过PR合入main，main承接见[三仓合入记录](../review/reports/audit-baseline-main-merge-2026-11-17.md)，未部署，完整IAM-C/C03仍未交付。
+- **批准与交付状态**：本批存量窄修按已确认[TASK-D01](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/phase6/task-activelist-message-detail.md#83-存量任务窄修复准确接线与参数归因)实现，完整适用门禁与组合复验已通过，见[正式修复报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-repair-2026-11-17.md)；三功能修复已通过PR合入main，main承接见[三仓合入记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-main-merge-2026-11-17.md)，未部署，完整IAM-C/C03仍未交付。
 - **登记范围**：`internal/service/task_action_policy.go`的`TaskActionPolicy`目前仅登记实际敏感动作`audit_archive`；其他既有非敏感profile保留原行为。
 - **人工维护授权来源**：使用`taskrunner.maintenance.maintainer_user_ids`的稳定本地用户ID独立授权，默认空。`TASK_MAINTAINER_USER_IDS`以逗号ID替代整个列表；显式空值在重启后撤销全部人工grant。
 - **配置不是在线授权管理**：修改后须重启；撤掉L1按钮不等于撤掉该独立grant。入口仍须通过原JWT/L1，Service另核可信上下文ID、显式grant及当前未禁用/未软删账号，`actor="system"`、角色名称、`task:submit`、审计读权限与body的`created_by`均不能制造维护权。
@@ -65,7 +65,7 @@ flowchart TD
 
 新job的creator由Service可信上下文生成；新消息规则的created_by取同一稳定用户ID，更新保留原creator/CAS，本次modifier仍由原HTTP审计记录。历史归属不批量改写，也不据此建立“我的任务”授权。
 
-定向证据由`task_action_policy_integration_test.go`、`task_action_policy_http_integration_test.go`及`task_action_policy_test.go`覆盖：专属真人默认与批准覆盖、普通业务403/零TR调用/零删除、旧fact与重启撤grant、真实PG最终撤权锁的8轮反例。组合复验与完整普通档门禁已通过，准确验证范围见[正式修复报告](../review/reports/audit-baseline-repair-2026-11-17.md)；真实部署另行登记。
+定向证据由`task_action_policy_integration_test.go`、`task_action_policy_http_integration_test.go`及`task_action_policy_test.go`覆盖：专属真人默认与批准覆盖、普通业务403/零TR调用/零删除、旧fact与重启撤grant、真实PG最终撤权锁的8轮反例。组合复验与完整普通档门禁已通过，准确验证范围见[正式修复报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-repair-2026-11-17.md)；真实部署另行登记。
 
 ## 4. 历史边界与验证
 

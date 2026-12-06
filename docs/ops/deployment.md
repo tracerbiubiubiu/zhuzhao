@@ -57,7 +57,7 @@ docker compose --profile storage up -d --build app pgbackup ui rustfs-mirror
 
 ## 单实例运行限制与存储公开入口（2026-11-17存量修复候选）
 
-本批单实例与存储发布画像已通过完整适用门禁及独占组合复验，见[正式修复报告](../review/reports/audit-baseline-repair-2026-11-17.md)；三功能修复已通过PR合入main，main承接见[三仓合入记录](../review/reports/audit-baseline-main-merge-2026-11-17.md)，未部署，不授予多实例/HA运行许可。
+本批单实例与存储发布画像已通过完整适用门禁及独占组合复验，见[正式修复报告](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-repair-2026-11-17.md)；三功能修复已通过PR合入main，main承接见[三仓合入记录](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/review/reports/audit-baseline-main-merge-2026-11-17.md)，未部署，不授予多实例/HA运行许可。
 
 主仓`App.Run`在监听HTTP、提供ready及启动判定日志/cron前，以专用PG会话取得固定advisory lock；同一业务数据库中的第二实例拒启。锁键不随配置端口/主机/工号变化，也没有关闭开关。每套业务DB须独占其Redis DB/键空间；跨不同PG数据库却误用同一Redis键空间不在此PG锁保护范围，运行画像须拒绝这种接线。锁会话不占业务池，退出收尾后关闭；TR的唯一调度主由TR本身守卫，主仓锁不覆盖它。
 
@@ -159,7 +159,7 @@ curl -s "$UI/api/v1/runs?page=1&page_size=1" -H "Authorization: Bearer $TOKEN" |
 1. **D05 部署实例标识（`APP_TICKET_PROMOTION_DEPLOYMENT_ID`）**：
    - 每个独立部署必须在 `.env` 中配置非零标准小写 UUID（对应 `tickets.promotion_deployment_id`，环境变量优先级高于配置文件）。
    - 未配置或格式非法时，`/api/v1/ticket-types/config-promotion/plan` 与 `/apply` 返回 `503`（常规 Core 启动、普通工单链路与 `export` 不受阻断）。
-   - 生产环境与测试/演练环境必须使用各自独立的固定 UUID，严禁混用；跨环境复制数据库后须在启动窗口前重新分配独立部署 UUID，详见 [config-promotion.md](../proposal/config-promotion.md#部署实例标识与恢复)。
+   - 生产环境与测试/演练环境必须使用各自独立的固定 UUID，严禁混用；跨环境复制数据库后须在启动窗口前重新分配独立部署 UUID，详见 [config-promotion.md](https://github.com/tracerbiubiubiu/zhuzhao/blob/8139ba43b4b8b0401a52437fabfc6937ed2edbfa/docs/proposal/config-promotion.md#部署实例标识与恢复)。
 2. **断网内网离线交付必带预构建镜像清单**（摘要与基础镜像锁定见 `deployments/component-lock.json` 与 `deployments/docker-compose.yaml`）：
    - 主仓与工具镜像：`zhuzhao`（Core，由 `deployments/Dockerfile` 构建，入口 `./cmd/server`）、`zhuzhao-ui`（前端控制台，由 `zhuzhao-ui/deployments/Dockerfile` 构建 nginx + `dist-pro`）、`zhuzhao-migrate`（`deployments/tools/migrate`，`4.20.1-go1.27.4`）、`zhuzhao-rclone`（`deployments/tools/rclone`，`1.76.0-go1.27.4`）；
    - 基础设施镜像：`postgres:18.6`（锁版 `postgres:18.6-trixie`）、`redis:8.2.11`（锁版 `redis:8.2.11-alpine3.22`）、`rustfs:1.0.5`（锁版 `rustfs/rustfs:1.0.5`）；
