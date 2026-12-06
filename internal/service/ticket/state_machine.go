@@ -14,9 +14,9 @@ const (
 	StatusAssigned      = "assigned"
 	StatusInProgress    = "in_progress"
 	StatusPendingVerify = "pending_verify"
-	StatusClosed        = "closed"
-	StatusCancelled     = "cancelled"
-	StatusRejected      = "rejected"
+	StatusClosed        = model.TicketStatusClosed
+	StatusCancelled     = model.TicketStatusCancelled
+	StatusRejected      = model.TicketStatusRejected
 
 	EventCreated       = "created"
 	EventComment       = "comment"

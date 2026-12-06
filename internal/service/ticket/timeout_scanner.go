@@ -324,37 +324,15 @@ func joinIDs(ids []string) string {
 
 // scanDeadline deadline 到期扫描（SLA 层 0.5——模型 A 截止时间戳语义）：
 // 命中 emit ticket.deadline（收件人=assignee∪人工指定上级，与 timeout 同构——
-// message_log 查重防重发）。due 写入点在 Transition commit 后按 to 态 sla_due_hours 计算。
+// deadline:state 水位去重）。due 写入点在 Transition commit 后按 to 态 sla_due_hours 计算。
 func (s *TimeoutScanner) scanDeadline(ctx context.Context, definition repository.BoundTicketReminderRules, state string) (int, error) {
-	rows, err := s.db.Query(ctx, `
-		SELECT id, COALESCE(human_key, ''), `+repository.TicketSummaryTitleSQL+`, type_code, priority, created_by, assigned_to, escalation_supervisor_id
-		FROM tickets
-		WHERE type_code = $1 AND definition_version = $3 AND status = $2
-		  AND sla_due_at IS NOT NULL AND sla_due_at < NOW()`, definition.TypeCode, state, definition.DefinitionVersion)
-	if err != nil {
-		return 0, err
-	}
-	defer rows.Close()
-	cands, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (candidateRow, error) {
-		var c candidateRow
-		err := r.Scan(&c.id, &c.humanKey, &c.title, &c.typeCode, &c.priority, &c.createdBy, &c.assignedTo, &c.escalationSupervisorID)
-		return c, err
-	})
+	cands, err := deadlineCandidates(ctx, s.db, definition, state)
 	if err != nil {
 		return 0, err
 	}
 	notify := []string{"assignee", "supervisor"}
 	sent := 0
 	for _, c := range cands {
-		// 水位键=deadline:state（与 bumpReminder 写键一致——审计 G1-1：修复前读裸
-		// state 键=查重恒不命中每 tick 重发，且被 timeout 水位反向压制不发）
-		_, ok, err := s.shouldRemind(ctx, c.id, "deadline:"+state, 24*60, 1) // deadline 单次提醒
-		if err != nil {
-			return sent, err
-		}
-		if !ok {
-			continue
-		}
 		if s.observe {
 			sent++
 			s.logger.Warn("deadline_scan: overdue candidate (observe, not sent)", "ticket", c.id, "state", state)
@@ -369,6 +347,27 @@ func (s *TimeoutScanner) scanDeadline(ctx context.Context, definition repository
 		sent++
 	}
 	return sent, nil
+}
+
+// Filter before limiting so neither delivered tickets nor missing recipients fill the window.
+func deadlineCandidates(ctx context.Context, db repository.RowQuerier, definition repository.BoundTicketReminderRules, state string) ([]candidateRow, error) {
+	rows, err := db.Query(ctx, `
+		SELECT id, COALESCE(human_key, ''), `+repository.TicketSummaryTitleSQL+`, type_code, priority, created_by, assigned_to, escalation_supervisor_id
+		FROM tickets
+		WHERE type_code = $1 AND definition_version = $3 AND status = $2
+		  AND sla_due_at IS NOT NULL AND sla_due_at < NOW()
+		  AND (assigned_to IS NOT NULL OR escalation_supervisor_id IS NOT NULL)
+		  AND NOT EXISTS (SELECT 1 FROM ticket_reminders r
+		                  WHERE r.ticket_id = tickets.id AND r.state = 'deadline:' || $2)
+		ORDER BY sla_due_at ASC, id ASC LIMIT 500`, definition.TypeCode, state, definition.DefinitionVersion)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (candidateRow, error) {
+		var c candidateRow
+		err := r.Scan(&c.id, &c.humanKey, &c.title, &c.typeCode, &c.priority, &c.createdBy, &c.assignedTo, &c.escalationSupervisorID)
+		return c, err
+	})
 }
 
 // emitDeadline 到期事件（cc_users=assignee∪上级——timeout 同构）。

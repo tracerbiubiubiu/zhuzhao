@@ -5,6 +5,17 @@ import (
 	"time"
 )
 
+const (
+	TicketStatusClosed    = "closed"
+	TicketStatusRejected  = "rejected"
+	TicketStatusCancelled = "cancelled"
+)
+
+// AllowsCCAndAttachmentWrites protects the current ticket history until an allowed reopen.
+func (t *Ticket) AllowsCCAndAttachmentWrites() bool {
+	return t.Status != TicketStatusClosed && t.Status != TicketStatusRejected && t.Status != TicketStatusCancelled
+}
+
 // Ticket 工单主表模型
 type Ticket struct {
 	WithdrawalEligible   bool                 `json:"-" db:"withdrawal_eligible"`

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tracerbiubiubiu/zhuzhao/internal/model"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/errcode"
 )
 
 // StorageRepo file_objects 元数据访问（phase5 S5 B5-1；对象本体在 RustFS）。
@@ -29,6 +30,25 @@ type StorageRepo struct {
 
 func NewStorageRepo(db *pgxpool.Pool) *StorageRepo {
 	return &StorageRepo{db: db}
+}
+
+// WithWritableAttachmentTicket gives direct storage callers the same row lock
+// as the ticket command without assuming an HTTP principal.
+func (r *StorageRepo) WithWritableAttachmentTicket(ctx context.Context, ticketID int64, write func(context.Context) error) error {
+	return WithIAMCommandGuard(ctx, r.db, func(ctx context.Context, tx pgx.Tx) error {
+		var ticket model.Ticket
+		err := tx.QueryRow(ctx, `SELECT status FROM tickets WHERE id=$1 FOR UPDATE`, ticketID).Scan(&ticket.Status)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errcode.ErrFileNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if !ticket.AllowsCCAndAttachmentWrites() {
+			return errcode.ErrTicketAlreadyClosed
+		}
+		return write(ctx)
+	})
 }
 
 // InsertPending presign 即写 pending（05 号 A.3 修正②——孤儿对象 GC 锚点）。

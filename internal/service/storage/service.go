@@ -105,10 +105,10 @@ func (s *Service) UseTicketAttachmentCommand(cmd TicketAttachmentCommand) {
 }
 
 // runAttachmentCommand 票态附件写入路由：已注入守卫时走 ticket 域守卫
-// （errcode 面透传 handler），否则直连执行（既有契约）。
+// （errcode 面透传 handler），直连调用仍在同事务锁票并检查状态。
 func (s *Service) runAttachmentCommand(ctx context.Context, action string, actorUserID, ticketID int64, fn func(context.Context) error) error {
 	if s.ticketCmd == nil {
-		return fn(ctx)
+		return s.repo.WithWritableAttachmentTicket(ctx, ticketID, fn)
 	}
 	return s.ticketCmd.AttachmentCommand(ctx, action, actorUserID, ticketID, fn)
 }
@@ -234,10 +234,17 @@ func (s *Service) Confirm(ctx context.Context, in *model.ConfirmFileInput, userI
 		if err := s.runUploadCommand(ctx, "confirm", userID, *in.TicketID, f, func(context.Context) error { return nil }); err != nil {
 			return nil, err
 		}
-	} else if in.TicketID != nil {
+	} else if in.TicketID != nil && s.ticketCmd != nil {
 		// Preserve the handler's original update check even for a create/avatar
 		// object presented with ticket_id. Its stored purpose grants no evidence port.
-		if err := s.runAttachmentCommand(ctx, "confirm", userID, *in.TicketID, func(context.Context) error { return nil }); err != nil {
+		if auth, ok := s.ticketCmd.(interface {
+			AuthorizeUnboundFileConfirm(context.Context, int64, int64) error
+		}); ok {
+			err = auth.AuthorizeUnboundFileConfirm(ctx, userID, *in.TicketID)
+		} else {
+			err = s.ticketCmd.AttachmentCommand(ctx, "confirm", userID, *in.TicketID, func(context.Context) error { return nil })
+		}
+		if err != nil {
 			return nil, err
 		}
 	}

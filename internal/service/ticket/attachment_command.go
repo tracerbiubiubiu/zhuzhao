@@ -12,6 +12,12 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/errcode"
 )
 
+// AuthorizeUnboundFileConfirm checks the supplied ticket scope for an avatar
+// or pre-creation file. This command never binds or writes a ticket attachment.
+func (s *Service) AuthorizeUnboundFileConfirm(ctx context.Context, actor, ticketID int64) error {
+	return s.AttachmentCommand(ctx, "confirm", actor, ticketID, nil)
+}
+
 // AttachmentCommand ties a ticket-state storage reservation or binding to
 // current update permission, or the private opt-in risk evidence scope. The
 // callback uses the guarded connection; object storage I/O stays outside.
@@ -20,7 +26,7 @@ func (s *Service) AttachmentCommand(ctx context.Context, action string, actor, t
 	_, http := middleware.IAMRequestFromContext(ctx)
 	return s.withHTTPCommand(ctx, "attachment-"+action, actor, func(ctx context.Context, tx pgx.Tx) error {
 		upload, scoped := ctx.Value(riskAttachmentKey{}).(riskAttachmentRequest)
-		scoped = scoped && http && upload.service == s && upload.actor == actor && upload.ticket == ticketID && upload.action == action && (action == "presign" || action == "confirm")
+		scoped = scoped && write != nil && http && upload.service == s && upload.actor == actor && upload.ticket == ticketID && upload.action == action && (action == "presign" || action == "confirm")
 		var risk *riskAttachmentScope
 		if http || actor > 0 {
 			if err := s.authorizeCheck(ctx, actor, "update", strconv.FormatInt(ticketID, 10)); err != nil {
@@ -45,6 +51,12 @@ func (s *Service) AttachmentCommand(ctx context.Context, action string, actor, t
 			if err := s.checkRiskAttachment(ctx, tx, actor, ticket, risk); err != nil {
 				return err
 			}
+		}
+		if write == nil {
+			return nil // ordinary authorization only, with no ticket mutation
+		}
+		if !ticket.AllowsCCAndAttachmentWrites() {
+			return errcode.ErrTicketAlreadyClosed
 		}
 		if scoped && action == "confirm" {
 			if err := checkAttachmentReservation(ctx, tx, upload, risk != nil); err != nil {
