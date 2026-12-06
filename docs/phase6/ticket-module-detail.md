@@ -202,6 +202,8 @@ D05 继续[配置晋级提案](../proposal/config-promotion.md)：包仅含已�
 
 普通工单的编辑、分派与关闭均可提交 `expected_revision`。建议按工单响应使用正的十进制整数字符串，兼容 JSON 正整数。缺省或 `null` 沿用原行为，无效格式返回 400，版本过期返回 409。普通建单和编辑禁止提交定义中带 `write_authority` 的字段，包括用 `null` 清空。附件及已绑定的富文本图片随工单详情的路由和实例读权授权。
 
+工单处于 `closed`、`rejected` 或 `cancelled` 时，新增和移除抄送、工单附件预签名、确认绑定与删除均返回 90004（HTTP 409）。已获授权的用户仍可查看历史抄送和附件。按绑定流程成功重开后，再按当前权限办理写入。
+
 **第 17 项第一批命令。** `POST /api/v1/tickets/transfer` 接收 `id`、`to_user_id`、`expected_revision` 和可选 `comment`。`POST /api/v1/tickets/withdraw` 接收 `id`、`expected_revision` 和可选 `comment`。两条命令使用 `Idempotency-Key`，返回原 `id`、`assigned_to`、`revision` 和 `status`。`GET /api/v1/tickets/:id/actions` 提供当前修订、转办/撤回资格及按绑定规则要求的必填说明。`GET /api/v1/tickets/people` 的 `purpose=transfer` 与提交共用目标当前直属组织资格、详情及转换入口授权。新写入口各自绑定按钮。转办改变主责，保留节点、定义、时间、SLA 和原提醒事实。重放复核当前入口和可见范围，再读回原提交结果。转办后失去最后一条读取来源时，原处理人的重放随当前范围返回 404。
 
 撤回须由发起人本人在已绑定规则允许的 `open` 状态下执行。新建记录的撤回资格在首次分派或离开 `open` 后永久失效。存量工单缺少可信资格时只按现有动作办理。发布图中的 `cancelled` 是发起人专用撤回终态，使用唯一的 `open` 入边并且没有出边。旧图仍可读取，`cancelled` 转换须满足受控撤回合同。风险在办单按风险领域职责办理。 [首批冻结与验收](../planning/phase6-step17-ticket-implementation-plan.md#开工冻结)

@@ -163,11 +163,18 @@ func TestStorageDelete_RemediationEvidenceRetention(t *testing.T) {
 			[]riskremediation.EvidenceRef{{Kind: "file", Ref: first, Version: "e"}},
 			[]riskremediation.EvidenceRef{{Kind: "file", Ref: review, Version: "e"}})
 
-		for _, key := range []string{first, review} {
-			err := b.storage.DeleteTicketAttachmentAs(mintPurpose(t, actor, roleCode, deletePath, true), actor, tkID, key)
-			assert.Equal(t, errcode.ErrConflict.Code, codeOf(t, err))
-			assert.Equal(t, model.FileStatusConfirmed, objectStatus(t, key))
+		checkProtected := func(wantCode int) {
+			for _, key := range []string{first, review} {
+				err := b.storage.DeleteTicketAttachmentAs(mintPurpose(t, actor, roleCode, deletePath, true), actor, tkID, key)
+				assert.Equal(t, wantCode, codeOf(t, err))
+				assert.Equal(t, model.FileStatusConfirmed, objectStatus(t, key))
+			}
 		}
+		checkProtected(errcode.ErrTicketAlreadyClosed.Code)
+		// A reopened ticket still retains evidence from its completed review.
+		_, err := testPool.Exec(context.Background(), `UPDATE tickets SET status='open' WHERE id=$1`, tkID)
+		require.NoError(t, err)
+		checkProtected(errcode.ErrConflict.Code)
 		assert.Equal(t, 2, attachmentCount(t, tkID))
 		assert.Empty(t, stub.removedKeys())
 	})

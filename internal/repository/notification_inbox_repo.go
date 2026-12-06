@@ -155,12 +155,28 @@ func (r *NotificationInboxRepo) UnreadCount(ctx context.Context, recipientID int
 
 // CleanupExpired 保留策略（N 天封顶物理清理——骑 CronScheduler）。
 func (r *NotificationInboxRepo) CleanupExpired(ctx context.Context, retentionDays int) (int64, error) {
-	ct, err := r.db.Exec(ctx,
-		`DELETE FROM notifications WHERE created_at < NOW() - make_interval(days => $1)`, retentionDays)
-	if err != nil {
-		return 0, err
+	return cleanupExpiredNotifications(ctx, r.db, retentionDays)
+}
+
+// Each statement commits independently so callers can account for progress on a later error.
+func cleanupExpiredNotifications(ctx context.Context, db rowExec, retentionDays int) (int64, error) {
+	const batchSize = 1000
+	const maxBatches = 10
+	var total int64
+	for range maxBatches {
+		ct, err := db.Exec(ctx, `WITH expired AS MATERIALIZED (
+			SELECT id FROM notifications WHERE created_at < NOW() - make_interval(days => $1)
+			ORDER BY id LIMIT $2 FOR UPDATE SKIP LOCKED)
+			DELETE FROM notifications n USING expired WHERE n.id = expired.id`, retentionDays, batchSize)
+		if err != nil {
+			return total, err
+		}
+		total += ct.RowsAffected()
+		if ct.RowsAffected() < batchSize {
+			break
+		}
 	}
-	return ct.RowsAffected(), nil
+	return total, nil
 }
 
 type reviewNoticeVisibilityKey struct{}

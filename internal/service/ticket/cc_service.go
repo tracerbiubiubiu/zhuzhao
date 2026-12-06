@@ -35,6 +35,11 @@ func (s *Service) addCC(ctx context.Context, req *model.AddTicketCCRequest, acto
 	var ticket *model.Ticket
 	var added []int64
 	run := func(ctx context.Context, tx pgx.Tx) error {
+		var err error
+		ticket, err = s.ticketRepo.GetByIDForUpdateTx(ctx, tx, req.TicketID)
+		if err != nil {
+			return err
+		}
 		action := "read"
 		if len(req.UserIDs) != 1 || req.UserIDs[0] != actorUserID {
 			action = "update"
@@ -45,12 +50,7 @@ func (s *Service) addCC(ctx context.Context, req *model.AddTicketCCRequest, acto
 		if err := s.authorizeCCManagement(ctx, req.TicketID, actorUserID); err != nil {
 			return err
 		}
-		var err error
-		ticket, err = s.ticketRepo.GetByID(ctx, req.TicketID)
-		if err != nil {
-			return err
-		}
-		if _, _, _, err := s.resolveTicketDefinition(ctx, ticket); err != nil {
+		if err := s.checkCCWrite(ctx, ticket); err != nil {
 			return err
 		}
 		added, err = s.ccRepo.Add(ctx, req.TicketID, actorUserID, req.UserIDs)
@@ -62,13 +62,10 @@ func (s *Service) addCC(ctx context.Context, req *model.AddTicketCCRequest, acto
 	}
 	var err error
 	if http {
-		err = s.withHTTPCommand(ctx, "cc", actorUserID, run, req.TicketID)
+		err = s.withHTTPCommand(ctx, "cc", actorUserID, run)
 	} else {
 		err = repository.WithIAMGuard(ctx, s.db, func(ctx context.Context) error {
 			tx := repository.IAMDB(ctx, s.db).(pgx.Tx)
-			if _, err := s.ticketRepo.GetByIDForUpdateTx(ctx, tx, req.TicketID); err != nil {
-				return err
-			}
 			return run(ctx, tx)
 		})
 	}
@@ -84,6 +81,10 @@ func (s *Service) addCC(ctx context.Context, req *model.AddTicketCCRequest, acto
 // RemoveCC 摘抄送（幂等——不存在不算错）。
 func (s *Service) RemoveCC(ctx context.Context, req *model.RemoveTicketCCRequest, actorUserID int64) error {
 	return s.withHTTPCommand(ctx, "cc/remove", actorUserID, func(ctx context.Context, tx pgx.Tx) error {
+		ticket, err := s.ticketRepo.GetByIDForUpdateTx(ctx, tx, req.TicketID)
+		if err != nil {
+			return err
+		}
 		action := "read"
 		if req.UserID != actorUserID {
 			action = "update"
@@ -96,12 +97,22 @@ func (s *Service) RemoveCC(ctx context.Context, req *model.RemoveTicketCCRequest
 				return err
 			}
 		}
-		if err := s.requireTicketDefinition(ctx, req.TicketID); err != nil {
+		if err := s.checkCCWrite(ctx, ticket); err != nil {
 			return err
 		}
-		_, err := s.ccRepo.Remove(ctx, req.TicketID, req.UserID)
+		_, err = s.ccRepo.Remove(ctx, req.TicketID, req.UserID)
 		return err
-	}, req.TicketID)
+	})
+}
+
+func (s *Service) checkCCWrite(ctx context.Context, ticket *model.Ticket) error {
+	if _, _, _, err := s.resolveTicketDefinition(ctx, ticket); err != nil {
+		return err
+	}
+	if !ticket.AllowsCCAndAttachmentWrites() {
+		return errcode.ErrTicketAlreadyClosed
+	}
+	return nil
 }
 
 // Restricted types allow only a global administrator to grant durable CC access.

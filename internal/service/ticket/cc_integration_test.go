@@ -129,3 +129,32 @@ func TestB101_TicketCC(t *testing.T) {
 		assert.False(t, sees(vid, tk.ID))
 	})
 }
+
+func TestTerminalCCAndReopen(t *testing.T) {
+	ctx := context.Background()
+	svc, actor, member, other, _ := setupTicket2a(t)
+	org := childOrgID(t, "termcc")
+	for _, state := range []string{StatusClosed, StatusRejected, StatusCancelled} {
+		t.Run(state, func(t *testing.T) {
+			tk := newTicketHelper(t, svc, actor, org, "terminal CC")
+			add := &model.AddTicketCCRequest{TicketID: tk.ID, UserIDs: []int64{other}}
+			_, err := svc.AddCC(ctx, &model.AddTicketCCRequest{TicketID: tk.ID, UserIDs: []int64{member}}, actor)
+			require.NoError(t, err)
+			_, err = testPool.Exec(ctx, "UPDATE tickets SET status=$2 WHERE id=$1", tk.ID, state)
+			require.NoError(t, err)
+			_, err = svc.AddCC(ctx, add, actor)
+			assert.ErrorIs(t, err, errcode.ErrTicketAlreadyClosed)
+			assert.ErrorIs(t, svc.RemoveCC(ctx, &model.RemoveTicketCCRequest{TicketID: tk.ID, UserID: member}, member), errcode.ErrTicketAlreadyClosed)
+			rows, err := svc.ListCC(ctx, tk.ID, actor)
+			require.NoError(t, err)
+			require.Len(t, rows, 1)
+			require.Equal(t, member, rows[0].UserID)
+			if state != StatusCancelled {
+				_, err = svc.Transition(ctx, &model.TransitionTicketRequest{ID: tk.ID, To: StatusOpen}, actor)
+				require.NoError(t, err)
+				_, err = svc.AddCC(ctx, add, actor)
+				require.NoError(t, err)
+			}
+		})
+	}
+}

@@ -497,3 +497,64 @@ func TestAttachmentCommand_HandlerE2E(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, w.Code, w.Body.String())
 	assert.Equal(t, 1, attachmentCount(t, tkID), "准入拒绝先行——关联行保留")
 }
+
+func TestTerminalTicketAttachmentWrites(t *testing.T) {
+	ctx := context.Background()
+	for _, guarded := range []bool{true, false} {
+		for _, state := range []string{"closed", "rejected", "cancelled"} {
+			t.Run(fmt.Sprintf("%s/guarded=%v", state, guarded), func(t *testing.T) {
+				actor, id, _ := attachmentCommandFixture(t)
+				client := &revokingStatClient{stubClient: stubClient{stat: &pkgstorage.ObjectInfo{Size: 10, ETag: "e", ContentType: "image/png"}}}
+				b := newGuardBundle(t, testPool, client)
+				if !guarded {
+					b.storage.UseTicketAttachmentCommand(nil)
+				}
+				bound := presignTicketAttachment(t, b.storage, actor, id)
+				_, err := b.storage.Confirm(ctx, &model.ConfirmFileInput{ObjectKey: bound, TicketID: &id}, actor)
+				require.NoError(t, err)
+				pending := presignTicketAttachment(t, b.storage, actor, id)
+				// The ticket closes between preflight and the binding transaction.
+				client.beforeStat = func() error {
+					_, err := testPool.Exec(ctx, "UPDATE tickets SET status=$2 WHERE id=$1", id, state)
+					return err
+				}
+				_, err = b.storage.Confirm(ctx, &model.ConfirmFileInput{ObjectKey: pending, TicketID: &id}, actor)
+				assert.ErrorIs(t, err, errcode.ErrTicketAlreadyClosed)
+				_, err = b.storage.PresignUpload(ctx, &model.PresignUploadInput{Purpose: "ticket_attachment", FileName: "f.png", MIMEType: "image/png", SizeBytes: 10, TicketID: &id}, actor)
+				assert.ErrorIs(t, err, errcode.ErrTicketAlreadyClosed)
+				assert.ErrorIs(t, b.storage.DeleteTicketAttachment(ctx, id, bound), errcode.ErrTicketAlreadyClosed)
+				var reserved, confirmed int
+				require.NoError(t, testPool.QueryRow(ctx, `SELECT count(*) FILTER (WHERE status='pending'),count(*) FILTER (WHERE status='confirmed') FROM file_objects WHERE created_by=$1`, actor).Scan(&reserved, &confirmed))
+				assert.Equal(t, 1, reserved)
+				assert.Equal(t, 1, confirmed)
+				assert.Equal(t, model.FileStatusPending, objectStatus(t, pending))
+				assert.Equal(t, model.FileStatusConfirmed, objectStatus(t, bound))
+				assert.Empty(t, client.removedKeys())
+				assert.Equal(t, 1, attachmentCount(t, id))
+			})
+		}
+	}
+}
+
+func TestUnboundConfirmWithClosedTicket(t *testing.T) {
+	ctx := t.Context()
+	actor, id, role := attachmentCommandFixture(t)
+	client := &stubClient{stat: &pkgstorage.ObjectInfo{Size: 10, ETag: "e", ContentType: "image/png"}}
+	b := newGuardBundle(t, testPool, client)
+	_, err := testPool.Exec(ctx, "UPDATE tickets SET status='closed' WHERE id=$1", id)
+	require.NoError(t, err)
+	for _, guarded := range []bool{true, false} {
+		t.Run(fmt.Sprint("guarded=", guarded), func(t *testing.T) {
+			if !guarded {
+				b.storage.UseTicketAttachmentCommand(nil)
+			}
+			pre, err := b.storage.PresignUpload(ctx, &model.PresignUploadInput{Purpose: "avatar", FileName: "avatar.png", MIMEType: "image/png", SizeBytes: 10}, actor)
+			require.NoError(t, err)
+			confirm := &model.ConfirmFileInput{ObjectKey: pre.ObjectKey, TicketID: &id}
+			f, err := b.storage.Confirm(mintPurpose(t, actor, role, "/api/v1/tickets/attachments/confirm", true), confirm, actor)
+			require.NoError(t, err)
+			require.Equal(t, model.FileStatusConfirmed, f.Status)
+			require.Zero(t, attachmentCount(t, id))
+		})
+	}
+}

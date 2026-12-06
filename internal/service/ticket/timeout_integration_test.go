@@ -368,3 +368,38 @@ func jsonRaw(t *testing.T, s string) []byte {
 }
 
 func itoa(v int64) string { return strconv.FormatInt(v, 10) }
+
+func TestDeadlineBoundedOrderedWindow(t *testing.T) {
+	ctx := context.Background()
+	svc, actor, _, _, _ := setupTicket2a(t)
+	code := "deadline_" + uniqueSuffix()
+	_, err := svc.CreateTicketType(ctx, &model.CreateTicketTypeRequest{Code: code, Name: code})
+	require.NoError(t, err)
+	version := publishD01(t, svc, code, actor).DefinitionVersion
+	org := childOrgID(t, "deadline")
+	// Oldest tickets have no recipient, followed by an already delivered ticket.
+	// The latest deadline has the lowest eligible ID so ordering by ID alone fails.
+	_, err = testPool.Exec(ctx, `INSERT INTO tickets (type_code,title,status,created_by,assigned_to,org_id,org_path,definition_version,sla_due_at)
+ SELECT $1,i::text,'assigned',$2,CASE WHEN i>500 THEN $2::bigint END,$3,(SELECT path FROM organizations WHERE id=$3),$4,
+ NOW()-CASE WHEN i<=501 THEN interval '3 days' WHEN i=502 THEN interval '1 day' ELSE interval '2 days' END FROM generate_series(1,1003) i`, code, actor, org, version)
+	require.NoError(t, err)
+	auditRetireReminderType(t, code)
+	_, err = testPool.Exec(ctx, `INSERT INTO ticket_reminders(ticket_id,state,reminder_count,last_reminder_at)
+ SELECT id,CASE WHEN title='501' THEN 'deadline:assigned' ELSE 'assigned' END,1,NOW()
+ FROM tickets WHERE type_code=$1 AND title IN ('501','503')`, code)
+	require.NoError(t, err)
+	scanner := NewTimeoutScanner(testPool, auditReminderRegistry(t), false, nil)
+	rules := repository.BoundTicketReminderRules{TypeCode: code, DefinitionVersion: version}
+	for i, want := range []int{500, 2, 0} {
+		n, err := scanner.scanDeadline(ctx, rules, StatusAssigned)
+		require.NoError(t, err)
+		require.Equal(t, want, n)
+		if i == 0 {
+			var outstanding []string
+			require.NoError(t, testPool.QueryRow(ctx, `SELECT array_agg(t.title ORDER BY t.id) FROM tickets t
+    WHERE type_code=$1 AND assigned_to IS NOT NULL AND NOT EXISTS
+    (SELECT 1 FROM ticket_reminders r WHERE r.ticket_id=t.id AND r.state='deadline:assigned')`, code).Scan(&outstanding))
+			require.Equal(t, []string{"502", "1003"}, outstanding)
+		}
+	}
+}
