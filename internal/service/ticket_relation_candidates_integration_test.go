@@ -63,13 +63,22 @@ func TestTicketRelationCandidatesMatchBothUpdatePermissions(t *testing.T) {
 	readOnly := insert(other, ordinaryOrg, &actor)
 	hidden := insert(other, ordinaryOrg, nil)
 	// A delegated administrator can update inherited tickets, but cannot discover
-	// an unrelated restricted ticket in this same organization.
+	// a restricted ticket as a writable candidate even when explicitly CCed.
 	restricted := code + "r"
 	_, err = testPool.Exec(ctx, `INSERT INTO ticket_types(code,name) VALUES($1::text,$1::text)`, restricted)
 	require.NoError(t, err)
-	_, err = testPool.Exec(ctx, `INSERT INTO tickets(type_code,title,created_by,org_id,org_path)
-        SELECT $1,$2,$3,id,path FROM organizations WHERE id=$4`, restricted, keyword, other, delegatedOrg)
+	var restrictedID int64
+	require.NoError(t, testPool.QueryRow(ctx, `INSERT INTO tickets(type_code,title,created_by,org_id,org_path)
+        SELECT $1,$2,$3,id,path FROM organizations WHERE id=$4 RETURNING id`, restricted, keyword, other, delegatedOrg).Scan(&restrictedID))
+	_, err = testPool.Exec(ctx, `INSERT INTO ticket_cc(ticket_id,user_id,role,created_by) VALUES($1,$2,'cc',$3)`, restrictedID, actor, other)
 	require.NoError(t, err)
+	roleRestricted := code + "rr"
+	_, err = testPool.Exec(ctx, `INSERT INTO ticket_types(code,name,read_policy,read_role_codes)
+        VALUES($1::text,$1::text,'role_restricted',ARRAY[$2]::text[])`, roleRestricted, code)
+	require.NoError(t, err)
+	var roleRestrictedID int64
+	require.NoError(t, testPool.QueryRow(ctx, `INSERT INTO tickets(type_code,title,created_by,org_id,org_path)
+        SELECT $1,$2,$3,id,path FROM organizations WHERE id=$4 RETURNING id`, roleRestricted, keyword, other, delegatedOrg).Scan(&roleRestrictedID))
 	for range 21 {
 		insert(other, ordinaryOrg, &actor)
 	}
@@ -86,7 +95,15 @@ func TestTicketRelationCandidatesMatchBothUpdatePermissions(t *testing.T) {
 	_, err = testPool.Exec(ctx, `INSERT INTO casbin_rule(ptype,v0,v1,v2) VALUES('p',$1,$2,'POST'), ('p',$1,$3,'GET')`, "role::"+code, relationPath, path)
 	require.NoError(t, err)
 	rbac := service.NewRBACService(repository.NewRoleRepo(testPool), repository.NewUserRepo(testPool), repository.NewMenuRepo(testPool), enforcer)
-	svc := ticketsvc.NewTicketService(testPool, repository.NewTicketRepo(testPool), repository.NewOrgRepo(testPool), resource.NewRegistry(), rbac, service.NewOrgDelegationService(testPool), nil, nil, nil)
+	registry := resource.NewRegistry()
+	svc := ticketsvc.NewTicketService(testPool, repository.NewTicketRepo(testPool), repository.NewOrgRepo(testPool), registry, rbac, service.NewOrgDelegationService(testPool), nil, nil, nil)
+	for _, id := range []int64{restrictedID, roleRestrictedID} {
+		for _, action := range []string{"read", "comment"} {
+			allowed, err := registry.Authorize(ctx, "ticket", resource.AuthorizeRequest{UserID: actor, Roles: []string{code}, Action: action, ResourceID: fmt.Sprint(id)})
+			require.NoError(t, err)
+			require.True(t, allowed)
+		}
+	}
 	r := gin.New()
 	r.Use(func(c *gin.Context) {
 		c.Set("userID", actor)
@@ -134,6 +151,8 @@ func TestTicketRelationCandidatesMatchBothUpdatePermissions(t *testing.T) {
 	asserted := write(readOnly, 1<<61)
 	require.Equal(t, http.StatusForbidden, asserted.Code, "the source rejection precedes any target lookup: %s", asserted.Body)
 	require.Equal(t, http.StatusForbidden, write(readOnly, hidden).Code)
+	require.Equal(t, http.StatusForbidden, write(source, restrictedID).Code)
+	require.Equal(t, http.StatusForbidden, write(source, roleRestrictedID).Code)
 	require.Equal(t, http.StatusOK, write(source, own).Code)
 	require.Equal(t, http.StatusConflict, write(own, source).Code)
 

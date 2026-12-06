@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/casbin/casbin/v3"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -26,6 +27,7 @@ import (
 
 // Service 工单服务（Phase 2a MVP）
 type Service struct {
+	fileReadEnforcer  *casbin.SyncedEnforcer
 	b3                *repository.B3Store
 	b3DispatchEnabled bool
 	db                *pgxpool.Pool
@@ -448,8 +450,8 @@ func (s *Service) Update(ctx context.Context, req *model.UpdateTicketRequest, ac
 	return ticket, nil
 }
 
-func checkCommandRevision(ticket *model.Ticket, expected *int64) error {
-	if expected != nil && ticket.Revision != *expected {
+func checkCommandRevision(ticket *model.Ticket, expected *model.TicketRevision) error {
+	if expected != nil && ticket.Revision != int64(*expected) {
 		return errcode.ErrConcurrentModification
 	}
 	return nil
@@ -457,7 +459,7 @@ func checkCommandRevision(ticket *model.Ticket, expected *int64) error {
 
 // Legacy commands retain their existing snapshot preflight. Versioned commands
 // take the ticket lock before inspecting status or evaluating the transition.
-func (s *Service) commandTicket(ctx context.Context, tx pgx.Tx, id int64, expected *int64) (*model.Ticket, error) {
+func (s *Service) commandTicket(ctx context.Context, tx pgx.Tx, id int64, expected *model.TicketRevision) (*model.Ticket, error) {
 	if expected == nil {
 		return s.ticketRepo.GetByID(ctx, id)
 	}
@@ -516,7 +518,7 @@ func (s *Service) updateCommand(ctx context.Context, tx pgx.Tx, req *model.Updat
 		if err != nil {
 			return nil, errcode.New(errcode.ErrInvalidParams.Code, "custom_data 须为 JSON 对象")
 		}
-		merged, err = s.validateCustomData(ctx, tx, ticket.TypeCode, merged, base, fields)
+		merged, err = s.validateOrdinaryData(ctx, tx, ticket.TypeCode, fields, base, merged, req.CustomData)
 		if err != nil {
 			return nil, err
 		}
@@ -1131,10 +1133,26 @@ func (s *Service) AuthorizeTicketAttachment(ctx context.Context, userID, ticketI
 	return s.authorizeCheck(ctx, userID, "update", strconv.FormatInt(ticketID, 10))
 }
 
-// AuthorizeTicketFileRead 附件下载/列表的 L2 读面（B5-3 批3——A.7：下载=工单
-// L2 可见性 ticket:read 管线）。与 update 面同款结构性注入。
+// SetFileReadEnforcer wires the live route policy used by attachment lists and downloads.
+func (s *Service) SetFileReadEnforcer(enforcer *casbin.SyncedEnforcer) {
+	s.fileReadEnforcer = enforcer
+}
+
+// AuthorizeTicketFileRead checks the same detail route and ticket as the UI.
 func (s *Service) AuthorizeTicketFileRead(ctx context.Context, userID, ticketID int64) error {
-	return s.authorizeCheck(ctx, userID, "read", strconv.FormatInt(ticketID, 10))
+	roles, err := s.getRoles(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if len(roles) == 0 {
+		return errcode.ErrNoRoles
+	}
+	id := strconv.FormatInt(ticketID, 10)
+	if err := checkLiveRoute(s.fileReadEnforcer, roles, "/api/v1/tickets/"+id, "GET"); err != nil {
+		return err
+	}
+	ctx = context.WithValue(ctx, ticketCommandRolesKey{}, ticketCommandRoles{actor: userID, roles: roles})
+	return s.authorizeCheck(ctx, userID, "read", id)
 }
 
 // buildChanges records requested fields with their values from the committed

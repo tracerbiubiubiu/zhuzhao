@@ -359,11 +359,11 @@ func TestOrdinaryCommandRevisionAtWrite(t *testing.T) {
 	ctx := context.Background()
 	roles[owner] = []string{"admin"}
 	tk := newTicketHelper(t, svc, owner, childOrgID(t, "rev"), "Revision before edits")
-	initial := tk.Revision
+	initial := model.TicketRevision(tk.Revision)
 	title := "First edit"
 	updated, err := svc.Update(ctx, &model.UpdateTicketRequest{ID: tk.ID, ExpectedRevision: &initial, Title: &title}, owner)
 	require.NoError(t, err)
-	require.Greater(t, updated.Revision, initial)
+	require.Greater(t, updated.Revision, int64(initial))
 	staleTitle := "Stale edit"
 	_, err = svc.Update(ctx, &model.UpdateTicketRequest{ID: tk.ID, ExpectedRevision: &initial, Title: &staleTitle}, owner)
 	requireErrCode(t, err, errcode.ErrConcurrentModification.Code)
@@ -374,9 +374,9 @@ func TestOrdinaryCommandRevisionAtWrite(t *testing.T) {
 	require.Equal(t, title, current.Title)
 	require.Nil(t, current.AssignedTo)
 	require.Equal(t, updated.Revision, current.Revision)
-	require.NoError(t, svc.Assign(ctx, &model.AssignTicketRequest{ID: tk.ID, AssignedTo: &target, ExpectedRevision: &current.Revision}, owner))
+	require.NoError(t, svc.Assign(ctx, &model.AssignTicketRequest{ID: tk.ID, AssignedTo: &target, ExpectedRevision: (*model.TicketRevision)(&current.Revision)}, owner))
 	require.NoError(t, svc.Assign(ctx, &model.AssignTicketRequest{ID: tk.ID}, owner))
 	current, err = svc.Get(ctx, tk.ID, owner)
 	require.NoError(t, err)
-	require.NoError(t, svc.Close(ctx, &model.CloseTicketRequest{ID: tk.ID, ExpectedRevision: &current.Revision}, owner))
+	require.NoError(t, svc.Close(ctx, &model.CloseTicketRequest{ID: tk.ID, ExpectedRevision: (*model.TicketRevision)(&current.Revision)}, owner))
 }

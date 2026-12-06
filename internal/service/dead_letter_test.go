@@ -72,3 +72,12 @@ func TestDeadLetterAlerts(t *testing.T) {
 		})
 	}
 }
+
+func TestDeadLetterWithoutInboxWriter(t *testing.T) {
+	var logs bytes.Buffer
+	svc := NewNotificationService(deadLetterConfigs{channels: []*model.NotificationConfig{{ID: 1, Channel: "webhook", WebhookURL: "https://ok.example"}}}, webhook.NewWithClient(&http.Client{Transport: deadLetterTransport{}}), slog.New(slog.NewTextHandler(&logs, nil)))
+	svc.SetDeadLetterMaintainers([]int64{7}, nil)
+	require.NoError(t, svc.NotifyDeadLetter(t.Context(), &model.DeadLetterNotifyPayload{TaskID: "synthetic"}))
+	require.Contains(t, logs.String(), "level=WARN")
+	require.Contains(t, logs.String(), "webhook sent")
+}

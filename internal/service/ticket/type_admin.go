@@ -52,7 +52,7 @@ func (s *Service) CreateTicketType(ctx context.Context, req *model.CreateTicketT
 	if len(transitions) == 0 {
 		transitions = json.RawMessage(defaultTransitions)
 	}
-	if err := validateTypeGraph(states, transitions); err != nil {
+	if err := validateTypeGraphWithEdges(states, transitions, true); err != nil {
 		return nil, err
 	}
 	isActive := true
@@ -520,6 +520,10 @@ func (s *Service) DeleteTicketTemplate(ctx context.Context, code string, target 
 // validateTypeGraph states 必须为非空字符串数组；transitions 必须为
 // {from: [to...]} 且端点均在 states 内
 func validateTypeGraph(states, transitions json.RawMessage) error {
+	return validateTypeGraphWithEdges(states, transitions, false)
+}
+
+func validateTypeGraphWithEdges(states, transitions json.RawMessage, creating bool) error {
 	var stateList []string
 	if err := json.Unmarshal(states, &stateList); err != nil {
 		return errcode.New(errcode.ErrInvalidParams.Code, "states 须为字符串数组")
@@ -555,6 +559,10 @@ func validateTypeGraph(states, transitions json.RawMessage) error {
 				return errcode.New(errcode.ErrInvalidParams.Code, fmt.Sprintf("transitions.to %q 不在 states 中", to))
 			}
 		}
+	}
+	if creating {
+		// Create has no edge metadata. Reserved withdrawal edges require it.
+		return validateTransitionEdges(stateList, trans, nil, nil)
 	}
 	return nil
 }

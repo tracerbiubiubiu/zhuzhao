@@ -75,30 +75,8 @@ func (s *PeopleService) Search(ctx context.Context, q model.TicketPeopleQuery, a
 		return nil, errcode.ErrNoRoles
 	}
 	if path != "" {
-		if !middleware.PolicyProjectionAvailable(s.enforcer) {
-			return nil, errcode.ErrServiceUnavailable
-		}
-		allowed := false
-		failed := false
-		for _, role := range roles {
-			ok, e := s.enforcer.Enforce("role::"+role, path, "POST")
-			if e != nil {
-				failed = true
-			}
-			if e == nil && ok {
-				allowed = true
-				break
-			}
-		}
-		if !middleware.PolicyProjectionAvailable(s.enforcer) {
-			return nil, errcode.ErrServiceUnavailable
-		}
-
-		if !allowed {
-			if failed {
-				return nil, errcode.ErrServiceUnavailable
-			}
-			return nil, errcode.ErrNoPermission
+		if err := checkLiveRoute(s.enforcer, roles, path, "POST"); err != nil {
+			return nil, err
 		}
 	}
 	if q.Purpose == "transfer" {
@@ -146,4 +124,34 @@ func (s *PeopleService) Search(ctx context.Context, q model.TicketPeopleQuery, a
 		}
 	}
 	return s.repo.SearchEnabled(ctx, q.Query, orgID)
+}
+
+// checkLiveRoute closes admission if the local projection changes during Enforce.
+func checkLiveRoute(enforcer *casbin.SyncedEnforcer, roles []string, path, method string) error {
+	if !middleware.PolicyProjectionAvailable(enforcer) {
+		return errcode.ErrServiceUnavailable
+	}
+	allowed := false
+	failed := false
+	for _, role := range roles {
+		ok, e := enforcer.Enforce("role::"+role, path, method)
+		if e != nil {
+			failed = true
+		}
+		if e == nil && ok {
+			allowed = true
+			break
+		}
+	}
+	if !middleware.PolicyProjectionAvailable(enforcer) {
+		return errcode.ErrServiceUnavailable
+	}
+
+	if !allowed {
+		if failed {
+			return errcode.ErrServiceUnavailable
+		}
+		return errcode.ErrNoPermission
+	}
+	return nil
 }

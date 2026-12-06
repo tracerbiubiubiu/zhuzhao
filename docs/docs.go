@@ -6656,7 +6656,7 @@ const docTemplate = `{
                     "example": "0"
                 },
                 "expected_revision": {
-                    "type": "integer"
+                    "type": "string"
                 },
                 "id": {
                     "type": "string",
@@ -6704,7 +6704,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "expected_revision": {
-                    "type": "integer"
+                    "type": "string"
                 },
                 "id": {
                     "type": "string",
@@ -9549,7 +9549,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "expected_revision": {
-                    "type": "integer"
+                    "type": "string"
                 },
                 "id": {
                     "type": "string",

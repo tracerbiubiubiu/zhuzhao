@@ -76,19 +76,8 @@ func authorizeIAMCommand(ctx context.Context, command string, actorID int64, use
 	if !ok || !known || purpose.Method != "POST" || purpose.Path != expected.path || purpose.SelfService != expected.self || (actorID != 0 && purpose.UserID != actorID) {
 		return errcode.ErrNoPermission
 	}
-	switch command {
-	case "user.status", "user.delete", "user.reset", "user.roles", "role.menus":
-		if err := freshC05Credential(ctx, users, purpose); err != nil {
-			return err
-		}
-	default:
-		actor, err := users.FindByID(ctx, purpose.UserID)
-		if err != nil {
-			return err
-		}
-		if actor.Status != 1 {
-			return errcode.ErrNoPermission
-		}
+	if err := freshC05Credential(ctx, users, purpose); err != nil {
+		return err
 	}
 	roles, policies, err := currentIAMAuthorization(ctx, users, purpose.UserID)
 	if err != nil {

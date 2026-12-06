@@ -54,3 +54,10 @@ func TestValidateFieldValue_Richtext(t *testing.T) {
 		require.Error(t, validateFieldValue(fr, json.RawMessage(`"no heading"`), nil))
 	})
 }
+
+func TestCreateTypeCancelledCannotHaveOutgoingEdge(t *testing.T) {
+	req := model.CreateTicketTypeRequest{States: []byte(`["open","assigned","closed","cancelled"]`), Transitions: []byte(`{"open":["cancelled"],"cancelled":["assigned"]}`)}
+	_, err := (&Service{}).CreateTicketType(t.Context(), &req)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "cancelled")
+}

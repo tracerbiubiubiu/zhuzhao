@@ -495,13 +495,11 @@ func validatePublishedEvidenceSpec(raw json.RawMessage, fields []*model.TicketTy
 	}
 	editable := make(map[string]bool, len(fields))
 	for _, field := range fields {
-		var authority struct {
-			WriteAuthority string `json:"write_authority"`
-		}
-		if len(field.FieldMeta) > 0 && json.Unmarshal(field.FieldMeta, &authority) != nil {
+		authority, err := fieldWriteAuthority(field.FieldMeta)
+		if err != nil {
 			return errcode.ErrInvalidParams
 		}
-		editable[field.FieldKey] = field.FieldType != "tips" && authority.WriteAuthority == "" && formulaOf(field.FieldMeta) == ""
+		editable[field.FieldKey] = field.FieldType != "tips" && authority == "" && formulaOf(field.FieldMeta) == ""
 	}
 	for edge, spec := range metadata {
 		if !strings.Contains(edge, ">") {

@@ -206,7 +206,13 @@ func (s *Service) writePreparedCreateTx(ctx context.Context, tx pgx.Tx, p *prepa
 		copy.FieldOptions = append(json.RawMessage(nil), f.FieldOptions...)
 		fields[i] = &copy
 	}
-	customData, err := s.validateCustomData(ctx, tx, p.req.TypeCode, ticket.CustomData, nil, fields)
+	var customData json.RawMessage
+	var err error
+	if link == nil {
+		customData, err = s.validateOrdinaryData(ctx, tx, p.req.TypeCode, fields, nil, ticket.CustomData, ticket.CustomData)
+	} else {
+		customData, err = s.validateCustomData(ctx, tx, p.req.TypeCode, ticket.CustomData, nil, fields)
+	}
 	if err != nil {
 		return err
 	}

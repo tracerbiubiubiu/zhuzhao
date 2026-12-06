@@ -58,7 +58,7 @@ definitions:
         example: "0"
         type: string
       expected_revision:
-        type: integer
+        type: string
       id:
         example: "0"
         type: string
@@ -91,7 +91,7 @@ definitions:
         description: 可选关闭说明
         type: string
       expected_revision:
-        type: integer
+        type: string
       id:
         example: "0"
         type: string
@@ -2091,7 +2091,7 @@ definitions:
       description:
         type: string
       expected_revision:
-        type: integer
+        type: string
       id:
         example: "0"
         type: string

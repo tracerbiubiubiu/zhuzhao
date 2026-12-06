@@ -360,10 +360,11 @@ func (s *Service) Download(ctx context.Context, key, ifNoneMatch string, callerU
 			s.logger.Error("storage get bound ticket", "key", key, "err", err)
 			return nil, errcode.ErrInternal
 		}
-		if ticketAuthz != nil {
-			if err := ticketAuthz(ticketID); err != nil {
-				return nil, err
-			}
+		if ticketAuthz == nil {
+			return nil, errcode.ErrNoPermission
+		}
+		if err := ticketAuthz(ticketID); err != nil {
+			return nil, err
 		}
 		hidden, err := s.repo.IsHiddenRiskEvidence(ctx, key, callerUserID)
 		if err != nil {
