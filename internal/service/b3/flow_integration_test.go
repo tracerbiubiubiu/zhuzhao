@@ -1,6 +1,6 @@
 //go:build integration
 
-package service_test
+package b3_test
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/errcode"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/taskrunner"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/repository"
-	"github.com/tracerbiubiubiu/zhuzhao/internal/service"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/service/b3"
 )
 
 type b3TaskPeer struct {
@@ -74,7 +74,7 @@ func (*b3ReadPeer) LookupUpdate(context.Context, b3al.Command) (b3al.UpdateResul
 func TestB3SourceCommitAndRecoverByOriginalIdentity(t *testing.T) {
 	ctx := context.Background()
 	generation := strconv.FormatUint(rand.Uint64N(1_000_000_000)+1, 10)
-	cfg := service.B3Subscription{
+	cfg := b3.B3Subscription{
 		TypeName: "b3_fixture", Generation: generation, ConsumerID: "b3-test-consumer-0123",
 		RuleID: "b3-test-rule-0123456789", RuleVersion: "1", GrantRef: "b3-test-grant-" + uniqueSuffix(),
 		GrantRevision: "1", SubjectID: "b3-test-service", Fields: []string{"name"},
@@ -87,7 +87,7 @@ func TestB3SourceCommitAndRecoverByOriginalIdentity(t *testing.T) {
 	store := repository.NewB3Store(testPool)
 	tr := &b3TaskPeer{t: t, runs: make(map[string]json.RawMessage)}
 	al := &b3ReadPeer{}
-	newFlow := func() *service.B3Flow { return service.NewB3Flow(testPool, store, tr, al, nil, "", cfg) }
+	newFlow := func() *b3.B3Flow { return b3.NewB3Flow(testPool, store, tr, al, nil, "", cfg) }
 	flow := newFlow()
 	event := fmt.Sprintf(`{"specversion":"1.0","datacontenttype":"application/json",
 		"id":"al-test-event-%s","source":"urn:zhuzhao:activelist:b3_fixture","type":"al.document.created.v1",
@@ -144,7 +144,7 @@ func TestB3SourceCommitAndRecoverByOriginalIdentity(t *testing.T) {
 
 	params, err := json.Marshal(b3protocol.TaskParams{OperationID: operation})
 	require.NoError(t, err)
-	callback := service.B3Callback{ProtocolVersion: 2, ActionVersion: 1, TaskID: task, Action: b3protocol.Read,
+	callback := b3.B3Callback{ProtocolVersion: 2, ActionVersion: 1, TaskID: task, Action: b3protocol.Read,
 		OperationID: operation, DeliveryID: "tr-attempt-123456789", Params: params}
 	first, err := flow.Callback(ctx, callback)
 	require.NoError(t, err)
@@ -234,13 +234,13 @@ func TestB3SentUpdateRecovery(t *testing.T) {
 			require.NoError(t, err)
 			al := &b3RecoveryPeer{receiptAvailable: tt.receipt}
 			store := repository.NewB3Store(testPool)
-			flow := service.NewB3Flow(testPool, store, tr, al, func(ctx context.Context, _ repository.B3Execution, _ string, execute func(context.Context) error) error {
+			flow := b3.NewB3Flow(testPool, store, tr, al, func(ctx context.Context, _ repository.B3Execution, _ string, execute func(context.Context) error) error {
 				return execute(ctx)
-			}, "", service.B3Subscription{})
+			}, "", b3.B3Subscription{})
 			if tt.canceled {
 				require.NoError(t, flow.Handle(ctx, nil))
 			} else {
-				_, err = flow.Callback(ctx, service.B3Callback{ProtocolVersion: 2, ActionVersion: 1, TaskID: task, Action: b3protocol.Update,
+				_, err = flow.Callback(ctx, b3.B3Callback{ProtocolVersion: 2, ActionVersion: 1, TaskID: task, Action: b3protocol.Update,
 					OperationID: op, DeliveryID: "test-update-delivery-12345", Params: params})
 				if tt.status == "pending" {
 					require.ErrorIs(t, err, errcode.ErrServiceUnavailable)

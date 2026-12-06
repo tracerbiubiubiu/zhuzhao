@@ -90,37 +90,43 @@ func (d *DispatchService) ListRules(ctx context.Context) ([]*model.AssignmentRul
 
 // CreateRule 建规则（决议③ target_user 属 target_org 写侧校验）。
 func (d *DispatchService) CreateRule(ctx context.Context, req *model.CreateAssignmentRuleRequest, actorUserID int64) (*model.AssignmentRule, error) {
-	if req.TargetUser != nil {
-		ok, err := d.ruleRepo.UserBelongsToOrg(ctx, *req.TargetUser, req.TargetOrg)
-		if err != nil {
+	return adminCommandValue(ctx, d.svc, "/api/v1/assignment-rules", &actorUserID, func(ctx context.Context) (*model.AssignmentRule, error) {
+		if req.TargetUser != nil {
+			ok, err := d.ruleRepo.UserBelongsToOrg(ctx, *req.TargetUser, req.TargetOrg)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
+				return nil, errcode.New(errcode.ErrInvalidParams.Code,
+					"target_user 不属于 target_org（决议③——写侧校验）")
+			}
+		}
+		enabled := true
+		if req.Enabled != nil {
+			enabled = *req.Enabled
+		}
+		rule := &model.AssignmentRule{
+			TypeCode: req.TypeCode, Priority: req.Priority, Keyword: req.Keyword,
+			TargetOrg: req.TargetOrg, TargetUser: req.TargetUser,
+			Enabled: enabled, CreatedBy: actorUserID,
+		}
+		if err := d.ruleRepo.Create(ctx, rule); err != nil {
 			return nil, err
 		}
-		if !ok {
-			return nil, errcode.New(errcode.ErrInvalidParams.Code,
-				"target_user 不属于 target_org（决议③——写侧校验）")
-		}
-	}
-	enabled := true
-	if req.Enabled != nil {
-		enabled = *req.Enabled
-	}
-	rule := &model.AssignmentRule{
-		TypeCode: req.TypeCode, Priority: req.Priority, Keyword: req.Keyword,
-		TargetOrg: req.TargetOrg, TargetUser: req.TargetUser,
-		Enabled: enabled, CreatedBy: actorUserID,
-	}
-	if err := d.ruleRepo.Create(ctx, rule); err != nil {
-		return nil, err
-	}
-	return rule, nil
+		return rule, nil
+	})
 }
 
 // DeleteRule 删规则。
 func (d *DispatchService) DeleteRule(ctx context.Context, id int64) error {
-	return d.ruleRepo.Delete(ctx, id)
+	return d.svc.withAdminCommand(ctx, "/api/v1/assignment-rules/delete", nil, func(ctx context.Context) error {
+		return d.ruleRepo.Delete(ctx, id)
+	})
 }
 
 // UpdateRuleEnabled 启停。
 func (d *DispatchService) UpdateRuleEnabled(ctx context.Context, id int64, enabled bool) error {
-	return d.ruleRepo.UpdateEnabled(ctx, id, enabled)
+	return d.svc.withAdminCommand(ctx, "/api/v1/assignment-rules/enabled", nil, func(ctx context.Context) error {
+		return d.ruleRepo.UpdateEnabled(ctx, id, enabled)
+	})
 }

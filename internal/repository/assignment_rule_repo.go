@@ -41,7 +41,7 @@ func (r *AssignmentRuleRepo) List(ctx context.Context) ([]*model.AssignmentRule,
 
 // Create 建规则（target_user 属 target_org 校验在 service 层——repo 只管库）。
 func (r *AssignmentRuleRepo) Create(ctx context.Context, a *model.AssignmentRule) error {
-	return r.db.QueryRow(ctx, `
+	return IAMDB(ctx, r.db).QueryRow(ctx, `
 		INSERT INTO assignment_rules (type_code, priority, keyword, target_org, target_user, enabled, created_by)
 		VALUES ($1, $2, NULLIF($3, ''), $4, $5, $6, $7)
 		RETURNING id, created_at`,
@@ -51,7 +51,7 @@ func (r *AssignmentRuleRepo) Create(ctx context.Context, a *model.AssignmentRule
 
 // Delete 删规则（幂等）。
 func (r *AssignmentRuleRepo) Delete(ctx context.Context, id int64) error {
-	ct, err := r.db.Exec(ctx, `DELETE FROM assignment_rules WHERE id = $1`, id)
+	ct, err := IAMDB(ctx, r.db).Exec(ctx, `DELETE FROM assignment_rules WHERE id = $1`, id)
 	if err != nil {
 		return err
 	}
@@ -63,7 +63,7 @@ func (r *AssignmentRuleRepo) Delete(ctx context.Context, id int64) error {
 
 // UpdateEnabled 启停（管理面最小 patch——优先级/关键词等改走删+建）。
 func (r *AssignmentRuleRepo) UpdateEnabled(ctx context.Context, id int64, enabled bool) error {
-	ct, err := r.db.Exec(ctx, `UPDATE assignment_rules SET enabled = $2 WHERE id = $1`, id, enabled)
+	ct, err := IAMDB(ctx, r.db).Exec(ctx, `UPDATE assignment_rules SET enabled = $2 WHERE id = $1`, id, enabled)
 	if err != nil {
 		return err
 	}
@@ -101,7 +101,7 @@ func (r *AssignmentRuleRepo) MatchOnCreate(ctx context.Context, typeCode, title 
 // UserBelongsToOrg 决议③ target_user 属 target_org 校验。
 func (r *AssignmentRuleRepo) UserBelongsToOrg(ctx context.Context, userID, orgID int64) (bool, error) {
 	var ok bool
-	err := r.db.QueryRow(ctx,
+	err := IAMDB(ctx, r.db).QueryRow(ctx,
 		`SELECT EXISTS(SELECT 1 FROM user_orgs m JOIN organizations o ON o.id=m.org_id
    WHERE m.user_id=$1 AND m.org_id=$2 AND (`+OrgSourceActiveSQL("o")+`)
    AND (m.expires_at IS NULL OR m.expires_at>NOW()))`,

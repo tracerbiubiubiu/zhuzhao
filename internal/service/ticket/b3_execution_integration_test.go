@@ -14,7 +14,7 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/b3protocol"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/errcode"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/repository"
-	"github.com/tracerbiubiubiu/zhuzhao/internal/service"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/service/b3"
 )
 
 func TestB3ReportRechecksOriginalEdgeAfterNodeAdvance(t *testing.T) {
@@ -60,10 +60,10 @@ func TestB3ReportRechecksOriginalEdgeAfterNodeAdvance(t *testing.T) {
 			run := runs[0]
 			purpose, admitted := middleware.IAMRequestFromContext(httpCtx)
 			require.True(t, admitted)
-			flow := service.NewB3Flow(testPool, store, nil, nil, svc.RunB3Authorized, purpose.Model, service.B3Subscription{})
+			flow := b3.NewB3Flow(testPool, store, nil, nil, svc.RunB3Authorized, purpose.Model, b3.B3Subscription{})
 			params, err := json.Marshal(b3protocol.TaskParams{OperationID: run.OperationID})
 			require.NoError(t, err)
-			_, err = flow.Callback(ctx, service.B3Callback{
+			_, err = flow.Callback(ctx, b3.B3Callback{
 				ProtocolVersion: 2, ActionVersion: 1, TaskID: run.TaskID, Action: run.Action,
 				OperationID: run.OperationID, DeliveryID: "tr-edge-123456789", Params: params,
 			})

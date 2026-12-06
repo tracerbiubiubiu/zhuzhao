@@ -53,7 +53,9 @@ func (s *Service) CreateTicketType(ctx context.Context, req *model.CreateTicketT
 		Code: req.Code, Name: req.Name, Description: req.Description,
 		States: states, Transitions: transitions, IsActive: isActive,
 	}
-	if err := s.ticketRepo.CreateTicketType(ctx, t); err != nil {
+	if err := s.withAdminCommand(ctx, definitionTypePath, nil, func(ctx context.Context) error {
+		return s.ticketRepo.CreateTicketType(ctx, t)
+	}); err != nil {
 		return nil, err
 	}
 	return t, nil
@@ -140,7 +142,9 @@ func (s *Service) UpdateTicketType(ctx context.Context, code string, req *model.
 			version = &snapshotVersion
 		}
 	}
-	return s.ticketRepo.UpdateTicketType(ctx, code, req.Name, req.Description, statesPatch, transitionsPatch, metaPatch, req.IsActive, version, targetID...)
+	return adminCommandValue(ctx, s, "/api/v1/ticket-types/update", nil, func(ctx context.Context) (*model.TicketType, error) {
+		return s.ticketRepo.UpdateTicketType(ctx, code, req.Name, req.Description, statesPatch, transitionsPatch, metaPatch, req.IsActive, version, targetID...)
+	})
 }
 
 func sameJSONConfig(left, right json.RawMessage) bool {
@@ -232,7 +236,9 @@ func (s *Service) DeleteTicketType(ctx context.Context, code string, target ...r
 	if len(target) > 1 || len(target) == 1 && (target[0].ID != nil && *target[0].ID <= 0 || target[0].Version != nil && *target[0].Version <= 0) {
 		return errcode.ErrInvalidParams
 	}
-	return s.ticketRepo.DeleteTicketType(ctx, code, target...)
+	return s.withAdminCommand(ctx, "/api/v1/ticket-types/delete", nil, func(ctx context.Context) error {
+		return s.ticketRepo.DeleteTicketType(ctx, code, target...)
+	})
 }
 
 // ListTicketTypesFor 列表入口：includeInactive 仅 admin/superadmin 生效（否则忽略该参数）
@@ -252,26 +258,28 @@ func (s *Service) ListTicketTypesFor(ctx context.Context, actorUserID int64, inc
 
 // CreateTicketTemplate 新建模模板（type 须存在；org 须存在，org_path 服务端解析）
 func (s *Service) CreateTicketTemplate(ctx context.Context, req *model.CreateTicketTemplateRequest, actorUserID int64) (*model.TicketTemplate, error) {
-	if _, err := s.ticketRepo.GetTicketType(ctx, req.TypeCode); err != nil {
-		return nil, err
-	}
-	if req.DefaultPriority != 0 && (req.DefaultPriority < 1 || req.DefaultPriority > 4) {
-		return nil, errcode.New(errcode.ErrInvalidParams.Code, "default_priority 须为 1–4")
-	}
-	org, err := s.orgRepo.FindByID(ctx, req.OrgID)
-	if err != nil {
-		return nil, err
-	}
-	t := &model.TicketTemplate{
-		Code: req.Code, Name: req.Name, TypeCode: req.TypeCode,
-		DefaultPriority: req.DefaultPriority, DefaultFields: req.DefaultFields,
-		DefaultSLAMinutes: req.DefaultSLAMinutes,
-		OrgID:             org.ID, OrgPath: org.Path, CreatedBy: actorUserID,
-	}
-	if err := s.ticketRepo.CreateTicketTemplate(ctx, t); err != nil {
-		return nil, err
-	}
-	return t, nil
+	return adminCommandValue(ctx, s, "/api/v1/ticket-templates", &actorUserID, func(ctx context.Context) (*model.TicketTemplate, error) {
+		if _, err := s.ticketRepo.GetTicketType(ctx, req.TypeCode); err != nil {
+			return nil, err
+		}
+		if req.DefaultPriority != 0 && (req.DefaultPriority < 1 || req.DefaultPriority > 4) {
+			return nil, errcode.New(errcode.ErrInvalidParams.Code, "default_priority 须为 1–4")
+		}
+		org, err := s.orgRepo.FindByID(ctx, req.OrgID)
+		if err != nil {
+			return nil, err
+		}
+		t := &model.TicketTemplate{
+			Code: req.Code, Name: req.Name, TypeCode: req.TypeCode,
+			DefaultPriority: req.DefaultPriority, DefaultFields: req.DefaultFields,
+			DefaultSLAMinutes: req.DefaultSLAMinutes,
+			OrgID:             org.ID, OrgPath: org.Path, CreatedBy: actorUserID,
+		}
+		if err := s.ticketRepo.CreateTicketTemplate(ctx, t); err != nil {
+			return nil, err
+		}
+		return t, nil
+	})
 }
 
 // UpdateTicketTemplate 更新模板（patch；code/type/org 不可改）。
@@ -290,7 +298,9 @@ func (s *Service) UpdateTicketTemplate(ctx context.Context, code string, req *mo
 		}
 		targetID = append(targetID, *req.ID)
 	}
-	return s.ticketRepo.UpdateTicketTemplate(ctx, code, req.Name, req.DefaultPriority, req.DefaultFields, req.DefaultSLAMinutes, req.Version, targetID...)
+	return adminCommandValue(ctx, s, "/api/v1/ticket-templates/update", nil, func(ctx context.Context) (*model.TicketTemplate, error) {
+		return s.ticketRepo.UpdateTicketTemplate(ctx, code, req.Name, req.DefaultPriority, req.DefaultFields, req.DefaultSLAMinutes, req.Version, targetID...)
+	})
 }
 
 // DeleteTicketTemplate 删除模板
@@ -298,7 +308,9 @@ func (s *Service) DeleteTicketTemplate(ctx context.Context, code string, target 
 	if len(target) > 1 || len(target) == 1 && (target[0].ID != nil && *target[0].ID <= 0 || target[0].Version != nil && *target[0].Version <= 0) {
 		return errcode.ErrInvalidParams
 	}
-	return s.ticketRepo.DeleteTicketTemplate(ctx, code, target...)
+	return s.withAdminCommand(ctx, "/api/v1/ticket-templates/delete", nil, func(ctx context.Context) error {
+		return s.ticketRepo.DeleteTicketTemplate(ctx, code, target...)
+	})
 }
 
 // validateTypeGraph states 必须为非空字符串数组；transitions 必须为

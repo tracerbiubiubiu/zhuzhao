@@ -12,6 +12,7 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/b3protocol"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/reqid"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/service"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/service/b3"
 )
 
 // JobsHandler /internal/jobs 回调端点 HTTP 层（E-②）：不做用户 JWT——路由组挂
@@ -19,7 +20,7 @@ import (
 // 编排逻辑在 service.JobsCallbackService（分层：handler 不直接触达 repository）。
 type JobsHandler struct {
 	svc *service.JobsCallbackService
-	b3  *service.B3Flow
+	b3  *b3.B3Flow
 }
 
 func NewJobsHandler(svc *service.JobsCallbackService) *JobsHandler {
@@ -70,7 +71,7 @@ func (h *JobsHandler) Callback(c *gin.Context) {
 			writeServiceError(c, errcode.ErrForbidden)
 			return
 		}
-		receipt, err := h.b3.Callback(c.Request.Context(), service.B3Callback{
+		receipt, err := h.b3.Callback(c.Request.Context(), b3.B3Callback{
 			ProtocolVersion: body.ProtocolVersion, ActionVersion: body.ActionVersion, TaskID: body.TaskID,
 			Action: body.Action, OperationID: body.OperationID, DeliveryID: body.DeliveryID, Params: body.Params,
 		})
@@ -108,4 +109,4 @@ func (h *JobsHandler) Callback(c *gin.Context) {
 	}
 }
 
-func (h *JobsHandler) SetB3Flow(flow *service.B3Flow) { h.b3 = flow }
+func (h *JobsHandler) SetB3Flow(flow *b3.B3Flow) { h.b3 = flow }

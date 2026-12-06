@@ -341,12 +341,12 @@ func (s *Service) updateCommand(ctx context.Context, tx pgx.Tx, req *model.Updat
 	if err := checkCommandRevision(ticket, req.ExpectedRevision); err != nil {
 		return nil, err
 	}
+	if ticket.IsTerminal() {
+		return nil, errcode.ErrTicketAlreadyClosed
+	}
 	_, fields, ref, err := s.resolveTicketDefinition(ctx, ticket)
 	if err != nil {
 		return nil, err
-	}
-	if ticket.Status == StatusClosed || ticket.Status == StatusCancelled {
-		return nil, errcode.ErrTicketAlreadyClosed
 	}
 	// patch 语义：仅校验显式传入的 priority（W4 十六批 Med——写侧改字段级 COALESCE，
 	// nil 字段不覆盖；此处读出的 ticket 仅作授权/状态预检及类型识别）
@@ -577,13 +577,12 @@ func (s *Service) assignWithGuard(ctx context.Context, req *model.AssignTicketRe
 		if initialOnly && (ticket.Status != StatusOpen || ticket.AssignedTo != nil) {
 			return nil
 		}
+		if ticket.IsTerminal() {
+			return errcode.ErrTicketAlreadyClosed
+		}
 		ttype, _, _, err := s.resolveTicketDefinition(ctx, ticket)
 		if err != nil {
 			return err
-		}
-		// closed 工单不可分派（与 Update 的 90004 对齐；消除 read-then-assign 窗口）
-		if assignmentClosed(ticket.Status) {
-			return errcode.ErrTicketAlreadyClosed
 		}
 		// 幽灵分派校验（2026-10-29）：目标用户/催办上级须存在且启用——原实现直写
 		// assigned_to 无校验，幽灵 assignee 可挂单（详情页处理人残缺/通知无法送达，

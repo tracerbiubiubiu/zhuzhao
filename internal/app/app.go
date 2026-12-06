@@ -233,7 +233,7 @@ func NewApp(cfg *config.Config, logger *slog.Logger, router *gin.Engine, policyE
 	// C-6（2026-10-27 观测批——A-2 拍板 a 案）：storage 用量 SQL 采样 gauge + 容量
 	// 阈值检查（capacity_bytes=0 只暴露不判阈；80/90 双档 WARN+跃迁 emit；采样面与
 	// 阈值面同轮同源）。file_objects 按 purpose 聚合——avatar 段泄漏当日显形。
-	storageSampler := service.NewStorageUsageSampler(pool, eventRegistry, cfg.Storage.CapacityBytes, logger)
+	storageSampler := storageservice.NewStorageUsageSampler(pool, eventRegistry, cfg.Storage.CapacityBytes, logger)
 	storageUsageSample := service.NewCronScheduler(pool, "storage_usage_sample",
 		cronJobFunc(storageSampler.Sample), time.Hour, logger)
 	storageUsageSample.SetOnFailure(cronFailEmit)

@@ -225,3 +225,32 @@ func (s *Service) freshCommandCredential(ctx context.Context, actor int64, purpo
 	}
 	return errcode.ErrNoPermission
 }
+
+// withAdminCommand binds configuration writes to the route admitted by Casbin.
+// Direct service callers participate in the same IAM ordering. Only commands
+// recording an actor pass actorID so their attribution must match the credential.
+func (s *Service) withAdminCommand(ctx context.Context, path string, actorID *int64, run func(context.Context) error) error {
+	if purpose, ok := middleware.IAMRequestFromContext(ctx); ok {
+		actor := purpose.UserID
+		if actorID != nil {
+			actor = *actorID
+		}
+		return s.withDefinitionHTTP(ctx, actor, "POST", path, func(ctx context.Context, _ pgx.Tx, _ middleware.IAMRequestPurpose) error {
+			return run(ctx)
+		})
+	}
+	return repository.WithIAMCommandGuard(ctx, s.db, func(ctx context.Context, _ pgx.Tx) error { return run(ctx) })
+}
+
+func adminCommandValue[T any](ctx context.Context, s *Service, path string, actorID *int64, run func(context.Context) (*T, error)) (*T, error) {
+	var value *T
+	err := s.withAdminCommand(ctx, path, actorID, func(ctx context.Context) error {
+		var err error
+		value, err = run(ctx)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return value, nil
+}

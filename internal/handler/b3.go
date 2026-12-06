@@ -7,12 +7,12 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao-utils/response"
 
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/b3protocol"
-	"github.com/tracerbiubiubiu/zhuzhao/internal/service"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/service/b3"
 )
 
-type B3Handler struct{ flow *service.B3Flow }
+type B3Handler struct{ flow *b3.B3Flow }
 
-func NewB3Handler(flow *service.B3Flow) *B3Handler { return &B3Handler{flow: flow} }
+func NewB3Handler(flow *b3.B3Flow) *B3Handler { return &B3Handler{flow: flow} }
 
 func (h *B3Handler) Push(c *gin.Context) {
 	var input b3protocol.SourceDelivery
