@@ -1,7 +1,7 @@
 //go:build integration
 
 // B5-1 批6b-1：GC 孤儿对象扫描——测试先行（先红后绿，场景先于实现）。
-// 场景底稿 = 05 号 A.3 修正②：GC 扫 status=pending AND created_at < now()-orphan_gc_days。
+// 场景底稿 = 05 号 A.3 修正②：GC 扫 status=pending AND created_at < now()-pending_gc_hours。
 package storage_test
 
 import (
@@ -66,7 +66,7 @@ func TestGCJob_Scenarios(t *testing.T) {
 	// 行均消失」终态（原 MarkDeleted 留行为中间态，改两段收敛后 pending 路径直达终态）
 	t.Run("过期 pending——对象删除+行物理清除", func(t *testing.T) {
 		gc, rec := newGC(t)
-		insertPendingDirect(t, uid, "avatars/2026/10/expired-1.png", 8*24*time.Hour, "pending")
+		insertPendingDirect(t, uid, "avatars/2026/10/expired-1.png", 25*time.Hour, "pending")
 		require.NoError(t, gc.Handle(context.Background(), nil))
 		assert.Equal(t, []string{"avatars/2026/10/expired-1.png"}, rec.removed)
 		var n int
@@ -77,7 +77,7 @@ func TestGCJob_Scenarios(t *testing.T) {
 
 	t.Run("未过期 pending 不动", func(t *testing.T) {
 		gc, rec := newGC(t)
-		insertPendingDirect(t, uid, "avatars/2026/10/fresh-1.png", 1*24*time.Hour, "pending")
+		insertPendingDirect(t, uid, "avatars/2026/10/fresh-1.png", 23*time.Hour, "pending")
 		require.NoError(t, gc.Handle(context.Background(), nil))
 		assert.Empty(t, rec.removed)
 	})

@@ -136,6 +136,8 @@ Go 编写的**模块化单体 IAM + 工单系统**：三层鉴权（路由 RBAC 
 | **语义引擎（P5-S3a）** | transition 端点 + condition/validator（transition_meta "from>to" 键）+ assignment_rules 自动分派 + ActionRegistry 四动作（notify/cc/reassign/spawn_task）+ SLA0.5 deadline 激活 | ✅ 2026-10-24（🔵 待走查） | `internal/service/ticket/` `migrations/000068-000071` |
 | **B3 工单、Taskrunner 与 ActiveList 联动** | 原工单任务回执、清单条件写与持久变化触发只读任务。执行前复核原流转职责和当前范围，停用联动时原工单保留受权历史。普通任务的详情、取消和重试按已保存的动作区分，支持历史自选任务号。补修候选以实际 Taskrunner 签名身份认领原任务，已发送清单写只查原回执。排空模式停接并保留现有回执和原号对账。启动检查 B3 路由与 B1、B3 签名隔离。 | 第 12–14 项已合主线，补修候选见本页 §6 | [第 12–14 项复验证据](reports/phase6-b3-steps12-14-validation-2026-11-26.md) |
 
+普通工单编辑、分派和关闭支持可选的数值型 `expected_revision`。带版本的请求在工单行锁内校验，过期返回 409。省略字段沿用原调用语义。Core 按显式来源配置跨域访问，就绪检查共享 2 秒预算，启用对象存储时增加只读探活。超限待确认对象尽力即时清除，其他待确认对象按独立窗口回收。死信向固定维护人告警；B3 首次启用与单主体配置见[运维手册 §6.6](../ops/runbook.md#66-b3-停接与原号对账)。
+
 ### 工程与验证现状
 
 | 能力 | 当前状态与证据边界 |

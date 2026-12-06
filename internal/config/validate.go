@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"math"
+	"net/url"
 	"path"
 	"strings"
 	"time"
@@ -58,6 +59,12 @@ func gatewaySegmentsOverlap(pattern, reserved []string) bool {
 // Validate 校验配置（B4-6 扩展：除 jwt.secret 外覆盖 TTL/端口/必填项——
 // 原仅校验 secret，TTL 漏配为 0 时 token 签发即过期且无启动期报错，排障成本高）
 func (c *Config) Validate() error {
+	for _, origin := range c.CORS.AllowOrigins {
+		u, err := url.Parse(origin)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil || strings.Contains(origin, "*") || origin != u.Scheme+"://"+u.Host {
+			return fmt.Errorf("cors.allow_origins requires exact HTTP(S) origins")
+		}
+	}
 	if err := c.ReferenceAssets.Validate(); err != nil {
 		return err
 	}

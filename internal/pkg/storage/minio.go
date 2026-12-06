@@ -56,6 +56,13 @@ func NewMinioClient(cfg *StorageConfig) (*MinioClient, error) {
 	return &MinioClient{cli: cli, presign: presign, bucket: cfg.Bucket, region: region}, nil
 }
 
+// Ready checks the internal endpoint without creating a bucket. A reachable
+// missing bucket is expected on first boot and is created by the first upload.
+func (m *MinioClient) Ready(ctx context.Context) error {
+	_, err := m.cli.BucketExists(ctx, m.bucket)
+	return err
+}
+
 func (m *MinioClient) ensureBucket(ctx context.Context) error {
 	exists, err := m.cli.BucketExists(ctx, m.bucket)
 	if err != nil {

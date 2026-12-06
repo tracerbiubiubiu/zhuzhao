@@ -33,7 +33,7 @@ const gcBatchSize = 100
 
 // Handle 两段扫描：
 //
-//  1. pending 孤儿（超 orphan_gc_days）：先条件标 deleted 墓碑，再物理删除。
+//  1. pending 孤儿（超 pending_gc_hours）：先条件标 deleted 墓碑，再物理删除。
 //     并发 confirm 先赢行锁时让位；GC 先赢时 confirm 拒绝。停止/失败保留原行，
 //     无需事后补墓碑，重启由二扫继续。
 //  2. deleted 残留（二扫，2026-10-20）：删附件/弃旧流程 best-effort 物理删失败
@@ -41,7 +41,7 @@ const gcBatchSize = 100
 //     （修复前 deleted 态无扫描覆盖=对象永久无主泄漏，S5 评审 P2-1）。
 func (g *GCJob) Handle(ctx context.Context, _ json.RawMessage) error {
 	cfg := g.cfg.Load()
-	before := time.Now().AddDate(0, 0, -cfg.OrphanGCDays)
+	before := time.Now().Add(-cfg.PendingGCWindow())
 	rows, err := g.repo.ListExpiredPending(ctx, cfg.Bucket, before, gcBatchSize)
 	if err != nil {
 		g.logger.Error("storage gc list expired pending", "err", err)
@@ -85,7 +85,7 @@ func (g *GCJob) Handle(ctx context.Context, _ json.RawMessage) error {
 	// ①建单前 confirmed 悬挂（binding 永不到来）②删单后残留（CASCADE 清关联
 	// 行但对象本体未删）。第三场景「编辑从正文删引用」需 custom_data 引用集
 	// 解析——继续挂账（RK-P5-16）。
-	orphanThreshold := time.Now().AddDate(0, 0, -cfg.OrphanGCDays*2) // 双倍阈值——confirmed 态比 pending 更保守
+	orphanThreshold := time.Now().AddDate(0, 0, -cfg.OrphanGCDays*2) // confirmed 态沿用原有双倍阈值
 	confirmed, err := g.repo.ListConfirmedOrphans(ctx, cfg.Bucket, orphanThreshold, gcBatchSize)
 	if err != nil {
 		g.logger.Error("storage gc list confirmed orphans", "err", err)

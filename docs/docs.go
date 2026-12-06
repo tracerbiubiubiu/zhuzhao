@@ -4710,6 +4710,12 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/response.Response"
                         }
+                    },
+                    "409": {
+                        "description": "工单版本冲突",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
                     }
                 }
             }
@@ -4910,6 +4916,12 @@ const docTemplate = `{
                 "responses": {
                     "200": {
                         "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "工单版本冲突",
                         "schema": {
                             "$ref": "#/definitions/response.Response"
                         }
@@ -5533,6 +5545,12 @@ const docTemplate = `{
                 "responses": {
                     "200": {
                         "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "工单版本冲突",
                         "schema": {
                             "$ref": "#/definitions/response.Response"
                         }
@@ -6637,6 +6655,9 @@ const docTemplate = `{
                     "type": "string",
                     "example": "0"
                 },
+                "expected_revision": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "string",
                     "example": "0"
@@ -6681,6 +6702,9 @@ const docTemplate = `{
                 "comment": {
                     "description": "可选关闭说明",
                     "type": "string"
+                },
+                "expected_revision": {
+                    "type": "integer"
                 },
                 "id": {
                     "type": "string",
@@ -9523,6 +9547,9 @@ const docTemplate = `{
                 },
                 "description": {
                     "type": "string"
+                },
+                "expected_revision": {
+                    "type": "integer"
                 },
                 "id": {
                     "type": "string",

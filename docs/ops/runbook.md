@@ -279,6 +279,37 @@ P1 补修候选启用 `000095` 和 `000096` 后，须与同批 Core 一起启动
 
 ### 6.6 B3 停接与原号对账
 
+Phase 6 每套 ActiveList 配置只授权一个固定的人工写主体。Core 的 `b3_grants.subject_id` 使用该用户 ID 的十进制文本，须与 `ACTIVELIST_B3_SUBJECT_ID` 一致。写命令仍逐次检查实际操作者、工单权限、文档、代次、授权版本和字段。订阅读取使用独立的固定服务主体。B3 和 TaskRunner 的正常结果在原工单运行记录及任务回执中查看；只有死信触发此处的维护人站内告警。
+
+**首次启用配置对照**
+
+| 组件 | 配置位置与必核值 | 对端核对 |
+| --- | --- | --- |
+| Core | 在 `config.yaml` 的 `b3` 段填写 14 项：`enabled`、`al_base_url`、`al_command_ak`、`source_ak`、`type_name`、`generation`、`consumer_id`、`rule_id`、`rule_version`、`read_grant_ref`、`read_grant_revision`、`read_subject`、`read_fields`、`event_fields`。该段专用环境变量只有 `B3_DRAIN`、`B3_AL_COMMAND_SK`、`B3_SOURCE_SK`。正常接入用 `enabled: true` 和 `B3_DRAIN=false`。 | 类型代次取 AL 实际启用类型的数据库 ID。消费方、字段白名单、读授权引用和版本逐项匹配 AL。启用 `internal_jobs.enabled`，用 `taskrunner.base_url` 指向 TR 服务。 |
+| ActiveList | 使用 `ACTIVELIST_B3_` 前缀设置 `TYPE_NAME`、`ANCHOR_FIELD`、`ANCHOR_VALUE`、`WRITE_FIELDS`、`READ_FIELDS`、`EVENT_FIELDS`、`CONSUMER_ID`。写授权绑定 `SUBJECT_ID`、`GRANT_REF`、`GRANT_REVISION`，读授权绑定 `READ_SUBJECT_ID`、`READ_GRANT_REF`、`READ_GRANT_REVISION`。 | `CORE_AK/SK` 对应 Core 的 AL 命令身份，`PUSH_AK/SK` 对应 Core 的源回调身份，`PUSH_URL` 指向 Core 的 `/internal/activelist/changes/push`。另配受信生产者 `PRODUCER_AK/SK`。读、写、事件只列经批准的非敏感字段，排除行锚点。 |
+| TaskRunner | 在 `security.callers` 登记 Core 的 `taskrunner.ak/sk`（默认调用方 `zhuzhao` 可用 `TASKRUNNER_CALLER_ZHUZHAO_SK`）。`TASKRUNNER_CALLBACK_TARGET_URL` 固定为 Core 的 `/internal/jobs/callback`，`TASKRUNNER_SELF_AK/SK` 与 Core 的 `internal_jobs.taskrunner_ak/sk` 配对。 | `TASKRUNNER_NOTIFY_TARGET_URL` 指向 Core 的 `/internal/notify/dead-letter`，`TASKRUNNER_NOTIFY_AK/SK` 须命中同一内部回调验签配置。在 Core 配置 `TASK_MAINTAINER_USER_IDS`（逗号分隔的用户 ID）并核对收件人。 |
+
+将 AL 生产者、Core→AL 命令、AL→Core 推送、Core→TR 提交和 TR→Core 回调分别配置为独立身份。网关、风险接入和参考资产通道继续使用各自的密钥。只在签名方及对应验签方注入同一方向的 SK。
+
+先在 B3 停用时注册 AL 类型，核对非敏感必填字符串锚点和文档 ID。停止接入并排空所有共用该库的 AL 实例，取得实际代次。Core 应已有迁移 `000101`。下列 SQL 用合成值展示首次启用所需的最小读写授权；执行前按审批替换主体、文档、代次、字段及两个授权引用，与 AL 配置逐项核对。
+
+```sql
+BEGIN;
+INSERT INTO b3_grants
+  (grant_ref, revision, subject_type, subject_id, type_name, generation, read_fields, enabled)
+VALUES
+  ('example-read-grant-01', 1, 'service', 'example-reader', 'example_assets', 7, ARRAY['name'], true);
+INSERT INTO b3_grants
+  (grant_ref, revision, subject_type, subject_id, type_name, generation, document_id, write_fields, enabled)
+VALUES
+  ('example-write-grant-01', 1, 'human', '42', 'example_assets', 7, 101, ARRAY['name'], true);
+COMMIT;
+```
+
+遇到已有授权引用时核对原行；调整绑定或重新启用须递增授权版本。启动配对的 TR、Core 和同配置 AL 实例，恢复接入。用已授权记录验证一次源变更，按原游标核对 AL ACK、Core 收件和 TR 回执。人工写入再核对原操作者、原文档的指定字段及效果回执。
+
+**停接与原号对账**
+
 使用原 Taskrunner 和 ActiveList 的连接、签名与订阅配置。停止原 Core 实例，再启动 `b3.enabled=false`、`b3.drain=true` 的同批 Core。排空只处理 Core 已接收的任务，不发送新任务或新写。需要停止源变更时，先按同批 ActiveList 工作规程停止相应生产者。尚未获首个收件确认的事实保留在 ActiveList，在恢复接入后按原游标补投。
 
 原工单查看已有运行及其状态。按原操作核对 `command_receipts` 的 `pending`、`remote_started` 和原因。未发送工作收束为 `held/integration_draining`。已可能发送的更新只查原效果回执，查不到或当前资格不足时保留 `document_outcome_unconfirmed`。按原号核查依赖恢复及权限。原授权若已撤销，按事故处置流程核对原命令与清单事实。当前合成配置采用单一获准的 Core 到 Taskrunner 发送方。改变签名 AK 前处理原归因下的在途任务。

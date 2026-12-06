@@ -14,17 +14,33 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao/internal/repository"
 )
 
+type notificationRepository interface {
+	List(context.Context, int, int, string) ([]*model.NotificationConfig, int64, error)
+	Create(context.Context, *model.NotificationConfig) error
+	Update(context.Context, *model.NotificationConfig) error
+	DeleteByCode(context.Context, string) (int64, error)
+	ListEnabled(context.Context) ([]*model.NotificationConfig, error)
+}
+
 // NotificationService P4-2 通知通道：配置管理（管理 API 面）+ 事件分发
 // （死信告警等——webhook 优先，渠道接口配置化）。分发尽力而为：单渠道失败
 // 记日志不阻塞调用方（告警链路自身不得成为新的故障源）。
 type NotificationService struct {
-	repo    *repository.NotificationRepo
-	logger  *slog.Logger
-	webhook *webhook.Client
+	repo         notificationRepository
+	maintainers  []int64
+	insertNotice func(context.Context, *model.NotificationRow) error
+	logger       *slog.Logger
+	webhook      *webhook.Client
 }
 
-func NewNotificationService(repo *repository.NotificationRepo, hook *webhook.Client, logger *slog.Logger) *NotificationService {
+func NewNotificationService(repo notificationRepository, hook *webhook.Client, logger *slog.Logger) *NotificationService {
 	return &NotificationService{repo: repo, logger: logger, webhook: hook}
+}
+
+// SetDeadLetterMaintainers wires the existing inbox writer at application startup.
+func (s *NotificationService) SetDeadLetterMaintainers(ids []int64, insert func(context.Context, *model.NotificationRow) error) {
+	s.maintainers = ids
+	s.insertNotice = insert
 }
 
 // ---- 配置管理 ----
@@ -109,31 +125,43 @@ type notifyEnvelope struct {
 }
 
 // NotifyDeadLetter 死信告警分发（taskrunner 经 /internal/notify/dead-letter 投递）：
-// 按启用配置逐渠道 POST；无配置=静默跳过（告警通道未配置不构成错误——受理侧零依赖）。
+// 已受理的死信同步提醒维护人，webhook 无可用投递时记录原因。
 func (s *NotificationService) NotifyDeadLetter(ctx context.Context, p *model.DeadLetterNotifyPayload) error {
+	log := s.logger.With("task_id", p.TaskID, "action", p.Action, "attempts", p.Attempts)
+	if len(s.maintainers) == 0 {
+		log.Warn("dead-letter notify: no maintainers configured")
+	}
 	configs, err := s.repo.ListEnabled(ctx)
 	if err != nil {
-		s.logger.Error("dead-letter notify: list configs", "err", err)
+		log.Error("dead-letter notify: list configs failed")
 		return errcode.ErrInternal
+	}
+	for _, id := range s.maintainers {
+		row := &model.NotificationRow{RecipientID: id, BizType: "ops", Title: "任务进入死信，请查看任务记录", Link: "/tasks"}
+		if err := s.insertNotice(ctx, row); err != nil {
+			log.Error("dead-letter notify: inbox insert failed", "recipient", id)
+		}
 	}
 	env := notifyEnvelope{Event: "dead_letter", Timestamp: time.Now().Format(time.RFC3339), Data: p}
 	body, _ := json.Marshal(env)
+	attempted, delivered := 0, 0
 	for _, c := range configs {
 		if c.Channel != "webhook" {
 			continue
 		}
-		s.sendDeadLetter(ctx, c, body, p.TaskID)
+		attempted++
+		if err := s.webhook.Post(ctx, c.WebhookURL, body); err != nil {
+			// Transport errors can include the complete credential-bearing URL.
+			log.Error("dead-letter notify: webhook failed", "channel_id", c.ID)
+			continue
+		}
+		delivered++
+		log.Info("dead-letter notify: webhook sent", "channel_id", c.ID)
 	}
-	// 尽力而为语义：受理即 2xx（部分渠道失败不拒收——告警重投属事件源职责，
-	// 死信本身已终态无重投语义，失败只记日志）
+	if attempted == 0 {
+		log.Warn("dead-letter notify: webhook unavailable", "reason", "no_enabled_webhook")
+	} else if delivered == 0 {
+		log.Error("dead-letter notify: webhook unavailable", "reason", "all_failed", "channels", attempted)
+	}
 	return nil
-}
-
-func (s *NotificationService) sendDeadLetter(ctx context.Context, c *model.NotificationConfig, body []byte, taskID string) {
-	if err := s.webhook.Post(ctx, c.WebhookURL, body); err != nil {
-		// Transport and URL parsing errors can contain the full destination.
-		s.logger.Error("dead-letter notify: webhook failed", "channel_id", c.ID)
-	} else {
-		s.logger.Info("dead-letter notify: webhook sent", "channel_id", c.ID, "task_id", taskID)
-	}
 }

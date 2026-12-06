@@ -120,6 +120,16 @@ func (r *StorageRepo) MarkPendingDeleted(ctx context.Context, id int64) (bool, e
 	return tag.RowsAffected() > 0, nil
 }
 
+// RetireOversizePending records the HEAD measurement so the GC retains this
+// particular tombstone while the original PUT signature can still be used.
+func (r *StorageRepo) RetireOversizePending(ctx context.Context, id, size int64) (bool, error) {
+	tag, err := r.db.Exec(ctx, `UPDATE file_objects SET status='deleted', size_bytes=$2 WHERE id=$1 AND status='pending'`, id, size)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
 // InsertDeletedTombstone F-A1 兜底（2026-10-21）：一扫已条件清行后对象物理删
 // 失败时补插 deleted 墓碑行——交二扫重试（否则行已删、对象残留成无扫描覆盖
 // 的泄漏）。ON CONFLICT DO NOTHING：与二扫/并发路径竞态时让位。
@@ -141,6 +151,9 @@ func (r *StorageRepo) ListDeleted(ctx context.Context, bucket string, limit int)
 	rows, err := r.db.Query(ctx, `
 		SELECT `+fileObjectColumns+` FROM file_objects f
 		WHERE bucket = $1 AND status = 'deleted'
+        -- A rejected pending PUT may still be replayed until its URL expires.
+        -- Re-delete before dropping its tombstone, beyond the maximum signing TTL.
+        AND (confirmed_at IS NOT NULL OR size_bytes IS NULL OR created_at < now() - interval '2 hours')
 		`+noRiskRemediationFileReference+`
 		ORDER BY id LIMIT $2`, bucket, limit)
 	if err != nil {

@@ -229,6 +229,7 @@ services:
       APP_SERVER_PORT: "33333"
       APP_SERVER_MODE: release
       # P4-9：信任反代网段（compose bridge）——空则经 ui 的 ClientIP 恒为 nginx IP、限流桶全站共享
+      APP_CORS_ALLOW_ORIGINS: ${APP_CORS_ALLOW_ORIGINS:-}
       APP_SERVER_TRUSTED_PROXIES: ${APP_SERVER_TRUSTED_PROXIES:-172.16.0.0/12}
       TZ: Asia/Shanghai
       # JWT 密钥必须通过环境变量注入，勿使用默认值

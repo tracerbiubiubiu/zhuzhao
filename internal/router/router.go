@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"log/slog"
 
@@ -28,6 +29,9 @@ import (
 
 // Deps 路由依赖
 type Deps struct {
+	CORSOrigins            []string
+	StorageReady           func(context.Context) error
+	RedisReady             func(context.Context) error
 	ReferenceAssetsHandler *handler.ReferenceAssetsHandler
 	AuthHandler            *handler.AuthHandler
 	UserHandler            *handler.UserHandler
@@ -163,7 +167,7 @@ func New(deps Deps) *gin.Engine {
 	r.Use(middleware.MetricsMiddleware()) // P4-8 指标埋点（全局链——AccessLogger 同位）
 	r.Use(middleware.RequestID())
 	r.Use(middleware.AccessLogger(deps.Logger))
-	r.Use(middleware.CORS())
+	r.Use(middleware.CORS(deps.CORSOrigins...))
 	r.Use(middleware.SecurityHeaders())
 	r.Use(func(c *gin.Context) {
 		limit := int64(1 << 20)
@@ -185,17 +189,11 @@ func New(deps Deps) *gin.Engine {
 	r.GET("/health/live", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
-	r.GET("/health/ready", func(c *gin.Context) {
-		if err := deps.DBPool.Ping(c.Request.Context()); err != nil {
-			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "unhealthy", "component": "db"})
-			return
-		}
-		if err := deps.RedisClient.Ping(c.Request.Context()).Err(); err != nil {
-			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "unhealthy", "component": "redis"})
-			return
-		}
-		c.JSON(http.StatusOK, gin.H{"status": "ok"})
-	})
+	redisReady := deps.RedisReady
+	if redisReady == nil {
+		redisReady = func(ctx context.Context) error { return deps.RedisClient.Ping(ctx).Err() }
+	}
+	r.GET("/health/ready", readiness(deps.DBPool.Ping, redisReady, deps.StorageReady))
 
 	// API v1
 	// E-② 内网回调组：不走用户 JWT/Casbin——AK/SK 验签（utils aksk，验 taskrunner
@@ -685,4 +683,21 @@ func (a accountSnapshotSource) AccountSnapshot(ctx context.Context, userID int64
 		return middleware.AccountSnapshot{}, err
 	}
 	return middleware.AccountSnapshot{Status: snap.Status, Deleted: snap.Deleted, SessionEpoch: snap.SessionEpoch, ProjectionEpoch: snap.ProjectionEpoch}, nil
+}
+
+func readiness(db, redis, storage func(context.Context) error) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+		defer cancel()
+		for _, probe := range []struct {
+			name string
+			ping func(context.Context) error
+		}{{"db", db}, {"redis", redis}, {"storage", storage}} {
+			if probe.ping != nil && probe.ping(ctx) != nil {
+				c.JSON(http.StatusServiceUnavailable, gin.H{"status": "unhealthy", "component": probe.name})
+				return
+			}
+		}
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	}
 }

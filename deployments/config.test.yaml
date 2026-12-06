@@ -1,6 +1,9 @@
 # 测试环境专用配置（docker-compose.test.yaml 卷挂载 /app/configs/config.yaml）
 # 与 configs/config.yaml 的唯一差异：gateway.upstreams target 指向 compose 服务名。
 # 漂移注意：configs/config.yaml 新增配置项时需人工对齐本文件（测试栈专用，可接受）。
+cors:
+  allow_origins: []
+
 server:
   port: 33333
   mode: debug  # debug / release
@@ -137,6 +140,7 @@ storage:
     text/plain, application/zip, application/msword, application/vnd.openxmlformats-officedocument.*]
   blocked_mime_types: [text/html, image/svg+xml]
   inline_mime_prefixes: [image/]
+  pending_gc_hours: 24
   orphan_gc_days: 7
 
 intel:

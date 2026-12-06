@@ -291,6 +291,7 @@ func provideApp(cfg *config.Config) (*App, func(), error) {
 	notificationRepo := repository.NewNotificationRepo(pool)
 	notificationWebhook := webhook.New()
 	notificationService := service.NewNotificationService(notificationRepo, notificationWebhook, logger)
+	notificationService.SetDeadLetterMaintainers(cfg.Taskrunner.Maintenance.MaintainerUserIDs, repository.NewNotificationInboxRepo(pool).Insert)
 	notificationHandler := handler.NewNotificationHandler(notificationService)
 	dictRepo := repository.NewDictRepo(pool)
 	dictService := service.NewDictService(dictRepo, logger)
@@ -311,12 +312,14 @@ func provideApp(cfg *config.Config) (*App, func(), error) {
 	storageStore := pkgstorage.NewConfigStore(&storageConfig)
 	userService.SetStorageConfig(storageStore)
 	var storageClient pkgstorage.Client
+	var storageReady func(context.Context) error
 	if storageConfig.Enabled {
 		mc, err := pkgstorage.NewMinioClient(&storageConfig)
 		if err != nil {
 			return nil, nil, fmt.Errorf("storage client init: %w", err)
 		}
 		storageClient = mc
+		storageReady = mc.Ready
 	}
 	eventRegistry := provideEventRegistry(logger)
 	storageRepo := repository.NewStorageRepo(pool)
@@ -522,6 +525,8 @@ func provideApp(cfg *config.Config) (*App, func(), error) {
 		Gateway:             gatewayRegistry,
 		RateLimit:           rateLimitConfig,
 		TrustedProxies:      v,
+		CORSOrigins:         cfg.CORS.AllowOrigins,
+		StorageReady:        storageReady,
 		RiskHandler:         riskHandler,
 		RiskDispatchHandler: handler.NewRiskDispatchHandler(riskDispatch, riskDispatchDeptRead{pool: pool, tickets: ticketService}, riskWorkflow.canWrite),
 		RiskIngest:          cfg.RiskIngest,
@@ -559,10 +564,21 @@ func provideApp(cfg *config.Config) (*App, func(), error) {
 	deps.OpsHandler = opsHandler
 	deps.PanicSink = panicRepo
 
+	// go-redis defaults to socket timeouts independent of the request context.
+	// Keep readiness on a small deadline-aware pool with the same connection settings.
+	probeOptions := *client.Options()
+	probeOptions.ContextTimeoutEnabled = true
+	probeOptions.MaxRetries = -1
+	probeOptions.MinIdleConns = 0
+	probeOptions.PoolSize = 1
+	probeOptions.MaxActiveConns = 1
+	probeClient := goredis.NewClient(&probeOptions)
+	deps.RedisReady = func(ctx context.Context) error { return probeClient.Ping(ctx).Err() }
 	engine := router.New(deps)
 	engineRef = engine
 	app, err := NewApp(cfg, logger, engine, policyEvalWriter, pool, gatewayRegistry, storageStore, cronRegistry, inboxSvc, eventRegistry)
 	if err != nil {
+		_ = probeClient.Close()
 		cleanup3()
 		cleanup2()
 		cleanup()
@@ -614,6 +630,7 @@ func provideApp(cfg *config.Config) (*App, func(), error) {
 	return app, func() {
 		sessionCancel()
 		sessionWG.Wait()
+		_ = probeClient.Close()
 		cleanup3()
 		cleanup2()
 		cleanup()

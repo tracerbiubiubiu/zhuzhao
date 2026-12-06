@@ -130,3 +130,24 @@ func TestNewMinioClient_未启用拒绝(t *testing.T) {
 	_, err = NewMinioClient(nil)
 	assert.Error(t, err)
 }
+
+func TestMinioReadinessIsReadOnly(t *testing.T) {
+	for _, code := range []int{http.StatusOK, http.StatusNotFound, http.StatusForbidden} {
+		t.Run(http.StatusText(code), func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				assert.Equal(t, http.MethodHead, r.Method)
+				assert.Equal(t, "/attachments/", r.URL.Path)
+				w.WriteHeader(code)
+			}))
+			defer srv.Close()
+			client, err := NewMinioClient(&StorageConfig{Enabled: true, Endpoint: srv.URL, Region: "us-east-1", Bucket: "attachments", AccessKey: "fixture", SecretKey: "fixture"})
+			require.NoError(t, err)
+			err = client.Ready(context.Background())
+			if code == http.StatusForbidden {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}
