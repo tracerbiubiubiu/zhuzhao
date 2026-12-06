@@ -13,7 +13,12 @@ const (
 
 // AllowsCCAndAttachmentWrites protects the current ticket history until an allowed reopen.
 func (t *Ticket) AllowsCCAndAttachmentWrites() bool {
-	return t.Status != TicketStatusClosed && t.Status != TicketStatusRejected && t.Status != TicketStatusCancelled
+	return !t.IsTerminal()
+}
+
+// IsTerminal reports whether ordinary writes must wait for an explicit reopen.
+func (t *Ticket) IsTerminal() bool {
+	return t.Status == TicketStatusClosed || t.Status == TicketStatusRejected || t.Status == TicketStatusCancelled
 }
 
 // Ticket 工单主表模型

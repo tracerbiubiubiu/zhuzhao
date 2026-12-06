@@ -307,6 +307,11 @@ CREATE INDEX IF NOT EXISTS idx_ticket_relations_target ON ticket_relations(targe
 
 原ASCII简图曾把closed回退箭头画到rejected，与下方邻接表不符，现以邻接表为唯一示例：**closed/rejected均可回open，pending_verify可回in_progress**。这只说明默认配置边，不代表任意用户均可触发；实际还须经过L1/L2/L3与condition/validator。
 
+普通编辑、分派及取消分派在 closed、rejected、cancelled 状态下返回 HTTP 409（业务码 90004）。配置允许重开时，先通过流转回到 open，再执行普通写入。
+
+工单类型、字段集、模板和分派规则的管理写入在 IAM 命令守卫内复核 HTTP 路由权限及会话版本或 PAT 有效性。分派规则的目标成员关系与规则写入使用同一事务。
+
+
 合法状态转换定义：
 
 ```go

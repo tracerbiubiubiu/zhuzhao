@@ -1,6 +1,6 @@
 //go:build integration
 
-package service_test
+package b3_test
 
 import (
 	"context"
@@ -14,18 +14,18 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/b3protocol"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/errcode"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/repository"
-	"github.com/tracerbiubiubiu/zhuzhao/internal/service"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/service/b3"
 )
 
 func TestB3DrainOnlyAcknowledgesCommittedSourceIdentities(t *testing.T) {
 	ctx := context.Background()
 	store := repository.NewB3Store(testPool)
-	cfg := service.B3Subscription{
+	cfg := b3.B3Subscription{
 		TypeName: "drain_fixture", Generation: "1", ConsumerID: "drain-source-012345",
 		RuleID: "drain-rule-012345", RuleVersion: "1", GrantRef: "drain-grant-012345",
 		GrantRevision: "1", SubjectID: "drain-reader", Fields: []string{"name"},
 	}
-	flow := service.NewB3Flow(testPool, store, nil, nil, nil, "", cfg)
+	flow := b3.NewB3Flow(testPool, store, nil, nil, nil, "", cfg)
 	suffix := uniqueSuffix()
 	id := "drain-event-" + suffix
 	const source = "urn:zhuzhao:activelist:drain_fixture"
@@ -113,10 +113,10 @@ func TestB3DrainReconcilesWithoutSchedulingOrWriting(t *testing.T) {
 			tr := &b3TaskPeer{t: t, runs: make(map[string]json.RawMessage)}
 			al := &b3RecoveryPeer{receiptAvailable: tt.recover}
 			store := repository.NewB3Store(testPool)
-			newDrainingFlow := func() *service.B3Flow {
-				flow := service.NewB3Flow(testPool, store, tr, al, func(ctx context.Context, _ repository.B3Execution, _ string, execute func(context.Context) error) error {
+			newDrainingFlow := func() *b3.B3Flow {
+				flow := b3.NewB3Flow(testPool, store, tr, al, func(ctx context.Context, _ repository.B3Execution, _ string, execute func(context.Context) error) error {
 					return execute(ctx)
-				}, "", service.B3Subscription{})
+				}, "", b3.B3Subscription{})
 				flow.EnableDrain()
 				return flow
 			}
@@ -124,7 +124,7 @@ func TestB3DrainReconcilesWithoutSchedulingOrWriting(t *testing.T) {
 			if tt.callback {
 				params, err := json.Marshal(b3protocol.TaskParams{OperationID: op})
 				require.NoError(t, err)
-				callback := service.B3Callback{ProtocolVersion: 2, ActionVersion: 1, TaskID: taskID, Action: b3protocol.Update,
+				callback := b3.B3Callback{ProtocolVersion: 2, ActionVersion: 1, TaskID: taskID, Action: b3protocol.Update,
 					OperationID: op, DeliveryID: "drain-update-delivery-012345", Params: params}
 				receipt, err := flow.Callback(ctx, callback)
 				if tt.recover {

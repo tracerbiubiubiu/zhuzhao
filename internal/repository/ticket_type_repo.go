@@ -156,7 +156,7 @@ func (r *TicketRepo) UpdateTicketType(ctx context.Context, code string, name *st
 		RETURNING id, code, name, COALESCE(description, ''), states, transitions,
 			COALESCE(transition_meta, '{}'::jsonb), default_sla_hours, has_custom_fields, is_active, version, created_at, current_published_version, read_policy, read_role_codes`
 	var t model.TicketType
-	err := r.db.QueryRow(ctx, q, args...).Scan(
+	err := IAMDB(ctx, r.db).QueryRow(ctx, q, args...).Scan(
 		&t.ID, &t.Code, &t.Name, &t.Description, &t.States, &t.Transitions, &t.TransitionMeta,
 		&t.DefaultSLAHours, &t.HasCustomFields, &t.IsActive, &t.Version, &t.CreatedAt, &t.CurrentPublishedVersion, &t.ReadPolicy, &t.ReadRoleCodes)
 	if err != nil {
@@ -173,7 +173,7 @@ func (r *TicketRepo) UpdateTicketType(ctx context.Context, code string, name *st
 // 类型不存在 → 90003；存在但并发更新（version 漂移）→ 409。
 func (r *TicketRepo) resolveTypeVersionMiss(ctx context.Context, code string, version *int) error {
 	var exists bool
-	if err := r.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM ticket_types WHERE code = $1)`, code).Scan(&exists); err != nil {
+	if err := IAMDB(ctx, r.db).QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM ticket_types WHERE code = $1)`, code).Scan(&exists); err != nil {
 		return fmt.Errorf("resolve ticket type existence: %w", err)
 	}
 	if !exists {
@@ -188,7 +188,7 @@ func (r *TicketRepo) resolveTypeVersionMiss(ctx context.Context, code string, ve
 
 // DeleteTicketType 删除类型（有工单/模板引用禁删；字段随类型一并删除）
 func (r *TicketRepo) DeleteTicketType(ctx context.Context, code string, target ...ConfigTarget) error {
-	tx, err := r.db.Begin(ctx)
+	tx, err := IAMDB(ctx, r.db).Begin(ctx)
 	if err != nil {
 		return err
 	}
@@ -293,7 +293,7 @@ func dictFieldReferences(fields []model.TicketTypeField) []dictFieldRef {
 // 确认存在并持有至提交：删除方锁后重扫必看到本事务写入的引用；字典在等锁期间
 // 被删则本事务回滚（引用不落库）。
 func (r *TicketRepo) ReplaceTypeFields(ctx context.Context, code string, fields []model.TicketTypeField, version *int, targetID ...int64) error {
-	tx, err := r.db.Begin(ctx)
+	tx, err := IAMDB(ctx, r.db).Begin(ctx)
 	if err != nil {
 		return err
 	}

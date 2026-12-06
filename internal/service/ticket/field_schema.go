@@ -94,7 +94,10 @@ func (s *Service) ReplaceTicketTypeFields(ctx context.Context, code string, req 
 		return nil, err
 	}
 	warnings := s.softFieldWarnings(ctx, code, old, fields)
-	return warnings, s.ticketRepo.ReplaceTypeFields(ctx, code, fields, version, current.ID)
+	err = s.withAdminCommand(ctx, "/api/v1/ticket-types/fields/replace", nil, func(ctx context.Context) error {
+		return s.ticketRepo.ReplaceTypeFields(ctx, code, fields, version, current.ID)
+	})
+	return warnings, err
 }
 
 // checkFieldLock 锁死守卫硬锁面（纯函数便于测试）：旧集非空时，旧 key 必须全部

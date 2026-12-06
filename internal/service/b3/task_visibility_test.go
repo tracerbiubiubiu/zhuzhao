@@ -1,4 +1,4 @@
-package service
+package b3_test
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/errcode"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/taskrunner"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/service"
 )
 
 func TestB3TaskVisibilityUsesStoredAction(t *testing.T) {
@@ -42,7 +43,7 @@ func TestB3TaskVisibilityUsesStoredAction(t *testing.T) {
 				}
 			}))
 			defer server.Close()
-			svc := NewTaskrunnerService(taskrunner.New(taskrunner.Config{BaseURL: server.URL}), nil)
+			svc := service.NewTaskrunnerService(taskrunner.New(taskrunner.Config{BaseURL: server.URL}), nil)
 			svc.HideB3Runs()
 			ctx := context.Background()
 			data, getErr := svc.GetTask(ctx, tt.taskID)

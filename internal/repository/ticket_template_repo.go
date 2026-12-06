@@ -64,7 +64,7 @@ func (r *TicketRepo) CreateTicketTemplate(ctx context.Context, t *model.TicketTe
 			(code, name, type_code, default_priority, default_fields, default_sla_minutes, org_id, org_path, created_by)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8::ltree, $9)
 		RETURNING id, created_at, updated_at`
-	err := r.db.QueryRow(ctx, q,
+	err := IAMDB(ctx, r.db).QueryRow(ctx, q,
 		t.Code, t.Name, t.TypeCode, t.DefaultPriority, t.DefaultFields, t.DefaultSLAMinutes,
 		t.OrgID, t.OrgPath, t.CreatedBy,
 	).Scan(&t.ID, &t.CreatedAt, &t.UpdatedAt)
@@ -105,7 +105,7 @@ func (r *TicketRepo) UpdateTicketTemplate(ctx context.Context, code string, name
 		RETURNING id, code, name, type_code, default_priority, default_fields, default_sla_minutes,
 			version, org_id, org_path::text, created_by, created_at, updated_at`
 	var t model.TicketTemplate
-	err := r.db.QueryRow(ctx, q, args...).Scan(
+	err := IAMDB(ctx, r.db).QueryRow(ctx, q, args...).Scan(
 		&t.ID, &t.Code, &t.Name, &t.TypeCode, &t.DefaultPriority, &t.DefaultFields, &t.DefaultSLAMinutes, &t.Version,
 		&t.OrgID, &t.OrgPath, &t.CreatedBy, &t.CreatedAt, &t.UpdatedAt)
 	if err != nil {
@@ -121,7 +121,7 @@ func (r *TicketRepo) UpdateTicketTemplate(ctx context.Context, code string, name
 // 模板不存在/已软删 → 404；存在但并发更新（version 漂移）→ 409。
 func (r *TicketRepo) resolveTemplateVersionMiss(ctx context.Context, code string, version *int) error {
 	var exists bool
-	if err := r.db.QueryRow(ctx,
+	if err := IAMDB(ctx, r.db).QueryRow(ctx,
 		`SELECT EXISTS(SELECT 1 FROM ticket_templates WHERE code = $1 AND deleted_at IS NULL)`, code).Scan(&exists); err != nil {
 		return fmt.Errorf("resolve ticket template existence: %w", err)
 	}
@@ -148,7 +148,7 @@ func (r *TicketRepo) DeleteTicketTemplate(ctx context.Context, code string, targ
 			args = append(args, *target[0].Version)
 		}
 	}
-	tag, err := r.db.Exec(ctx, q, args...)
+	tag, err := IAMDB(ctx, r.db).Exec(ctx, q, args...)
 	if err != nil {
 		return fmt.Errorf("delete ticket template: %w", err)
 	}

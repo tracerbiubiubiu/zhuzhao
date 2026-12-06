@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -424,7 +425,7 @@ func (r *TicketRepo) FieldImpact(ctx context.Context, typeCode string) (map[stri
 func (r *TicketRepo) LockCustomDataTx(ctx context.Context, exec rowExec, ticketID int64) ([]byte, error) {
 	var cd []byte
 	err := exec.QueryRow(ctx,
-		`SELECT custom_data FROM tickets WHERE id=$1 AND status NOT IN ('closed','cancelled') FOR UPDATE`, ticketID).Scan(&cd)
+		`SELECT custom_data FROM tickets WHERE id=$1 AND status NOT IN ('closed','rejected','cancelled') FOR UPDATE`, ticketID).Scan(&cd)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errcode.ErrTicketAlreadyClosed
 	}
@@ -451,7 +452,7 @@ func (r *TicketRepo) UpdateTx(ctx context.Context, exec rowExec, id int64, title
 			priority = COALESCE($4, priority),
 			custom_data = COALESCE($5::jsonb, custom_data),
 			updated_at = NOW()
-		WHERE id = $1 AND status NOT IN ('closed','cancelled')
+		WHERE id = $1 AND status NOT IN ('closed','rejected','cancelled')
 		RETURNING` + ticketSelectColumns
 	ticket, err := scanTicketRow(exec.QueryRow(ctx, q, id, title, description, priority, customData))
 	if err != nil {
@@ -474,7 +475,7 @@ func (r *TicketRepo) resolveClosedOrMissing(ctx context.Context, exec rowExec, i
 	if err != nil {
 		return fmt.Errorf("resolve ticket state: %w", err)
 	}
-	if status == "closed" || status == "cancelled" {
+	if slices.Contains(ticketTerminalStatuses, status) {
 		return errcode.ErrTicketAlreadyClosed
 	}
 	// 状态被并发迁移为其他值：以冲突语义拒绝（调用方重读后重试）
@@ -509,7 +510,7 @@ func (r *TicketRepo) UpdateStatusTx(ctx context.Context, exec rowExec, id int64,
 // 不可被分派/改派，消除并发 Close 后换处理人的窗口）
 func (r *TicketRepo) UpdateAssignedToTx(ctx context.Context, exec rowExec, id int64, assignedTo *int64) error {
 	tag, err := exec.Exec(ctx,
-		`UPDATE tickets SET assigned_to = $2, updated_at = NOW() WHERE id = $1 AND status NOT IN ('closed','cancelled')`,
+		`UPDATE tickets SET assigned_to = $2, updated_at = NOW() WHERE id = $1 AND status NOT IN ('closed','rejected','cancelled')`,
 		id, assignedTo)
 	if err != nil {
 		return fmt.Errorf("update assigned_to: %w", err)

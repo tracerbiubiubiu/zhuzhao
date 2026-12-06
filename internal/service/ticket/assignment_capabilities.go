@@ -12,10 +12,6 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao/internal/repository"
 )
 
-func assignmentClosed(status string) bool {
-	return status == StatusClosed || status == StatusCancelled
-}
-
 // Both discovery and Assign evaluate the bound edge only when the operation
 // changes state. The command checks terminal states before validating targets.
 func (s *Service) assignmentStatus(ctx context.Context, row *model.Ticket, typ *model.TicketType, actor int64, clear bool) (string, transitionCheck) {
@@ -40,7 +36,7 @@ func (s *Service) assignmentStatus(ctx context.Context, row *model.Ticket, typ *
 }
 
 func (s *Service) assignmentEntry(ctx context.Context, row *model.Ticket, typ *model.TicketType, actor int64, clear bool) *bool {
-	if assignmentClosed(row.Status) || (clear && row.AssignedTo == nil) {
+	if row.IsTerminal() || (clear && row.AssignedTo == nil) {
 		return new(bool)
 	}
 	_, check := s.assignmentStatus(ctx, row, typ, actor, clear)

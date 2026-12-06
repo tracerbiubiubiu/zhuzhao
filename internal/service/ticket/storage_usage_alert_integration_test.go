@@ -25,7 +25,7 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/channelsender"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/pkg/domainevent"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/repository"
-	"github.com/tracerbiubiubiu/zhuzhao/internal/service"
+	storageservice "github.com/tracerbiubiubiu/zhuzhao/internal/service/storage"
 )
 
 func TestC6_StorageUsageAlert_E2E(t *testing.T) {
@@ -100,7 +100,7 @@ func TestC6_StorageUsageAlert_E2E(t *testing.T) {
 		VALUES ($1, 'avatar/y.png', 'avatar', 'confirmed', 'y.png', 'image/png', 100, $2, NOW())`, avatarBucket, uid)
 	require.NoError(t, err)
 
-	sampler := service.NewStorageUsageSampler(usagePool, reg, 1000,
+	sampler := storageservice.NewStorageUsageSampler(usagePool, reg, 1000,
 		slog.New(slog.NewTextHandler(io.Discard, nil)))
 	scanCtx, cancelScan := context.WithCancel(ctx)
 	defer cancelScan()

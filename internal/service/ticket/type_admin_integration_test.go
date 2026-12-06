@@ -236,3 +236,27 @@ func TestPriorityScaleValidation(t *testing.T) {
 }
 
 func intPtr2(i int) *int { return &i }
+
+func TestRejectedTicketOrdinaryWritesRequireReopen(t *testing.T) {
+	ctx := t.Context()
+	svc, actor, org := setupTicketAdmin(t)
+	row := newTicketHelper(t, svc, actor, org(), "original")
+	var revision int64
+	require.NoError(t, testPool.QueryRow(ctx, `UPDATE tickets SET status='rejected' WHERE id=$1 RETURNING revision`, row.ID).Scan(&revision))
+	title := "edited"
+	patch := &model.UpdateTicketRequest{ID: row.ID, Title: &title}
+	assign := &model.AssignTicketRequest{ID: row.ID, AssignedTo: &actor}
+	_, err := svc.Update(ctx, patch, actor)
+	require.ErrorIs(t, err, errcode.ErrTicketAlreadyClosed)
+	require.ErrorIs(t, svc.Assign(ctx, assign, actor), errcode.ErrTicketAlreadyClosed)
+	stored, err := svc.Get(ctx, row.ID, actor)
+	require.NoError(t, err)
+	require.Equal(t, row.Title, stored.Title)
+	require.Nil(t, stored.AssignedTo)
+	require.Equal(t, revision, stored.Revision)
+	_, err = svc.Transition(ctx, &model.TransitionTicketRequest{ID: row.ID, To: StatusOpen}, actor)
+	require.NoError(t, err)
+	_, err = svc.Update(ctx, patch, actor)
+	require.NoError(t, err)
+	require.NoError(t, svc.Assign(ctx, assign, actor))
+}

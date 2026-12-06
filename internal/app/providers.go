@@ -30,6 +30,7 @@ import (
 	"github.com/tracerbiubiubiu/zhuzhao/internal/repository"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/router"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/service"
+	"github.com/tracerbiubiubiu/zhuzhao/internal/service/b3"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/service/referenceassets"
 	storageservice "github.com/tracerbiubiubiu/zhuzhao/internal/service/storage"
 	"github.com/tracerbiubiubiu/zhuzhao/internal/service/ticket"
@@ -290,8 +291,8 @@ func provideApp(cfg *config.Config) (*App, func(), error) {
 			cleanup()
 			return nil, nil, err
 		}
-		flow := service.NewB3Flow(pool, b3Store, taskrunnerClient, al, ticketService.RunB3Authorized, casbinModelDefinition,
-			service.B3Subscription{TypeName: b.TypeName, Generation: b.Generation, ConsumerID: b.ConsumerID,
+		flow := b3.NewB3Flow(pool, b3Store, taskrunnerClient, al, ticketService.RunB3Authorized, casbinModelDefinition,
+			b3.B3Subscription{TypeName: b.TypeName, Generation: b.Generation, ConsumerID: b.ConsumerID,
 				RuleID: b.RuleID, RuleVersion: b.RuleVersion, GrantRef: b.ReadGrantRef, GrantRevision: b.ReadGrantRev,
 				SubjectID: b.ReadSubject, Fields: b.ReadFields, EventFields: b.EventFields})
 		if b.Drain {

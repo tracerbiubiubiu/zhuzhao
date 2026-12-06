@@ -91,7 +91,7 @@ func (s *PeopleService) Search(ctx context.Context, q model.TicketPeopleQuery, a
 		if err != nil {
 			return nil, err
 		}
-		if q.Purpose == "assign" && (tk.Status == StatusClosed || tk.Status == StatusCancelled) {
+		if q.Purpose == "assign" && tk.IsTerminal() {
 			return nil, errcode.ErrTicketAlreadyClosed
 		}
 		if q.Purpose == "cc" {

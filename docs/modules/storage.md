@@ -15,3 +15,5 @@
 ## 垃圾回收与恢复
 
 GC 每轮读取配置快照。超过 `pending_gc_hours` 的候选先按旧状态条件写 deleted 墓碑，再删除字节；并发 confirm 先成功时 GC 让位。第二轮扫描收敛残留 deleted，删除成功后清元数据；失败留墓碑待重试。单批最多 100 行。恢复需同时核对 PG 元数据、对象字节和票据绑定；只恢复一个卷不能验证文件可读。[回收作业](../../internal/service/storage/gc.go) · [运维](../ops/runbook.md)
+
+容量采样作业按用途汇总 `file_objects.size_bytes` 并更新指标。配置总容量后，使用率跨过 80%、90% 阈值或回落时会发出档位变化事件。[容量采样服务](../../internal/service/storage/usage.go)
