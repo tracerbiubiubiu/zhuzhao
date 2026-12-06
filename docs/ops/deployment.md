@@ -46,6 +46,7 @@ docker compose --profile storage up -d --build app pgbackup ui rustfs-mirror
 
 - `migrate` 服务需显式profile/run（受控Go1.27.4重包的migrate4.20.1/PostgreSQL专用镜像，完成即退），普通`up`不含它；app依赖PG/Redis/RustFS healthy，不会代执行迁移。主RustFS常驻；storage profile只控制备实例/镜像侧车，启用备份仍须显式带profile。
 - `ui` = 前端控制台（nginx 静态 + `/api`·`/al/api` 精确反代 app；构建上下文相对本目录跨仓 `../../zhuzhao-ui`——**两仓同级 checkout**）。
+- 完整栈的 app 端口只绑定宿主机回环地址。UI 等待 app 的 `/health/ready` 通过后启动，再通过本机 HTTP 读取 `/index.html` 探活。开发栈的 PG、Redis、RustFS（含控制台）及 RedisInsight 端口也只绑定回环地址。
 - `APP_SERVER_TRUSTED_PROXIES`（默认 `172.16.0.0/12`）：经 ui 反代后 ClientIP 还原依赖此配置，空值=限流桶全站共享。
 
 下面的结果来自当前编排和源码。启动单栈前确认 Compose 引用的两条外部网络已存在。

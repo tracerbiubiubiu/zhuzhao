@@ -70,8 +70,8 @@
 
 与其他模块的关系：
 - `middleware/casbin.go`：路由级鉴权（查 `casbin_rule` + `user_roles`）
-- 当前由 `internal/app/providers.go` 装配 Registry，`internal/service/ticket/service.go` 的 `NewTicketService` 自注册工单 Resource；其他资源不能因接口存在就视为已经接入。
-- Handler 进入工单 Service 后，由 `internal/service/ticket/service.go` 的 `authorizeCheck → authorize` 调用 `registry.Authorize`；列表/导出共用 `resolveListFilter`：admin/superadmin 显式返回 `Unscoped`，其余调用 `registry.GetFilter`。资源检查不在通用 middleware，也没有 `resource_authz.go`。
+- 当前由 `internal/app/providers_iam.go` 的 `provideRegistry` 装配 Registry，`internal/service/ticket/service.go` 的 `NewTicketService` 自注册工单 Resource；其他资源不能因接口存在就视为已经接入。
+- Handler 进入工单 Service 后，由 `internal/service/ticket/ticket_authz.go` 的 `authorizeCheck → authorize` 调用 `registry.Authorize`；列表/导出共用 `resolveListFilter`：admin/superadmin 显式返回 `Unscoped`，其余调用 `registry.GetFilter`。资源检查不在通用 middleware，也没有 `resource_authz.go`。
 
 ---
 

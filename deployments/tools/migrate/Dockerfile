@@ -51,6 +51,9 @@ RUN apk add --no-cache ca-certificates tzdata
 COPY --from=builder /out/migrate /usr/local/bin/migrate
 COPY --from=builder /out/licenses/ /usr/share/licenses/migrate/
 COPY --from=builder /out/build-info.txt /out/modules.txt /usr/share/doc/migrate/
-RUN ln -s /usr/local/bin/migrate /migrate
+RUN ln -s /usr/local/bin/migrate /migrate \
+    && addgroup -S migrate \
+    && adduser -S -G migrate migrate
+USER migrate
 ENTRYPOINT ["migrate"]
 CMD ["--help"]

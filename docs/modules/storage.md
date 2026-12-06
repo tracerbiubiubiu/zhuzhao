@@ -10,7 +10,7 @@
 
 ## 下载
 
-`GET /api/v1/files/*key` 先通过文件认证链，取 confirmed 元数据。头像在登录态可读，建单草稿限创建者；票据用途必须已绑定。授权器复核当前详情路由和该票可见性，风险证据还须通过专属可见性及风险路由检查。全部通过后才判断 If-None-Match 或使用保存的 ETag 条件读取。已替换或已消失对象按找不到处理。handler 按 MIME 决定 inline/attachment，并对工单文件下载写专门审计。[工单读授权](../../internal/service/ticket/service.go) · [证据过滤](../../internal/service/storage/evidence_read.go)
+`GET /api/v1/files/*key` 先通过文件认证链，取 confirmed 元数据。头像在登录态可读，建单草稿限创建者；票据用途必须已绑定。授权器复核当前详情路由和该票可见性，风险证据还须通过专属可见性及风险路由检查。全部通过后才判断 If-None-Match 或使用保存的 ETag 条件读取。已替换或已消失对象按找不到处理。handler 按 MIME 决定 inline/attachment，并对工单文件下载写专门审计。[工单读授权](../../internal/service/ticket/ticket_authz.go) · [证据过滤](../../internal/service/storage/evidence_read.go)
 
 ## 垃圾回收与恢复
 

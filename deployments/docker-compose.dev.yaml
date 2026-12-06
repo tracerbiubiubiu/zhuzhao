@@ -15,7 +15,7 @@ services:
       POSTGRES_PASSWORD: zhuzhao_dev
       TZ: Asia/Shanghai
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - dev_pg18_data:/var/lib/postgresql
     healthcheck:
@@ -28,7 +28,7 @@ services:
     image: redis:8.2.11-alpine3.22@sha256:da23c2478319ceb4903857d77a2fd7aa5137d9e9d4c8165dafbacedac6403e95     # 独立版本基线，见 component-upgrade-data-contract.md
     container_name: zhuzhao-dev-redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     environment:
       REDIS_PASSWORD: zhuzhao_dev   # 与 configs/config.yaml redis.password 对齐
     volumes:
@@ -61,8 +61,8 @@ services:
       # 保留防回退，白名单过期曾致头像直传 Failed to fetch）
       RUSTFS_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:4000,http://127.0.0.1:4000
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - dev_rustfs_data:/data
     healthcheck:
@@ -88,7 +88,7 @@ services:
     container_name: zhuzhao-dev-redisinsight
     profiles: ["tools"]
     ports:
-      - "5540:5540"
+      - "127.0.0.1:5540:5540"
     volumes:
       - dev_redisinsight_data:/data
 

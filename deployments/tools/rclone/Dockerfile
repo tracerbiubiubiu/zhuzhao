@@ -50,11 +50,14 @@ LABEL org.opencontainers.image.source="https://github.com/rclone/rclone" \
 RUN apk add --no-cache ca-certificates tzdata fuse3 mailcap \
     && printf '%s\n' user_allow_other >> /etc/fuse.conf \
     && addgroup -g 1009 rclone \
-    && adduser -u 1009 -D -s /bin/sh -G rclone rclone
+    && adduser -u 1009 -D -s /bin/sh -G rclone rclone \
+    && mkdir -p /config /data \
+    && chown rclone:rclone /config /data
 ENV XDG_CONFIG_HOME=/config
 COPY --from=builder /out/rclone /usr/local/bin/rclone
 COPY --from=builder /out/licenses/ /usr/share/licenses/rclone/
 COPY --from=builder /out/build-info.txt /out/modules.txt /usr/share/doc/rclone/
+USER rclone
 WORKDIR /data
 ENTRYPOINT ["rclone"]
 CMD ["--help"]

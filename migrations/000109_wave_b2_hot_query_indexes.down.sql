@@ -1,0 +1,9 @@
+DROP INDEX IF EXISTS idx_risk_observations_applied_risk_latest;
+DROP INDEX IF EXISTS idx_riskreminder_intents_assignment;
+DROP INDEX IF EXISTS idx_riskreminder_assignments_pending_due;
+DROP INDEX IF EXISTS idx_ticket_attachments_file_object;
+DROP INDEX IF EXISTS idx_file_objects_confirmed_gc;
+DROP INDEX IF EXISTS idx_notifications_recipient_id_desc;
+DROP INDEX IF EXISTS idx_notifications_created_id;
+DROP INDEX IF EXISTS idx_command_receipts_pending;
+DROP INDEX IF EXISTS idx_business_intent_outbox_poll;
