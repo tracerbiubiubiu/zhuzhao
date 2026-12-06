@@ -33,8 +33,14 @@ func sourceHTTP(t *testing.T, actor int64, path string, self bool, action gin.Ha
 	_, err = testPool.Exec(context.Background(), `INSERT INTO casbin_rule(ptype,v0,v1,v2) VALUES('p','role::protect_actor',$1,'POST') ON CONFLICT DO NOTHING`, path)
 	require.NoError(t, err)
 	rbac := service.NewRBACService(repository.NewRoleRepo(testPool), repository.NewUserRepo(testPool), repository.NewMenuRepo(testPool), e)
+	var epoch int64
+	require.NoError(t, testPool.QueryRow(t.Context(), `SELECT session_epoch FROM users WHERE id=$1`, actor).Scan(&epoch))
 	r := gin.New()
-	r.Use(func(c *gin.Context) { c.Set("userID", actor); c.Next() })
+	r.Use(func(c *gin.Context) {
+		c.Set("userID", actor)
+		c.Set("session_epoch", epoch)
+		c.Next()
+	})
 	if self {
 		r.Use(middleware.SelfService())
 	}
